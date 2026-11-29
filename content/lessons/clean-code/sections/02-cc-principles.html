@@ -46,4 +46,90 @@ logDayPlan(today, isWeekend(today) ? 'sleep, eat, rest' : 'work, work, work');
 <li>одна «заготовка» тянет за собой другие, и получается снежный ком.</li>
 </ul>
 <p>Мартин Фаулер, на которого ссылается модуль, уточняет: YAGNI относится только к возможностям, встроенным «на всякий случай» под предполагаемую функцию. К усилиям, которые делают код проще менять, он не относится. Рефакторинг, самопроверяющийся код и понятная структура нужны всегда, запрещено только строить <em>функции</em>, о которых пока никто не просил.</p>
+<h3 id="cc-refactor">Задачи: отрефакторить код</h3>
+<p>Задачи на JavaScript, хотя задание модуля про HTML и CSS: принципы те же, а на коде их проще показать. В каждой задаче поведение после рефакторинга должно остаться прежним. Это проверено в Node.js 22 сравнением старой и новой версии на одних и тех же входных данных.</p>
+<article class="task" id="cc-t-early" data-task="clean-code/cc-t-early">
+<h4>Задача 1. Лестница из if <span class="lvl">★☆☆ разминка</span></h4>
+<p>Перепишите без вложенности, сохранив поведение для <code>null</code>, неактивного пользователя и разного числа заказов:</p>
+<pre><code>function getDiscount(user) {
+  let d = 0;
+  if (user) {
+    if (user.isActive) {
+      if (user.orders &gt; 10) {
+        d = 0.1;
+      } else {
+        d = 0.05;
+      }
+    }
+  }
+  return d;
+}</code></pre>
+<p class="why"><b>Зачем:</b> KISS на практике. Каждый уровень вложенности — ещё одно условие, которое читатель держит в голове.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function getDiscount(user) {
+  if (!user?.isActive) return 0;
+  return user.orders &gt; 10 ? 0.1 : 0.05;
+}</code></pre>
+<p>Приём «ранний выход» (guard clause): сначала отсекаем случаи, где делать нечего, а основная логика идёт без отступов. <code>user?.isActive</code> возвращает <code>undefined</code> и для <code>null</code>, и для <code>undefined</code>, поэтому две проверки сливаются в одну. Переменная <code>d</code> стала не нужна. Вместе с ней исчезло однобуквенное имя и изменяемое состояние.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cc-t-magic" data-task="clean-code/cc-t-magic">
+<h4>Задача 2. Магические числа <span class="lvl">★☆☆ разминка</span></h4>
+<p>Что означает <code>if (Date.now() - start &gt; 1209600000)</code>? Перепишите так, чтобы через полгода любой читатель понял условие без калькулятора.</p>
+<p class="why"><b>Зачем:</b> число без имени не объясняет, откуда оно взялось, а при изменении правила его придётся искать по всему коду.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const MS_IN_DAY = 24 * 60 * 60 * 1000;
+const TRIAL_DAYS = 14;
+
+const isTrialOver = (start, now = Date.now()) =&gt; now - start &gt; TRIAL_DAYS * MS_IN_DAY;</code></pre>
+<p>1 209 600 000 мс — это 14 дней пробного периода. Именованные константы отвечают на «что» (<code>TRIAL_DAYS</code>) и «откуда» (<code>24 * 60 * 60 * 1000</code> понятнее, чем 86400000). Условие ушло в функцию с говорящим именем. Параметр <code>now</code> со значением по умолчанию позволяет протестировать функцию без подмены часов. Не всякое число магическое: <code>i + 1</code> или <code>/ 2</code> для середины в константы не выносят.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cc-t-dry" data-task="clean-code/cc-t-dry">
+<h4>Задача 3. DRY без фанатизма <span class="lvl">★★☆ практика</span></h4>
+<p>Уберите повторение. Нужно ли выносить в общую функцию любой похожий код?</p>
+<pre><code>const format = (o) =&gt; ({
+  price: o.price.toFixed(2) + ' ₽',
+  tax: o.tax.toFixed(2) + ' ₽',
+  total: (o.price + o.tax).toFixed(2) + ' ₽',
+});</code></pre>
+<p class="why"><b>Зачем:</b> <a href="#cc-dry">DRY</a> — про одно знание в одном месте, а не про одинаковые строки.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const money = (n) =&gt; `${n.toFixed(2)} ₽`;
+const format = ({ price, tax }) =&gt; ({ price: money(price), tax: money(tax), total: money(price + tax) });</code></pre>
+<p>Здесь повторялось одно и то же знание: «так в приложении пишут деньги». Если валюта или формат поменяются, править придётся в одном месте. Но не всякий похожий код — одно знание. Две функции проверки, которые сегодня совпадают, а завтра изменятся по разным причинам (пароль и промокод), лучше оставить раздельными. Иначе общая функция обрастёт флагами вроде <code>validate(x, { isPassword: true })</code>. Есть правило «трёх раз» (из общих знаний): выносить, когда повтор встретился в третий раз и ясно, что знание общее. Для форматирования денег в реальном коде используют <code>Intl.NumberFormat</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cc-t-flag" data-task="clean-code/cc-t-flag">
+<h4>Задача 4. Булев параметр <span class="lvl">★★☆ практика</span></h4>
+<p>Что делает вызов <code>save(article, true)</code>? Предложите интерфейс, который читается без перехода к объявлению функции.</p>
+<pre><code>function save(article, isDraft) {
+  if (isDraft) return { ...article, status: 'draft' };
+  return { ...article, status: 'published', publishedAt: Date.now() };
+}</code></pre>
+<p class="why"><b>Зачем:</b> параметр-флаг почти всегда значит, что функция делает две вещи.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const saveDraft = (article) =&gt; ({ ...article, status: 'draft' });
+const publish = (article, now = Date.now()) =&gt; ({ ...article, status: 'published', publishedAt: now });</code></pre>
+<p>В месте вызова <code>true</code> ничего не говорит, а <code>publish(article)</code> понятен сразу. Две функции делают по одному делу и меняются независимо: если у публикации появится уведомление подписчиков, черновики это не затронет. Если разделить нельзя (функция большая и общая часть велика), передают объект с именованным полем: <code>save(article, { draft: true })</code>, тогда смысл виден в вызове.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cc-t-names" data-task="clean-code/cc-t-names">
+<h4>Задача 5. Имя, которое врёт <span class="lvl">★★★ с подвохом</span></h4>
+<p>Что не так с функцией? Как бы вы её назвали или разделили?</p>
+<pre><code>function getUser(id) {
+  if (!cache[id]) cache[id] = loadUser(id);
+  cache[id].lastSeen = Date.now();
+  return cache[id];
+}</code></pre>
+<p class="why"><b>Зачем:</b> читатель доверяет имени. Если «get» что-то меняет, баг найдут нескоро.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Имя обещает чтение, а функция меняет данные: обновляет <code>lastSeen</code> при каждом вызове. Поэтому отладочный <code>getUser(id)</code> в консоли или в логе исказит статистику «последнего визита», хотя пользователь ничего не делал. Это нарушение принципа разделения команд и запросов (command-query separation, из общих знаний): функция либо отвечает на вопрос, либо меняет состояние. Решение: <code>getUser(id)</code> только читает (кеширование допустимо, его снаружи не видно), а отметку делает отдельная <code>markSeen(id)</code>, которую вызывают там, где пользователь действительно что-то сделал.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>
