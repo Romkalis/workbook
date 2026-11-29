@@ -92,6 +92,70 @@ h1 { font-size: 24px; margin: 0 0 4px; }
     <li><strong>Network.</strong> Обновите страницу при открытой вкладке Network. Найдите <code>missing.png</code> и объясните статус. Нажмите «Получить данные», включите фильтр Fetch/XHR, откройте запрос <code>data.json</code> и посмотрите Preview, Response и Timing. Включите Slow 4G и повторите. Заблокируйте <code>style.css</code> через Request blocking.</li>
     <li><strong>Application.</strong> Найдите в Local storage ключ <code>theme</code> и поменяйте значение на <code>light</code>. Добавьте новый ключ двойным кликом, удалите его, затем проверьте результат в консоли через <code>localStorage.getItem('theme')</code>. Откройте ключ <code>user</code> и выясните, как достать из него имя: подсказка, это JSON-строка.</li>
   </ol>
+  <h3 id="dt-tasks">Задачи с разбором: приёмы отладки</h3>
+  <p>Квесты выше учат основам. Эти задачи — ситуации из реальной работы, где обычный <code>console.log</code> не помогает. Решение — последовательность действий в DevTools. Названия пунктов меню даны по Chrome 2026 года и могут поменяться, поэтому запоминайте, что делает инструмент. Описание сверено с <a href="https://developer.chrome.com/docs/devtools">документацией Chrome DevTools</a>.</p>
+  <article class="task" id="dt-t-logpoint" data-task="devtools-basics/dt-t-logpoint">
+  <h4>Задача 1. Ошибка только на 500-й итерации <span class="lvl">★★☆ практика</span></h4>
+  <p>Цикл обрабатывает 1000 товаров и падает где-то в середине. Обычный брейкпоинт в цикле останавливается на каждой итерации, а <code>console.log</code> в код добавлять не хочется: это сборка, которую долго пересобирать. Как остановиться только на проблемном товаре и как посмотреть значения без остановки?</p>
+  <p class="why"><b>Зачем:</b> условные брейкпоинты и logpoints экономят часы отладки (основы — в разделе <a href="#breykpointy-ostanavlivaem-kod">брейкпоинты</a>).</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+  <p>В Sources щёлкните правой кнопкой по номеру строки и выберите <b>Add conditional breakpoint</b>. Условие — выражение JS: <code>item.price == null</code> или <code>i === 500</code>. Отладчик остановится только когда оно истинно. Если сначала нужно понять, где ломается, выберите <b>Add logpoint</b>: введите <code>'товар', i, item</code>, и при каждом проходе строки это попадёт в консоль без изменения кода и без остановки. Ещё один приём — <b>Pause on exceptions</b> (значок паузы в панели Breakpoints, с галочкой «uncaught» или «caught»). Отладчик сам остановится на строке, где брошено исключение, со всеми переменными этой итерации.</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
+  <article class="task" id="dt-t-dom-break" data-task="devtools-basics/dt-t-dom-break">
+  <h4>Задача 2. Кто удаляет мой элемент? <span class="lvl">★★☆ практика</span></h4>
+  <p>Баннер на странице через секунду исчезает, а в коде проекта сотни файлов и сторонние скрипты. Как найти строку, которая его удаляет или меняет?</p>
+  <p class="why"><b>Зачем:</b> когда неизвестно, <b>где</b> код, остановку можно поставить не на строку, а на событие.</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+  <p>В Elements щёлкните правой кнопкой по <b>родителю</b> баннера → <b>Break on</b> → <b>subtree modifications</b>. Есть ещё «attribute modifications», если баннер скрывают классом или стилем, и «node removal» для самого узла. Когда код изменит DOM, отладчик остановится прямо на этой строке, а панель Call Stack покажет, кто её вызвал. Если элемент добавляет и удаляет фреймворк, включите «Ignore list» для его файлов: стек покажет ваш код, а не внутренности библиотеки (см. <a href="#chuzhoy-kod-i-ignore-list">ignore list</a>). Похожие точки остановки по событию: <b>XHR/fetch Breakpoints</b> (остановка на запросе к URL, содержащему строку) и <b>Event Listener Breakpoints</b>.</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
+  <article class="task" id="dt-t-listeners" data-task="devtools-basics/dt-t-listeners">
+  <h4>Задача 3. Почему кнопка срабатывает дважды <span class="lvl">★★☆ практика</span></h4>
+  <p>Один клик по кнопке отправляет два запроса. Подозрение: обработчик навешан два раза. Как это проверить, не читая весь код?</p>
+  <p class="why"><b>Зачем:</b> двойные обработчики — частая утечка, особенно когда код инициализации выполняется повторно.</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+  <p>Выделите кнопку в Elements и откройте вкладку <b>Event Listeners</b> справа: там список обработчиков по типам событий со ссылкой на файл и строку. Снимите галочку «Ancestors», чтобы видеть только обработчики самой кнопки. Два <code>click</code> с одним источником подтверждают гипотезу. Из консоли то же даёт <code>getEventListeners($0)</code>. Это функция Console Utilities, она работает только в консоли DevTools, а не в коде страницы. <code>monitorEvents($0, 'click')</code> печатает каждое событие элемента, а <code>unmonitorEvents($0)</code> выключает вывод. Причину обычно ищут в коде, который вызывается повторно без <code>removeEventListener</code> (см. урок <a href="/lessons/dom-events#ev-cleanup">DOM Events</a>).</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
+  <article class="task" id="dt-t-utils" data-task="devtools-basics/dt-t-utils">
+  <h4>Задача 4. Вытащить данные со страницы за минуту <span class="lvl">★☆☆ разминка</span></h4>
+  <p>На странице таблица из 200 строк. Нужно получить массив текстов из первой колонки, посмотреть его таблицей и скопировать в буфер обмена как JSON. Как это сделать одной-двумя командами в консоли?</p>
+  <p class="why"><b>Зачем:</b> консоль — это полноценный JS-интерпретатор со своими вспомогательными функциями (см. <a href="#konsol-kak-komandnaya-stroka">консоль как командная строка</a>).</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const names = $$('table tr td:first-child').map((td) =&gt; td.textContent.trim());
+console.table(names);
+copy(names);</code></pre>
+  <p><code>$$(selector)</code> в консоли — это <code>[...document.querySelectorAll(selector)]</code>, сразу массив, поэтому <code>map</code> работает без <code>Array.from</code>. <code>$(selector)</code> — первый найденный элемент, <code>$0</code> — элемент, выделенный в Elements, <code>$_</code> — результат последнего выражения. <code>console.table</code> рисует массив или массив объектов таблицей. <code>copy(value)</code> кладёт значение в буфер обмена, объекты — как JSON. Всё это работает только в консоли DevTools (<a href="https://developer.chrome.com/docs/devtools/console/utilities">Console Utilities API</a>).</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
+  <article class="task" id="dt-t-network" data-task="devtools-basics/dt-t-network">
+  <h4>Задача 5. Проверить экран ошибки без бэкенда <span class="lvl">★★☆ практика</span></h4>
+  <p>Нужно убедиться, что приложение правильно показывает состояние загрузки, ошибку сети и пустой ответ. Сервер работает нормально, ломать его нельзя. Как сымитировать три ситуации в DevTools?</p>
+  <p class="why"><b>Зачем:</b> состояния ошибки и загрузки — те, что чаще всего не проверены перед релизом (см. <a href="#eksperimenty-s-setyu">эксперименты с сетью</a>).</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+  <ul>
+  <li><b>Долгая загрузка:</b> в Network выберите профиль <b>Slow 4G</b> или создайте свой с задержкой в несколько секунд. Спиннер станет видно.</li>
+  <li><b>Ошибка сети:</b> правой кнопкой по запросу → <b>Block request URL</b>. Запрос упадёт так же, как при обрыве связи: <code>fetch</code> отклонит промис с <code>TypeError</code>. Профиль <b>Offline</b> отключит сеть целиком.</li>
+  <li><b>Другой ответ сервера:</b> правой кнопкой → <b>Override content</b>, выберите папку для подмен и отредактируйте ответ, например <code>[]</code> для пустого списка. Подменить можно и заголовки (Override headers).</li>
+  </ul>
+  <p>Включите <b>Disable cache</b>, чтобы ответ не брался из кеша. Не забудьте выключить подмены: пока они активны, вверху Network горит предупреждение. Статус 500 так не подделать. Для этого нужен мок-сервер или библиотека Mock Service Worker в тестах. Чем отличается ошибка сети от ответа 500 — в уроке <a href="/lessons/client-server#cs-fetch-errors">Client-Server</a>.</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
+  <article class="task" id="dt-t-performance" data-task="devtools-basics/dt-t-performance">
+  <h4>Задача 6. Найти, что тормозит при клике <span class="lvl">★★★ с подвохом</span></h4>
+  <p>После клика по фильтру интерфейс замирает примерно на полсекунды. Как найти функцию-виновника во вкладке Performance?</p>
+  <p class="why"><b>Зачем:</b> профилирование показывает настоящую причину, и не приходится гадать, что оптимизировать (стадии кадра — в уроке <a href="/lessons/how-browsers-work#pipeline">Как работают браузеры</a>).</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+  <p>Performance → <b>Record</b>, кликните по фильтру, остановите запись. В дорожке <b>Main</b> найдите задачу с красным треугольником в углу: это долгая задача, дольше 50 мс. Выделите её и смотрите <b>Bottom-Up</b>, отсортировав по Self Time: наверху окажется функция, которая сама потратила больше всего времени. Если в Main видны фиолетовые блоки <b>Layout</b> с пометкой «Forced reflow», это layout thrashing (<a href="/lessons/how-browsers-work#hbw-t-thrash">задача о нём</a>). Подвох: в режиме разработки фреймворки работают в разы медленнее, поэтому профилировать нужно продакшен-сборку. Если на быстром компьютере тормозов не видно, включите замедление CPU (CPU throttling) в настройках записи.</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
   <div class="note">
     <b>Совет к тесту</b>
     <p>Не зубрите названия кнопок — они переименовываются от версии к версии (Preserve log стал Keep log, Hide network стал Network messages). Запоминайте, что инструмент делает: тогда вы найдёте его в любой версии Chrome.</p>
