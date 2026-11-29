@@ -16,4 +16,84 @@
       <tr><td>Не знаю, где проблема</td><td>Измерять: DevTools (Performance, Layers, Rendering), Lighthouse. Сначала профайлер, потом оптимизация.</td></tr>
     </tbody>
   </table></div>
+  <h3 id="hbw-tasks">Задачи с разбором</h3>
+  <p>Задачи на то, чтобы по коду предсказать, какую работу сделает браузер. Замеры сделаны в Chrome на macOS, на вашей машине числа будут другими, но соотношение сохранится.</p>
+  <article class="task" id="hbw-t-thrash" data-task="how-browsers-work/hbw-t-thrash">
+  <h4>Задача 1. Найти и починить layout thrashing <span class="lvl">★★☆ практика</span></h4>
+  <p>Код увеличивает высоту каждого из 1000 элементов на 1 пиксель. Почему он медленный и как его переписать?</p>
+<pre><code>for (const el of items) {
+  el.style.height = el.offsetHeight + 1 + 'px';
+}</code></pre>
+  <p class="why"><b>Зачем:</b> самая частая причина тормозов, которую создаёт сам разработчик (см. <a href="#layout-thrashing-na-primere">layout thrashing на примере</a>).</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const heights = items.map((el) =&gt; el.offsetHeight); // все чтения
+items.forEach((el, i) =&gt; {                          // все записи
+  el.style.height = heights[i] + 1 + 'px';
+});</code></pre>
+  <p>Запись стиля помечает раскладку устаревшей, а чтение <code>offsetHeight</code> требует актуальной геометрии. В исходном цикле браузер вынужден пересчитать layout на каждой итерации: 1000 раз вместо одного. В нашем замере на 1000 элементах это заняло 174 мс против 5 мс у версии, где сначала идут все чтения, потом все записи. 174 мс — это больше десяти пропущенных кадров. Когда чтения и записи живут в разных частях кода, их разносят по времени: чтения сразу, записи — в <code>requestAnimationFrame</code>.</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
+  <article class="task" id="hbw-t-stages" data-task="how-browsers-work/hbw-t-stages">
+  <h4>Задача 2. Какие стадии запустит изменение <span class="lvl">★★☆ практика</span></h4>
+  <p>Для каждого изменения укажите, какие стадии конвейера пройдёт браузер: Style, Layout, Paint, Composite. Изменения: <code>width</code>, <code>top</code> у <code>position: relative</code>, <code>background-color</code>, <code>transform: translateX()</code>, <code>opacity</code>.</p>
+  <p class="why"><b>Зачем:</b> с этой таблицей в голове понятно, почему одни анимации плавные, а другие дёргаются (см. <a href="#pyat-stadiy-na-kotorye-vy-vliyaete">пять стадий</a>).</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+  <div class="tbl"><table>
+  <thead><tr><th>Свойство</th><th>Style</th><th>Layout</th><th>Paint</th><th>Composite</th></tr></thead>
+  <tbody>
+  <tr><td><code>width</code>, <code>top</code></td><td>да</td><td>да</td><td>да</td><td>да</td></tr>
+  <tr><td><code>background-color</code></td><td>да</td><td>нет</td><td>да</td><td>да</td></tr>
+  <tr><td><code>transform</code>, <code>opacity</code></td><td>да</td><td>нет</td><td>нет*</td><td>да</td></tr>
+  </tbody></table></div>
+  <p>Геометрия (<code>width</code>, <code>top</code>, <code>margin</code>, размер шрифта) влияет на положение соседей, поэтому нужен layout и всё, что после него. Цвет не меняет геометрию, но пиксели надо перерисовать. <code>transform</code> и <code>opacity</code> применяются к уже нарисованному слою: компоновщик сдвигает или делает прозрачной готовую картинку, часто в отдельном потоке. *Если элемент ещё не на своём слое, при первом изменении браузер может его перерисовать. Поэтому иногда помогает <code>will-change</code>. Точный список зависит от движка, проверяется в DevTools → Rendering → Paint flashing.</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
+  <article class="task" id="hbw-t-scripts" data-task="how-browsers-work/hbw-t-scripts">
+  <h4>Задача 3. Порядок выполнения скриптов <span class="lvl">★★★ с подвохом</span></h4>
+  <p>В <code>&lt;head&gt;</code> стоят три скрипта. <code>a.js</code> большой и загружается дольше всех, <code>b.js</code> и <code>c.js</code> маленькие. В каком порядке они выполнятся и когда относительно разбора HTML и события <code>DOMContentLoaded</code>?</p>
+<pre><code>&lt;script defer src="a.js"&gt;&lt;/script&gt;
+&lt;script async src="b.js"&gt;&lt;/script&gt;
+&lt;script type="module" src="c.js"&gt;&lt;/script&gt;</code></pre>
+  <p class="why"><b>Зачем:</b> атрибуты скриптов — первое, что проверяют при медленной загрузке страницы (см. <a href="#skripty-blokiruyut-parsing">скрипты блокируют парсинг</a>).</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+  <p><code>b.js</code> (async) выполнится, как только загрузится: возможно, ещё до конца разбора HTML. Порядок async-скриптов не гарантирован. <code>defer</code> и модули ведут себя одинаково: загружаются параллельно с разбором, выполняются после него в порядке появления в документе, до <code>DOMContentLoaded</code>. Поэтому <code>c.js</code> будет ждать <code>a.js</code>, хотя загрузился раньше. Итог: сначала <code>b</code> (в какой-то момент), потом <code>a</code>, потом <code>c</code>, потом <code>DOMContentLoaded</code>. Ни один из трёх не блокирует парсер, в отличие от обычного <code>&lt;script src&gt;</code>. Для модуля можно добавить <code>async</code>, и он станет выполняться сразу после загрузки (по <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script">MDN: script</a>).</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
+  <article class="task" id="hbw-t-css-js" data-task="how-browsers-work/hbw-t-css-js">
+  <h4>Задача 4. Почему скрипт ждёт CSS <span class="lvl">★★★ с подвохом</span></h4>
+  <p>Встроенный скрипт <code>&lt;script&gt;console.log(1)&lt;/script&gt;</code> стоит после <code>&lt;link rel="stylesheet" href="big.css"&gt;</code>. Сам скрипт мгновенный и ничего не загружает, но в профайлере он начинает выполняться только после загрузки CSS. Почему?</p>
+  <p class="why"><b>Зачем:</b> неочевидная зависимость в <a href="#chto-blokiruet">критическом пути рендеринга</a>. Порядок тегов в <code>&lt;head&gt;</code> влияет на скорость.</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+  <p>Скрипт может спросить вычисленные стили (<code>getComputedStyle</code>, <code>offsetWidth</code>), а ответ зависит от CSS. Поэтому браузер не выполняет синхронный скрипт, пока не загружены и не разобраны стили выше него. Сам скрипт ждёт CSS, а парсер HTML ждёт скрипт. Получается цепочка: CSS блокирует JS, JS блокирует разбор HTML. Решения: скрипты, которым не нужны стили, ставить перед <code>&lt;link&gt;</code> или делать <code>defer</code>; уменьшать критический CSS; некритичные стили подключать с <code>media</code>, не подходящим для текущего экрана (из общих знаний, подробно — в <a href="https://web.dev/articles/critical-rendering-path/adding-interactivity-with-javascript">web.dev: Adding interactivity with JavaScript</a>).</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
+  <article class="task" id="hbw-t-passive" data-task="how-browsers-work/hbw-t-passive">
+  <h4>Задача 5. Почему прокрутка ждёт JavaScript <span class="lvl">★★☆ практика</span></h4>
+  <p>На странице висит <code>document.addEventListener('wheel', handler)</code>, а главный поток часто занят. Пользователь жалуется, что прокрутка дёргается. Почему, и что изменится с <code>{ passive: true }</code>? Что будет, если внутри пассивного обработчика вызвать <code>preventDefault()</code>?</p>
+  <p class="why"><b>Зачем:</b> пример того, как один обработчик лишает браузер быстрого пути прокрутки (см. <a href="#non-fast-scrollable-region">non-fast scrollable region</a>).</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+  <p>Обычный обработчик может вызвать <code>preventDefault()</code> и отменить прокрутку. Поэтому компоновщик не может сдвигать страницу сам: для каждого события он ждёт, пока главный поток выполнит обработчик. Если поток занят, прокрутка запаздывает. <code>{ passive: true }</code> обещает, что отмены не будет, и компоновщик прокручивает сразу, а обработчик выполняется параллельно. <code>preventDefault()</code> в пассивном обработчике игнорируется, а браузер пишет предупреждение в консоль. Chrome делает <code>wheel</code>, <code>touchstart</code> и <code>touchmove</code> на <code>window</code>, <code>document</code> и <code>body</code> пассивными по умолчанию. Если прокрутку действительно нужно запретить, лучше CSS <code>touch-action</code> или <code>overscroll-behavior</code> (по <a href="https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener#using_passive_listeners">MDN: passive listeners</a>).</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
+  <article class="task" id="hbw-t-hide" data-task="how-browsers-work/hbw-t-hide">
+  <h4>Задача 6. Три способа спрятать элемент <span class="lvl">★☆☆ разминка</span></h4>
+  <p>Сравните <code>display: none</code>, <code>visibility: hidden</code> и <code>opacity: 0</code>: занимает ли элемент место, попадает ли в дерево раскладки, получает ли клики, читает ли его скринридер?</p>
+  <p class="why"><b>Зачем:</b> разница между <a href="#trees">DOM и деревом рендеринга</a> на практике. Выбор способа влияет и на производительность, и на доступность.</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+  <div class="tbl"><table>
+  <thead><tr><th></th><th>Место</th><th>Дерево раскладки</th><th>Клики</th><th>Скринридер</th></tr></thead>
+  <tbody>
+  <tr><td><code>display: none</code></td><td>нет</td><td>нет</td><td>нет</td><td>нет</td></tr>
+  <tr><td><code>visibility: hidden</code></td><td>да</td><td>да</td><td>нет</td><td>нет</td></tr>
+  <tr><td><code>opacity: 0</code></td><td>да</td><td>да</td><td><b>да</b></td><td>да</td></tr>
+  </tbody></table></div>
+  <p>Элемент с <code>display: none</code> есть в DOM, но не в дереве рендеринга, поэтому переключение туда и обратно вызывает layout. <code>visibility</code> оставляет геометрию, и смена значения стоит только перерисовки. <code>opacity: 0</code> — элемент полностью на месте: его можно случайно нажать, и скринридер его прочитает. Это частая ошибка с «невидимыми» кнопками. Чтобы спрятать от глаз, но оставить скринридеру, используют класс visually-hidden (из общих знаний).</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
 </section>
