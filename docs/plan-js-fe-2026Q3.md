@@ -109,7 +109,7 @@
 
 | Задание | Слаг | Статус |
 |---|---|---|
-| core-js-strings | `core-js-strings` | |
+| core-js-strings | `core-js-strings` | готово |
 | core-js-numbers | `core-js-numbers` | |
 | core-js-objects | `core-js-objects` | |
 | [St1] JS Basics | `js-basics` | |
