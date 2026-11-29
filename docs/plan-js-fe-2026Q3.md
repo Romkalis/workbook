@@ -90,11 +90,11 @@
 |---|---|---|
 | core-js-arrays | `core-js-arrays` | готово, 8 задач |
 | core-js-conditions-n-loops | `core-js-conditions-n-loops` | готово, 7 задач |
-| Basic JS | `basic-js` | |
-| Basic JS Data Structures | `basic-js-ds` | |
-| [St1] Test Algorithms & Data structures | `data-structures-and-algorithms` | |
-| [St1] OOP Test | `oop-basics` | |
-| [St1] Classes & Prototypes | `classes-prototypes` | |
+| Basic JS | `basic-js` | готово, 8 задач |
+| Basic JS Data Structures | `basic-js-ds` | готово, 6 задач |
+| [St1] Test Algorithms & Data structures | `data-structures-and-algorithms` | готово, 5 задач |
+| [St1] OOP Test | `oop-basics` | готово, 4 задачи |
+| [St1] Classes & Prototypes | `classes-prototypes` | готово, 5 задач |
 | [St1] Modules in JavaScript | `modules-in-js` | |
 | [St2] How Browsers Work | `how-browsers-work` | |
 | [St1] Chrome DevTools | `devtools-basics` | |
