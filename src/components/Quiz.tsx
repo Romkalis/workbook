@@ -79,10 +79,11 @@ export function Quiz({ items }: { items: QuizItem[] }) {
                 })}
               </div>
               {chosen !== null && (
-                <p className={styles.why}>
+                // div, а не p: в пояснении бывают блоки кода <pre>, которые нельзя вкладывать в абзац
+                <div className={styles.why}>
                   <strong>{chosen === item.a ? 'Верно.' : `Неверно. Правильный ответ: ${LETTERS[item.a]}.`}</strong>{' '}
                   <span dangerouslySetInnerHTML={{ __html: item.why }} />
-                </p>
+                </div>
               )}
             </li>
           );
