@@ -19,6 +19,93 @@ npm pkg set scripts.lint="eslint ." scripts.format="prettier --write ."</code></
 <li>Настройте VS Code на форматирование при сохранении.</li>
 <li>Подключите Husky и lint-staged. Попробуйте закоммитить файл с необъявленной переменной и убедитесь, что коммит не прошёл.</li>
 </ol>
+<h3 id="lf-tasks">Задачи с разбором</h3>
+<p>Вывод в разборах взят из настоящего запуска: ESLint 10.16, <code>@eslint/js</code> 10.0, Prettier 3.10, Node.js 22. Конфигурация — <code>js.configs.recommended</code> плюс <code>eqeqeq</code> и <code>prefer-const</code> как <code>error</code> и <code>no-console</code> как <code>warn</code>.</p>
+<article class="task" id="lf-t-read" data-task="linters-formatters/lf-t-read">
+<h4>Задача 1. Прочитать отчёт ESLint <span class="lvl">★☆☆ разминка</span></h4>
+<p>Сколько проблем найдёт ESLint в этом файле, и какие из них исправит <code>--fix</code>?</p>
+<pre><code>let total = 0;
+const unused = 1;
+if (total == '0') console.log(totl);
+async function load() { const r = await fetch('/x'); }
+for (const x of [1]) { if (x) { } }</code></pre>
+<p class="why"><b>Зачем:</b> надо понимать, какие правила ловят настоящие баги, а какие следят за стилем, и почему автоисправление умеет немногое (см. <a href="#lf-rules">правила и уровни</a>).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>1:5   error    'total' is never reassigned. Use 'const' instead  prefer-const
+2:7   error    'unused' is assigned a value but never used       no-unused-vars
+3:11  error    Expected '===' and instead saw '=='               eqeqeq
+3:19  warning  Unexpected console statement                      no-console
+3:31  error    'totl' is not defined                             no-undef
+4:16  error    'load' is defined but never used                  no-unused-vars
+4:31  error    'r' is assigned a value but never used            no-unused-vars
+5:31  error    Empty block statement                             no-empty</code></pre>
+<p>Восемь проблем. Настоящий баг здесь один: опечатка <code>totl</code> (<code>no-undef</code>), которая в браузере упала бы с <code>ReferenceError</code>. <code>--fix</code> исправил только <code>let</code> на <code>const</code>. Остальное требует решения человека: удалить переменную или использовать, какое сравнение имелось в виду, что должно быть в пустом блоке. Автоисправление безопасно меняет только то, что не меняет смысл кода. Первая цифра — строка, вторая — колонка.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="lf-t-warn" data-task="linters-formatters/lf-t-warn">
+<h4>Задача 2. Предупреждения проходят в CI <span class="lvl">★★☆ практика</span></h4>
+<p>В проекте <code>no-console</code> стоит как <code>warn</code>. В CI выполняется <code>npm run lint</code>, и сборка зелёная, хотя в коде десятки <code>console.log</code>. Почему, и как запретить предупреждения в CI, не меняя уровень правила для редактора?</p>
+<p class="why"><b>Зачем:</b> CI смотрит только на код выхода команды, а не на текст в отчёте.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Если есть только предупреждения, ESLint завершается с кодом 0, то есть успешно. Ошибки дают код 1, сбой самого ESLint (например, конфиг не найден) — код 2. CI считает шаг упавшим только при ненулевом коде. Решение: <code>eslint . --max-warnings 0</code>. В нашем запуске файл с одним <code>console.log</code> дал код 0 без флага и код 1 с ним, с сообщением «ESLint found too many warnings (maximum: 0)». В редакторе правило остаётся жёлтым и не мешает отлаживать, а в репозиторий такой код не попадёт.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="lf-t-ignores" data-task="linters-formatters/lf-t-ignores">
+<h4>Задача 3. Линтер проверяет сборку <span class="lvl">★★☆ практика</span></h4>
+<p>После <code>npm run build</code> команда <code>eslint .</code> выдаёт сотни ошибок из папки <code>dist/</code>. Как исключить её в flat config, и почему объект <code>{ ignores: ['dist/'] }</code> нужно писать отдельным элементом массива?</p>
+<p class="why"><b>Зачем:</b> в flat config поменялся способ игнорировать файлы: <code>.eslintignore</code> больше не используется (см. <a href="#lf-flat-config">eslint.config.js</a>).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export default [
+  js.configs.recommended,
+  { rules: { eqeqeq: 'error' } },
+  { ignores: ['dist/'] }, // только ignores — глобальное исключение
+];</code></pre>
+<p>Объект, в котором есть <b>только</b> <code>ignores</code>, действует глобально: ESLint вообще не заходит в эти пути. Если положить <code>ignores</code> рядом с <code>rules</code> в одном объекте, он лишь ограничит область этого объекта: правила не применятся к <code>dist/</code>, но остальные конфиги будут проверять файлы оттуда. <code>node_modules</code> и <code>.git</code> ESLint игнорирует сам. В нашем запуске файл с синтаксической ошибкой в <code>dist/</code> не попал в отчёт.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="lf-t-conflict" data-task="linters-formatters/lf-t-conflict">
+<h4>Задача 4. ESLint и Prettier спорят <span class="lvl">★★☆ практика</span></h4>
+<p>После сохранения файла Prettier ставит двойные кавычки, а ESLint тут же подчёркивает их правилом <code>quotes: ['error', 'single']</code> из подключённого стайлгайда. Что исправить и где в массиве конфигов разместить <code>eslint-config-prettier</code>?</p>
+<p class="why"><b>Зачем:</b> у двух инструментов должна быть одна зона ответственности, иначе они будут переделывать работу друг друга (см. <a href="#lf-conflicts">конфликты</a>).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>import prettier from 'eslint-config-prettier';
+export default [
+  js.configs.recommended,
+  someStyleGuide,
+  prettier, // последним: выключает всё, что касается форматирования
+];</code></pre>
+<p><code>eslint-config-prettier</code> не добавляет правил, а <b>выключает</b> правила ESLint, которые отвечают за оформление: кавычки, отступы, точки с запятой. Конфиги в массиве применяются по порядку, и следующий перекрывает предыдущий. Поэтому он должен стоять после всех наборов, которые могли эти правила включить. Кавычки задаются в <code>.prettierrc</code>: <code>"singleQuote": true</code>. Тогда ESLint отвечает за качество кода, а Prettier — за внешний вид.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="lf-t-staged" data-task="linters-formatters/lf-t-staged">
+<h4>Задача 5. Хук, который можно обойти <span class="lvl">★★★ с подвохом</span></h4>
+<p>Настроены Husky и lint-staged с конфигом ниже. Коллега жалуется, что коммит идёт 40 секунд. Другой коллега закоммитил код с ошибками через <code>git commit --no-verify</code>. Что ответить первому, и как защититься от второго?</p>
+<pre><code>"lint-staged": {
+  "*.js": ["eslint --fix", "prettier --write"],
+  "*.{css,md,json}": "prettier --write"
+}</code></pre>
+<p class="why"><b>Зачем:</b> хуки — удобство на машине разработчика, а не гарантия (см. <a href="#lf-bypass">обойти и подстраховать</a>).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Первому: lint-staged передаёт командам <b>только файлы из индекса</b> (staged), а не весь проект. Если коммит долгий, значит в хуке есть что-то кроме lint-staged: например, <code>npm test</code> или <code>eslint .</code> по всему проекту в <code>.husky/pre-commit</code>. Тяжёлые проверки переносят в <code>pre-push</code> или в CI. Изменения, которые внесли <code>--fix</code> и <code>--write</code>, lint-staged сам добавляет в коммит.</p>
+<p>Второму: <code>--no-verify</code> пропускает клиентские хуки, и запретить это локально нельзя. Хуки вообще не устанавливаются, если не выполнен <code>npm install</code>. Настоящая защита — та же проверка в CI (<code>eslint . --max-warnings 0</code>, <code>prettier --check .</code>) и правило ветки, которое не даёт слить PR с красной проверкой. Подробно — урок <a href="/lessons/ci-cd">CI/CD</a>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="lf-t-disable" data-task="linters-formatters/lf-t-disable">
+<h4>Задача 6. Отключить правило честно <span class="lvl">★☆☆ разминка</span></h4>
+<p>В одном месте <code>console.log</code> действительно нужен: это демо для пользователей. Как отключить правило только для этой строки, и почему <code>/* eslint-disable */</code> в начале файла — плохая идея?</p>
+<p class="why"><b>Зачем:</b> исключения из правил неизбежны, важно, чтобы они были точечными и объяснёнными.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// eslint-disable-next-line no-console -- вывод для демо, см. README
+console.log(result);</code></pre>
+<p>Комментарий отключает одно названное правило на одной следующей строке. Текст после <code>--</code> — пояснение для читателя, ESLint его пропускает (проверено: код выхода 0, предупреждения нет). <code>/* eslint-disable */</code> без списка правил выключает все проверки во всём файле, включая <code>no-undef</code>, и следующая опечатка пройдёт незамеченной. Если исключений становится много, правило стоит перенастроить в конфиге, например разрешить <code>console.error</code> через <code>no-console: ['warn', { allow: ['error'] }]</code>. Флаг <code>--report-unused-disable-directives</code> находит комментарии, которые больше ничего не отключают (из документации ESLint).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 <h3 id="lf-questions">Вопросы</h3>
 <details class="q"><summary>Нужен ли Prettier, если есть ESLint?</summary><p>Да. ESLint ищет ошибки и проблемы качества, Prettier полностью отвечает за внешний вид и делает это лучше. Используют оба, а конфликтующие правила ESLint выключают пакетом <code>eslint-config-prettier</code>.</p></details>
 <details class="q"><summary>Почему eslint --fix не заменил == на ===?</summary><p>Такая замена может изменить поведение программы. Автоматически ESLint исправляет только безопасное.</p></details>
