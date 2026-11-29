@@ -1,0 +1,59 @@
+<section id="cjs-search">
+<h2>Поиск, удаление и коды символов</h2>
+<h3 id="cjs-remove-first">9. removeFirstOccurrences — удалить первое вхождение</h3>
+<pre><code>removeFirstOccurrences('To be or not to be', 'be') =&gt; 'To  or not to be'
+removeFirstOccurrences('ABABAB', 'BA') =&gt; 'ABAB'</code></pre>
+<p>Самый короткий вариант — <code>str.replace(value, '')</code>: со строкой в первом аргументе <code>replace</code> меняет только первое вхождение. Результат верный, но тест «optimal implementation» ждёт <code>indexOf</code>. Найдём позицию и склеим то, что до неё и после.</p>
+<pre><code>function removeFirstOccurrences(str, value) {
+  const index = str.indexOf(value);
+  if (index === -1) return str;
+  return str.slice(0, index) + str.slice(index + value.length);
+}</code></pre>
+<p><code>indexOf</code> возвращает <code>-1</code>, если подстроки нет. Без проверки <code>slice(0, -1)</code> отрезал бы последний символ.</p>
+<h3 id="cjs-remove-last">10. removeLastOccurrences — удалить последнее вхождение</h3>
+<pre><code>removeLastOccurrences('To be or not to be', 'be') =&gt; 'To be or not to '</code></pre>
+<p>То же самое, только поиск с конца: <code>lastIndexOf</code>. Именно его ищет тест.</p>
+<pre><code>function removeLastOccurrences(str, value) {
+  const index = str.lastIndexOf(value);
+  if (index === -1) return str;
+  return str.slice(0, index) + str.slice(index + value.length);
+}</code></pre>
+<h3 id="cjs-codes">11. sumOfCodes — сумма кодов символов</h3>
+<pre><code>sumOfCodes('12345') =&gt; 255  (49 + 50 + 51 + 52 + 53)
+sumOfCodes('') =&gt; 0
+sumOfCodes() =&gt; 0</code></pre>
+<p><code>charCodeAt(i)</code> возвращает код символа в UTF-16: у <code>'1'</code> это 49, у <code>'A'</code> — 65, у <code>'a'</code> — 97. Вызов без аргумента обрабатываем отдельно.</p>
+<pre><code>function sumOfCodes(str) {
+  if (!str) return 0;
+  let sum = 0;
+  for (let i = 0; i &lt; str.length; i += 1) {
+    sum += str.charCodeAt(i);
+  }
+  return sum;
+}</code></pre>
+<p><code>i += 1</code> вместо <code>i++</code> — требование airbnb (правило <code>no-plusplus</code>).</p>
+<h3 id="cjs-starts-ends">12–13. startsWith и endsWith</h3>
+<pre><code>startsWith('Hello World', 'Hello') =&gt; true
+endsWith('Hello World', 'World') =&gt; true</code></pre>
+<p>Методы с теми же именами уже есть у строк. Задача учит их найти, а не писать сравнение через <code>slice</code>.</p>
+<pre><code>function startsWith(str, substr) {
+  return str.startsWith(substr);
+}
+
+function endsWith(str, substr) {
+  return str.endsWith(substr);
+}</code></pre>
+<h3 id="cjs-time">14. formatTime — время в формате mm:ss</h3>
+<pre><code>formatTime(5, 30) =&gt; '05:30'
+formatTime(0, 0) =&gt; '00:00'</code></pre>
+<p><code>padStart(2, '0')</code> дополняет строку слева до двух символов. Это метод строки, поэтому число сначала превращаем в строку. Если строка уже длиннее, <code>padStart</code> её не обрезает: <code>String(125).padStart(2, '0')</code> — <code>'125'</code>.</p>
+<pre><code>function formatTime(minutes, seconds) {
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}</code></pre>
+<h3 id="cjs-contains">17. containsSubstring — есть ли подстрока</h3>
+<pre><code>containsSubstring('Hello, World!', 'World') =&gt; true</code></pre>
+<p>Старый способ — <code>str.indexOf(sub) !== -1</code>. С ES2015 есть <code>includes</code>, он читается как вопрос и его ждёт тест. Учитывает регистр: <code>'Hello'.includes('hello')</code> — <code>false</code>.</p>
+<pre><code>function containsSubstring(str, substring) {
+  return str.includes(substring);
+}</code></pre>
+</section>

@@ -1,0 +1,112 @@
+[
+ {
+  "q": "Что вернёт <code>typeof new String('a')</code>?",
+  "o": [
+   "'string'",
+   "'object'",
+   "'String'",
+   "'function'"
+  ],
+  "a": 1,
+  "why": "<code>new String</code> создаёт объект-обёртку, поэтому <code>typeof</code> возвращает <code>'object'</code>. Из-за этого в задаче <a href=\"#cjs-is-string\">isString</a> нужна ещё проверка <code>instanceof String</code>."
+ },
+ {
+  "q": "Что произойдёт при вызове <code>'abc'.repeat(-2)</code>?",
+  "o": [
+   "Вернётся пустая строка",
+   "Вернётся 'cbacba'",
+   "Вернётся 'abc'",
+   "Будет брошен RangeError"
+  ],
+  "a": 3,
+  "why": "<code>repeat</code> с отрицательным числом бросает <code>RangeError: Invalid count value</code>. Поэтому в <a href=\"#cjs-repeat\">repeatString</a> отрицательное число проверяется до вызова."
+ },
+ {
+  "q": "Какое решение <code>removeFirstOccurrences</code> пройдёт тест «optimal implementation»?",
+  "o": [
+   "<code>str.replace(value, '')</code>",
+   "<code>str.split(value).join('')</code>",
+   "Решение через <code>indexOf</code> и <code>slice</code>",
+   "<code>str.replaceAll(value, '')</code>"
+  ],
+  "a": 2,
+  "why": "Тест читает текст функции и ищет в нём <code>indexOf</code>. <code>replace</code> даёт верный результат, но этот тест не проходит, а <code>split</code>/<code>join</code> и <code>replaceAll</code> удалят все вхождения, а не первое. См. <a href=\"#cjs-remove-first\">задачу 9</a>."
+ },
+ {
+  "q": "Чему равно <code>'😀'.length</code>?",
+  "o": [
+   "2",
+   "1",
+   "4",
+   "0"
+  ],
+  "a": 0,
+  "why": "Эмодзи хранится как суррогатная пара — две 16-битные единицы UTF-16, а <code>length</code> считает именно их. Поэтому <code>split('')</code> ломает эмодзи, а <code>[...str]</code> — нет. См. <a href=\"#cjs-t-unicode\">задачу про Unicode</a>."
+ },
+ {
+  "q": "Что вернёт <code>'abc123XYZ'.split('').sort().join('')</code>?",
+  "o": [
+   "'abcXYZ123'",
+   "'123XYZabc'",
+   "'123abcXYZ'",
+   "'XYZabc123'"
+  ],
+  "a": 1,
+  "why": "Без функции сравнения <code>sort</code> упорядочивает по кодам UTF-16: цифры (48–57), затем заглавные (65–90), затем строчные (97–122). См. <a href=\"#cjs-order\">orderAlphabetically</a>."
+ },
+ {
+  "q": "Почему в <code>countVowels</code> пишут <code>(str.match(/[aeiouy]/gi) || []).length</code>?",
+  "o": [
+   "Чтобы учесть заглавные буквы",
+   "Потому что <code>match</code> возвращает строку",
+   "Чтобы убрать дубликаты",
+   "Потому что без совпадений <code>match</code> возвращает <code>null</code>"
+  ],
+  "a": 3,
+  "why": "У <code>null</code> нет <code>length</code>, и строка без гласных уронила бы функцию. Заглавные учитывает флаг <code>i</code>, а не <code>|| []</code>. См. <a href=\"#cjs-vowels\">задачу 18</a>."
+ },
+ {
+  "q": "Что вернёт <code>'a.b.c'.replace('.', '-')</code>?",
+  "o": [
+   "'a-b-c'",
+   "'-----'",
+   "'a-b.c'",
+   "TypeError"
+  ],
+  "a": 2,
+  "why": "Со строкой в первом аргументе <code>replace</code> меняет только первое вхождение, и точка здесь — обычный символ. <code>'-----'</code> получилось бы с регулярным выражением <code>/./g</code>, где точка — любой символ. См. <a href=\"#cjs-t-replace\">три ловушки replace</a>."
+ },
+ {
+  "q": "Почему <code>encodeToRot13</code> можно использовать и для расшифровки?",
+  "o": [
+   "Сдвиг на 13 дважды даёт 26 — полный круг по алфавиту",
+   "Функция определяет, зашифрован ли текст",
+   "ROT13 меняет только гласные",
+   "Это не так, нужна отдельная функция со сдвигом −13"
+  ],
+  "a": 0,
+  "why": "В латинском алфавите 26 букв, и два сдвига на 13 возвращают букву на место. Поэтому ROT13 — сам себе обратный шифр. См. <a href=\"#cjs-rot13\">задачу 27</a>."
+ },
+ {
+  "q": "Как правильно достать достоинство карты из <code>'10♦'</code> в <code>getCardId</code>?",
+  "o": [
+   "<code>value[0]</code>",
+   "<code>value.slice(0, -1)</code>",
+   "<code>value.charAt(1)</code>",
+   "<code>value.split('♦')[1]</code>"
+  ],
+  "a": 1,
+  "why": "У десятки достоинство из двух символов, поэтому <code>value[0]</code> вернёт только «1». <code>slice(0, -1)</code> берёт всё, кроме последнего символа — масти. См. <a href=\"#cjs-card\">задачу 28</a>."
+ },
+ {
+  "q": "Что будет при <code>s[0] = 'X'</code> для строки <code>s = 'abc'</code> в строгом режиме?",
+  "o": [
+   "s станет 'Xbc'",
+   "Создастся новая строка 'Xbc' в переменной s",
+   "Ничего, ошибок нет",
+   "TypeError: строки неизменяемы"
+  ],
+  "a": 3,
+  "why": "Строки неизменяемы. В строгом режиме (модули, классы) присваивание по индексу бросает <code>TypeError</code>, в обычном скрипте молча ничего не происходит. Проверено в Node.js 22. См. <a href=\"#cjs-basics\">три факта о строках</a>."
+ }
+]

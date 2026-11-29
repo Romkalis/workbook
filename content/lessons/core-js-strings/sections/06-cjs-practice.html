@@ -1,0 +1,83 @@
+<section id="cjs-practice">
+<h2>Задачи для тренировки</h2>
+<p>Задание проверяет 28 функций на простых примерах. Эти задачи — о том, где строки ломаются в реальных проектах: эмодзи, русский алфавит, спецсимволы в <code>replace</code>. Все решения и утверждения проверены в Node.js 22.</p>
+<article class="task" id="cjs-t-unicode" data-task="core-js-strings/cjs-t-unicode">
+<h4>Задача 1. Развернуть строку с эмодзи <span class="lvl">★★★ с подвохом</span></h4>
+<p>Что вернёт <code>'😀ab'.split('').reverse().join('')</code>? Чему равна <code>'😀'.length</code>? Напишите разворот, который не ломает эмодзи.</p>
+<p class="why"><b>Зачем:</b> строки в JS хранятся в UTF-16, и «символ» для человека не всегда равен одной позиции строки.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>'😀'.length;                    // 2
+[...'😀ab'].reverse().join('');  // 'ba😀'</code></pre>
+<p>Эмодзи 😀 не помещается в одну 16-битную единицу и хранится как <b>суррогатная пара</b> — две единицы. <code>split('')</code> режет пару пополам, после разворота половинки меняются местами, и получается испорченный символ (на экране �). Spread <code>[...str]</code> и <code>Array.from(str)</code> перебирают строку по кодовым точкам Unicode и пару не разрывают.</p>
+<p>Но и этого не всегда хватает. Эмодзи «семья» 👨‍👩‍👧 состоит из трёх эмодзи, склеенных невидимыми соединителями: <code>[...'👨‍👩‍👧'].length</code> — 5. То, что человек видит как один символ (графема), можно получить через <code>Intl.Segmenter</code>: <code>[...new Intl.Segmenter('ru', { granularity: 'grapheme' }).segment(s)]</code> даёт один сегмент.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjs-t-sort" data-task="core-js-strings/cjs-t-sort">
+<h4>Задача 2. Отсортировать русские слова <span class="lvl">★★☆ практика</span></h4>
+<p>Что вернёт <code>['ёж', 'яблоко', 'еда'].sort()</code>? Как отсортировать слова по правилам русского алфавита?</p>
+<p class="why"><b>Зачем:</b> <code>sort()</code> из задачи <a href="#cjs-order">orderAlphabetically</a> работает для латиницы, но в интерфейсе на русском даёт неправильный порядок.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>['ёж', 'яблоко', 'еда'].sort();                               // ['еда', 'яблоко', 'ёж']
+['ёж', 'яблоко', 'еда'].sort((a, b) =&gt; a.localeCompare(b, 'ru')); // ['еда', 'ёж', 'яблоко']</code></pre>
+<p>Без функции сравнения строки сортируются по кодам. У «ё» код 1105, а у «я» — 1103, поэтому «ёж» оказывается после «яблока». <code>localeCompare</code> сравнивает по правилам языка: «ё» рядом с «е», заглавные рядом со строчными. Для больших списков быстрее один раз создать <code>new Intl.Collator('ru')</code> и передать в <code>sort</code> его метод <code>compare</code> (из общих знаний).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjs-t-replace" data-task="core-js-strings/cjs-t-replace">
+<h4>Задача 3. Три ловушки replace <span class="lvl">★★★ с подвохом</span></h4>
+<p>Не запуская код, скажите, что вернёт каждая строка:</p>
+<pre><code>'a.b.c'.replace('.', '-');
+'a.b.c'.replace(/./g, '-');
+'a.b.c'.replaceAll(/\./, '-');</code></pre>
+<p class="why"><b>Зачем:</b> <code>replace</code> ведёт себя по-разному со строкой и с регулярным выражением, и в обоих случаях есть неочевидные места.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<ol>
+<li><code>'a-b.c'</code>: со строкой <code>replace</code> меняет только <b>первое</b> вхождение. Для всех — <code>replaceAll('.', '-')</code>, получится <code>'a-b-c'</code>.</li>
+<li><code>'-----'</code>: в регулярном выражении точка означает «любой символ», поэтому заменились все пять. Точку как символ пишут <code>\.</code>.</li>
+<li><code>TypeError</code>: <code>replaceAll</code> с регулярным выражением требует флаг <code>g</code>. Без него он бросает ошибку, чтобы не было путаницы.</li>
+</ol>
+<p>Ещё одна ловушка — знак <code>$</code> в строке замены: <code>$&amp;</code>, <code>$1</code>, <code>$$</code> — специальные шаблоны. <code>'price: $5'.replace('$5', '$$5')</code> вернёт <code>'price: $5'</code>, потому что <code>$$</code> означает один знак доллара. Если строка замены приходит от пользователя, передавайте функцию: <code>replace(x, () =&gt; userText)</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjs-t-capitalize" data-task="core-js-strings/cjs-t-capitalize">
+<h4>Задача 4. Заглавная первая буква каждого слова <span class="lvl">★☆☆ разминка</span></h4>
+<p>Напишите <code>capitalize(s)</code>: <code>'hELLO  wORLD'</code> → <code>'Hello  World'</code>. Двойной пробел должен сохраниться, а функция не должна падать на пустых «словах».</p>
+<p class="why"><b>Зачем:</b> комбинация <code>split</code>, <code>map</code> и методов регистра из задач 21 и 22 и проверка граничного случая.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const capitalize = (s) =&gt;
+  s
+    .split(' ')
+    .map((w) =&gt; w &amp;&amp; w[0].toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');</code></pre>
+<p>При двойном пробеле <code>split(' ')</code> даёт пустую строку между словами. У неё нет <code>w[0]</code>, и <code>w[0].toUpperCase()</code> упал бы с <code>TypeError</code>. <code>w &amp;&amp; …</code> возвращает пустую строку как есть, и после <code>join</code> двойной пробел восстанавливается. Если пробелы нужно схлопнуть, делят по <code>/\s+/</code> после <code>trim</code>. Для отображения иногда хватает CSS: <code>text-transform: capitalize</code> (из общих знаний).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjs-t-slug" data-task="core-js-strings/cjs-t-slug">
+<h4>Задача 5. Адрес страницы из заголовка <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите <code>slugify(title)</code>: <code>'  Hello, World! 2026 '</code> → <code>'hello-world-2026'</code>. Только строчные латинские буквы, цифры и одиночные дефисы, без дефисов по краям.</p>
+<p class="why"><b>Зачем:</b> так строят адреса статей, вроде слагов уроков этого учебника. Задача тренирует цепочку <code>replace</code> с регулярными выражениями.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const slugify = (s) =&gt;
+  s
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');</code></pre>
+<p><code>[^a-z0-9]+</code> — один или больше подряд идущих «лишних» символов. Поэтому <code>', '</code> и <code>'! '</code> превращаются в один дефис, а не в два. Последний <code>replace</code> убирает дефисы в начале (<code>^-+</code>) и в конце (<code>-+$</code>). Русские заголовки такая функция выбросит целиком. Для них сначала делают транслитерацию «привет» → «privet», это отдельная таблица соответствий.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjs-t-truncate" data-task="core-js-strings/cjs-t-truncate">
+<h4>Задача 6. Обрезать с многоточием <span class="lvl">★☆☆ разминка</span></h4>
+<p>Напишите <code>truncate(s, n)</code>: если строка длиннее <code>n</code>, обрезать её так, чтобы вместе с символом «…» получилось не больше <code>n</code> символов. <code>truncate('Hello world', 8)</code> → <code>'Hello w…'</code>, <code>truncate('Hi', 8)</code> → <code>'Hi'</code>.</p>
+<p class="why"><b>Зачем:</b> частая задача в интерфейсах: превью текста, длинные имена файлов.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const truncate = (s, n) =&gt; (s.length &lt;= n ? s : s.slice(0, n - 1).trimEnd() + '…');</code></pre>
+<p>Многоточие «…» — один символ (U+2026), а не три точки. Поэтому от текста оставляем <code>n - 1</code>. <code>trimEnd</code> убирает пробел перед многоточием, если обрезка пришлась на границу слов. Если обрезать нужно только для показа, CSS делает это без JS: <code>text-overflow: ellipsis</code> вместе с <code>overflow: hidden</code> и <code>white-space: nowrap</code> (из общих знаний).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>

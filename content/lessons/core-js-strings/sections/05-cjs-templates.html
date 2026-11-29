@@ -1,0 +1,55 @@
+<section id="cjs-templates">
+<h2>Шаблоны, разбор строк и шифры</h2>
+<h3 id="cjs-template">23. getStringFromTemplate — шаблонная строка</h3>
+<pre><code>getStringFromTemplate('John', 'Doe') =&gt; 'Hello, John Doe!'</code></pre>
+<p>Условие прямо просит не склеивать через <code>+</code>, а использовать <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals">шаблонную строку</a>: обратные кавычки и подстановки <code>${...}</code>. Внутри <code>${}</code> может стоять любое выражение, а сама строка может занимать несколько строк кода.</p>
+<pre><code>function getStringFromTemplate(firstName, lastName) {
+  return `Hello, ${firstName} ${lastName}!`;
+}</code></pre>
+<h3 id="cjs-extract-name">24. extractNameFromTemplate — достать имя обратно</h3>
+<pre><code>extractNameFromTemplate('Hello, John Doe!') =&gt; 'John Doe'</code></pre>
+<p>Начало строки всегда одинаковое, <code>'Hello, '</code>, а в конце один восклицательный знак. Отрезаем лишнее с двух сторон. Отрицательный второй аргумент <code>slice</code> считает с конца.</p>
+<pre><code>function extractNameFromTemplate(value) {
+  return value.slice('Hello, '.length, -1);
+}</code></pre>
+<p><code>'Hello, '.length</code> вместо числа 7 объясняет, откуда взялось число (см. <a href="/lessons/clean-code#cc-t-magic">магические числа</a>).</p>
+<h3 id="cjs-unbracket">25. unbracketTag — убрать угловые скобки</h3>
+<pre><code>unbracketTag('&lt;div&gt;') =&gt; 'div'</code></pre>
+<pre><code>function unbracketTag(str) {
+  return str.slice(1, -1);
+}</code></pre>
+<p>Первый символ и последний — скобки, поэтому берём всё между ними.</p>
+<h3 id="cjs-emails">26. extractEmails — список адресов</h3>
+<pre><code>'angus.young@gmail.com;brian.johnson@hotmail.com' =&gt; ['angus.young@gmail.com', 'brian.johnson@hotmail.com']
+'info@gmail.com' =&gt; ['info@gmail.com']</code></pre>
+<p><code>split(';')</code> режет строку по разделителю и возвращает массив. Если разделителя нет, получается массив из одной строки, как и нужно во втором примере.</p>
+<pre><code>function extractEmails(str) {
+  return str.split(';');
+}</code></pre>
+<p>В реальных данных после точки с запятой бывают пробелы, поэтому чаще пишут <code>str.split(';').map((s) =&gt; s.trim()).filter(Boolean)</code>. Тесты задания такого не проверяют.</p>
+<h3 id="cjs-rot13">27. encodeToRot13 — шифр ROT13</h3>
+<pre><code>'hello' =&gt; 'uryyb'
+'Gb trg gb gur bgure fvqr!' =&gt; 'To get to the other side!'</code></pre>
+<p>Каждая латинская буква сдвигается на 13 позиций по кругу, регистр сохраняется, остальные символы не меняются. В алфавите 26 букв, поэтому повторное применение ROT13 возвращает исходный текст: кодирование и декодирование — одна и та же функция.</p>
+<pre><code>function encodeToRot13(str) {
+  return str.replace(/[a-z]/gi, (ch) =&gt; {
+    const base = ch &lt;= 'Z' ? 65 : 97;
+    return String.fromCharCode(((ch.charCodeAt(0) - base + 13) % 26) + base);
+  });
+}</code></pre>
+<p><code>replace</code> с регулярным выражением и функцией вызывает функцию для каждого совпадения и подставляет её результат. <code>ch &lt;= 'Z'</code> отличает заглавную букву: строки сравниваются по кодам. Номер буквы в алфавите — <code>код − база</code>, сдвиг по кругу — остаток от деления на 26, потом прибавляем базу обратно. Тот же приём с произвольным сдвигом — задача про шифр Цезаря в уроке <a href="/lessons/basic-js#bjs-t-caesar">Basic JS</a>.</p>
+<h3 id="cjs-card">28. getCardId — номер карты в колоде</h3>
+<pre><code>getCardId('A♣') =&gt; 0
+getCardId('2♣') =&gt; 1
+getCardId('10♦') =&gt; 22
+getCardId('K♠') =&gt; 51</code></pre>
+<p>Колода разложена по мастям: 13 карт ♣, потом 13 ♦, ♥, ♠. Значит, номер = номер масти × 13 + номер достоинства в масти. Достоинство — всё, кроме последнего символа: у «10♦» оно из двух символов, поэтому <code>value[0]</code> не подойдёт.</p>
+<pre><code>function getCardId(value) {
+  const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  const suits = ['♣', '♦', '♥', '♠'];
+  const rank = value.slice(0, -1);
+  const suit = value.slice(-1);
+  return suits.indexOf(suit) * ranks.length + ranks.indexOf(rank);
+}</code></pre>
+<p>Символы мастей занимают одну единицу UTF-16, поэтому <code>slice(-1)</code> берёт масть целиком. С эмодзи это бы не сработало. Prettier при сохранении разнесёт массив <code>ranks</code> по строкам, это нормально.</p>
+</section>

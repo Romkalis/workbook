@@ -1,0 +1,24 @@
+<section id="cjs-start">
+<h2>Задание и правила</h2>
+<p><a href="https://github.com/rolling-scopes-school/core-js-strings">core-js-strings</a> — 28 функций в файле <code>src/strings-tasks.js</code>. Цель — научиться работать со строками и находить нужный метод в документации. В шапке задания прямо сказано: активно пользуйтесь <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String">MDN: String</a>. Условие каждой задачи — в комментарии над функцией, примеры — в <code>@example</code>, тесты — в <code>test/strings-tests.js</code>.</p>
+<h3 id="cjs-run">Как запустить и сдать</h3>
+<ol>
+<li>Сделать форк репозитория и склонировать свой форк. Пул-реквест с ответами в исходный репозиторий открывать нельзя.</li>
+<li><code>npm install</code> — поставить Mocha (запускает тесты), ESLint с правилами airbnb и Prettier. Лучше Node.js 22: проверяющая система работает на нём.</li>
+<li>В функции раскомментировать параметры (<code>/* value */</code> → <code>value</code>), удалить <code>throw new Error('Not implemented')</code>, написать решение.</li>
+<li><code>npm test</code> — сначала линтер, потом тесты. Нерешённые задачи показываются как pending: в исходном файле все 43 теста в статусе pending.</li>
+<li>Закоммитить, запушить в свой форк, в RS App выбрать задание и нажать Submit.</li>
+</ol>
+<div class="warn"><b>Что проверяют тесты кроме результата</b><ul>
+<li><b>Комментарии внутри функции запрещены.</b> Проверка читает текст функции через <code>toString()</code> и ищет <code>//</code> и <code>*/</code>. Оставили подсказку себе — тест упадёт.</li>
+<li><b>Нужный метод.</b> Отдельный блок тестов «optimal implementation» читает текст решения и ищет в нём имя метода: <code>concat</code>, <code>charAt</code>, <code>trim</code>, <code>trimStart</code>, <code>trimEnd</code>, <code>repeat</code>, <code>indexOf</code>, <code>lastIndexOf</code>, <code>charCodeAt</code>, <code>startsWith</code>, <code>endsWith</code>, <code>padStart</code>, <code>includes</code>, <code>toLowerCase</code> и <code>toUpperCase</code>, <code>split</code>. Решение через <code>replace</code> в <code>removeFirstOccurrences</code> даёт правильный ответ, но этот тест не проходит: он ждёт <code>indexOf</code>. Мы на это наткнулись при проверке.</li>
+<li><b>ESLint.</b> Любая ошибка линтера — 0 баллов. Исходный файл линтер проходит (проверено 29.11.2026), но после своих правок запустите <code>npm run lint:fix</code>: Prettier сам расставит переносы. Про линтеры — урок <a href="/lessons/linters-formatters">Linters, Formatters and Husky</a>.</li>
+</ul></div>
+<p>Решения ниже — один из вариантов. Полезнее сначала решить самому, потом сравнить. Все 28 решений вместе прошли 43 теста и ESLint задания в Node.js 22.</p>
+<h3 id="cjs-basics">Три факта о строках, которые понадобятся</h3>
+<ul>
+<li><b>Строки неизменяемы.</b> Ни один метод не меняет исходную строку: <code>s.toUpperCase()</code> возвращает новую, а <code>s</code> остаётся прежней. Присвоить символ по индексу <code>s[0] = 'X'</code> нельзя: в строгом режиме это <code>TypeError</code>, в обычном — тихо ничего не происходит.</li>
+<li><b>Индексы с нуля, длина — в единицах UTF-16.</b> <code>'abc'[0]</code> — <code>'a'</code>. Эмодзи вроде 😀 занимает две такие единицы, поэтому <code>'😀'.length === 2</code>. Это важно для разворота строки (см. <a href="#cjs-t-unicode">задачу про Unicode</a>).</li>
+<li><b>Отрицательные индексы понимают не все.</b> <code>slice(-1)</code> и <code>at(-1)</code> считают с конца, а <code>s[-1]</code> — это <code>undefined</code>.</li>
+</ul>
+</section>
