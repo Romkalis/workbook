@@ -20,6 +20,103 @@ pet.speak();</code></pre>
   <details class="q"><summary>Ответ: метод найден в прототипе, но <code>this</code> — <code>pet</code></summary><div class="a">
     <p>В самом <code>pet</code> нет <code>speak</code>, поэтому поиск продолжается в <code>animal</code>. Но метод вызван как <code>pet.speak()</code>, значит <code>this</code> равен <code>pet</code> и результат — <code>'кот'</code>.</p>
   </div></details>
+  <h3 id="cls-tasks">Задачи с разбором</h3>
+  <p>Решения проверены в Node.js 22.</p>
+  <article class="task" id="cls-t-instanceof" data-task="classes-prototypes/cls-t-instanceof">
+  <h4>Задача 1. Свой instanceof <span class="lvl">★★☆ практика</span></h4>
+  <p>Напишите <code>myInstanceOf(obj, Ctor)</code>, который работает как <code>obj instanceof Ctor</code>. Проверьте его на примитиве <code>5</code>, на <code>[]</code> с <code>Object</code> и на <code>Object.create(null)</code>.</p>
+  <p class="why"><b>Зачем:</b> когда сам пишешь обход цепочки прототипов, становится понятно, что <code>instanceof</code> не спрашивает объект, «кем он создан». Он ищет <code>Ctor.prototype</code> в цепочке (см. <a href="#kak-rabotaet-instanceof">как работает instanceof</a>).</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function myInstanceOf(obj, Ctor) {
+  if (obj === null || (typeof obj !== 'object' &amp;&amp; typeof obj !== 'function')) return false;
+  let proto = Object.getPrototypeOf(obj);
+  while (proto) {
+    if (proto === Ctor.prototype) return true;
+    proto = Object.getPrototypeOf(proto);
+  }
+  return false;
+}
+myInstanceOf([], Object);                  // true: [] → Array.prototype → Object.prototype
+myInstanceOf(Object.create(null), Object); // false: цепочки нет вообще
+myInstanceOf(5, Number);                   // false, как и 5 instanceof Number</code></pre>
+  <p>Примитивы сразу дают <code>false</code>: <code>instanceof</code> не оборачивает их в объекты. Цикл заканчивается на <code>null</code>, конце любой цепочки. Отсюда и подвох: если после создания объекта заменить <code>Ctor.prototype</code> на другой объект, старые экземпляры перестанут быть <code>instanceof Ctor</code>. Встроенный оператор ещё учитывает <code>Symbol.hasInstance</code>, но это редкость (из общих знаний).</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
+  <article class="task" id="cls-t-es5" data-task="classes-prototypes/cls-t-es5">
+  <h4>Задача 2. Наследование без class <span class="lvl">★★☆ практика</span></h4>
+  <p>Перепишите без <code>class</code>: <code>Student extends Person</code>, конструктор принимает <code>name</code> и <code>school</code>, метод <code>hi()</code> берётся у <code>Person</code>. Должно выполняться <code>st instanceof Person</code> и <code>Student.prototype.constructor === Student</code>.</p>
+  <p class="why"><b>Зачем:</b> <code>class</code> — во многом синтаксис над теми же прототипами (см. <a href="#es5-way">ES5-способ</a>). Если собрать то же вручную, видно, что делают <code>extends</code> и <code>super</code>.</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function Person(name) { this.name = name; }
+Person.prototype.hi = function () { return 'hi ' + this.name; };
+
+function Student(name, school) {
+  Person.call(this, name); // это делает super(name)
+  this.school = school;
+}
+Object.setPrototypeOf(Student.prototype, Person.prototype); // это делает extends
+
+const st = new Student('Ann', 'RS');
+st.hi(); // 'hi Ann'</code></pre>
+  <p><code>Person.call(this, name)</code> запускает родительский конструктор на новом объекте. <code>setPrototypeOf</code> вставляет <code>Person.prototype</code> в цепочку за <code>Student.prototype</code>. Частая ошибка — классический вариант <code>Student.prototype = Object.create(Person.prototype)</code> без следующей строки <code>Student.prototype.constructor = Student</code>. Тогда <code>constructor</code> найдётся по цепочке и окажется <code>Person</code>. Мы проверили: так и происходит. <code>setPrototypeOf</code> сохраняет исходный объект прототипа вместе с его <code>constructor</code>.</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
+  <article class="task" id="cls-t-this" data-task="classes-prototypes/cls-t-this">
+  <h4>Задача 3. Потерянный this <span class="lvl">★★★ с подвохом</span></h4>
+  <p>Что выведет код и почему? Чем отличаются <code>inc</code> и <code>incArrow</code>, кроме синтаксиса?</p>
+<pre><code>class Counter {
+  count = 0;
+  inc() { this.count++; }
+  incArrow = () =&gt; { this.count++; };
+}
+const c = new Counter();
+const { inc, incArrow } = c;
+incArrow();
+console.log(c.count);
+inc();</code></pre>
+  <p class="why"><b>Зачем:</b> так методы передают как обработчики (<code>button.onclick = c.inc</code>), и это одна из самых частых ошибок с классами.</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+  <p>Выведется <code>1</code>, затем <code>inc()</code> бросит <code>TypeError: Cannot read properties of undefined</code>. <code>this</code> обычного метода определяется в момент вызова: <code>c.inc()</code> — это <code>c</code>, а просто <code>inc()</code> — <code>undefined</code>, потому что тело класса всегда в строгом режиме. Стрелочная функция своего <code>this</code> не имеет и берёт его из места создания, а поле класса создаётся в конструкторе, где <code>this</code> — сам экземпляр.</p>
+  <p>Второе отличие: <code>Object.hasOwn(c, 'incArrow')</code> равно <code>true</code>, а <code>Object.hasOwn(c, 'inc')</code> — <code>false</code>. Стрелка-поле создаётся заново в каждом экземпляре, а обычный метод один на всех и лежит в <code>Counter.prototype</code>. Поэтому стрелку нельзя переопределить через <code>super</code> в наследнике. Альтернатива: <code>this.inc = this.inc.bind(this)</code> в конструкторе.</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
+  <article class="task" id="cls-t-static" data-task="classes-prototypes/cls-t-static">
+  <h4>Задача 4. Статический метод и наследник <span class="lvl">★★☆ практика</span></h4>
+  <p>В классе <code>A</code> есть <code>static create()</code>, который возвращает новый экземпляр. <code>class B extends A {}</code>. Как написать <code>create</code>, чтобы <code>B.create()</code> возвращал экземпляр <code>B</code>, а не <code>A</code>? Почему <code>B</code> вообще видит статический метод <code>A</code>?</p>
+  <p class="why"><b>Зачем:</b> <code>extends</code> строит две цепочки прототипов, а не одну. Про вторую обычно забывают.</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>class A {
+  static create() { return new this(); }
+}
+class B extends A {}
+B.create() instanceof B;            // true
+Object.getPrototypeOf(B) === A;     // true</code></pre>
+  <p>В статическом методе <code>this</code> — это класс, у которого метод вызвали. При <code>B.create()</code> это <code>B</code>. Если написать <code>new A()</code>, наследники будут получать экземпляры родителя. А <code>B</code> видит <code>create</code>, потому что <code>extends</code> связывает не только <code>B.prototype → A.prototype</code> (для экземпляров), но и сами функции: <code>B → A</code> (для статических членов).</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
+  <article class="task" id="cls-t-mixin" data-task="classes-prototypes/cls-t-mixin">
+  <h4>Задача 5. Примесь-фабрика с toJSON <span class="lvl">★★☆ практика</span></h4>
+  <p>Напишите примесь <code>Serializable(Base)</code>: она добавляет любому классу метод <code>toJSON()</code>, который возвращает поле <code>type</code> с именем класса и все собственные поля. Должно получиться <code>JSON.stringify(new SP(1, 2))</code> → <code>'{"type":"SP","x":1,"y":2}'</code>, где <code>class SP extends Serializable(Point)</code>.</p>
+  <p class="why"><b>Зачем:</b> закрепляет <a href="#mixin-factory">фабрику примесей</a>. Класс в JS — это значение, и его можно вернуть из функции.</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const Serializable = (Base) =&gt;
+  class extends Base {
+    toJSON() {
+      return { type: this.constructor.name, ...this };
+    }
+  };
+
+class Point { constructor(x, y) { this.x = x; this.y = y; } }
+class SP extends Serializable(Point) {}
+JSON.stringify(new SP(1, 2)); // '{"type":"SP","x":1,"y":2}'</code></pre>
+  <p><code>Serializable(Point)</code> создаёт безымянный класс между <code>Point</code> и <code>SP</code>, цепочка выглядит так: <code>SP → (примесь) → Point</code>. <code>JSON.stringify</code> сам вызывает <code>toJSON</code>, если метод есть. <code>this.constructor.name</code> — <code>'SP'</code>, потому что объект создан через <code>new SP</code>. Spread <code>...this</code> копирует только собственные перечисляемые поля, поэтому методы и приватные <code>#поля</code> в JSON не попадут.</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
   <h3 id="test-v-rs-app">Тест в RS-App</h3>
   <p>После конспекта выполните тест модуля в разделе Auto Test RS-App. Вопросы на этой странице — самостоятельная проверка, а не копия официального теста.</p>
 </section>
