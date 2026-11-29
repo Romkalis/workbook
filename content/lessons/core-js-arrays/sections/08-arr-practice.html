@@ -1,0 +1,132 @@
+<section id="arr-practice">
+<h2>Задачи для тренировки</h2>
+<p>Задание проверяет 33 конкретные функции, а в работе массивы встречаются в других формах: сгруппировать список, убрать дубликаты по полю, отсортировать по двум ключам. Эти задачи закрепляют те же методы в таких сценариях. Ограничения задания (без циклов) здесь не действуют, но попробуйте обойтись методами массива. Все решения проверены в Node.js 22.</p>
+
+<h3 id="arr-p-collect">Собрать и разложить</h3>
+<article class="task" id="arr-t-groupby" data-task="core-js-arrays/arr-t-groupby">
+<h4>Задача 1. groupBy через reduce <span class="lvl">★☆☆ разминка</span></h4>
+<p>Напишите <code>groupBy(arr, key)</code>: возвращает объект, где ключ — результат <code>key(item)</code>, а значение — массив элементов с этим ключом. <code>groupBy(['one', 'two', 'three'], (s) =&gt; s.length)</code> → <code>{ 3: ['one', 'two'], 5: ['three'] }</code>. Потом сравните со встроенным <code>Object.groupBy</code>: чем его результат отличается от обычного объекта?</p>
+<p class="why"><b>Зачем:</b> группировка — самый частый «настоящий» <code>reduce</code>: аккумулятор здесь объект, а не число.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function groupBy(arr, key) {
+  return arr.reduce((acc, item) =&gt; {
+    const k = key(item);
+    (acc[k] ??= []).push(item);
+    return acc;
+  }, {});
+}</code></pre>
+<p><code>acc[k] ??= []</code> создаёт пустой массив, только если по ключу ещё ничего нет (оператор <code>??=</code> присваивает, когда слева <code>null</code> или <code>undefined</code>). Обратите внимание на <code>return acc</code>: если его забыть, на следующем шаге аккумулятор станет <code>undefined</code>.</p>
+<p><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/groupBy"><code>Object.groupBy</code></a> (ES2024, Node.js 21+) делает то же самое, но возвращает объект <b>без прототипа</b>: <code>Object.getPrototypeOf(result) === null</code>. У него нет <code>toString</code> и <code>hasOwnProperty</code>, зато ключ <code>"constructor"</code> или <code>"__proto__"</code> ничего не сломает. Поэтому <code>assert.deepStrictEqual</code> не считает его равным литералу <code>{}</code>. Мы на это наткнулись, когда проверяли решение.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="arr-t-partition" data-task="core-js-arrays/arr-t-partition">
+<h4>Задача 2. partition — разделить на два массива <span class="lvl">★☆☆ разминка</span></h4>
+<p>Напишите <code>partition(arr, pred)</code>, который за один проход возвращает <code>[подходящие, остальные]</code>. <code>partition([1, 2, 3, 4, 5], (n) =&gt; n % 2)</code> → <code>[[1, 3, 5], [2, 4]]</code>.</p>
+<p class="why"><b>Зачем:</b> два <code>filter</code> подряд — это два прохода и дважды вызванный предикат. Иногда это неважно, но если предикат дорогой или с побочным эффектом, разница появляется.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function partition(arr, pred) {
+  return arr.reduce(
+    ([yes, no], x, i) =&gt; (pred(x, i) ? [[...yes, x], no] : [yes, [...no, x]]),
+    [[], []],
+  );
+}</code></pre>
+<p>Аккумулятор — пара массивов, и деструктуризация в параметрах сразу раскладывает её. Версия со spread на каждом шаге копирует массив, на длинных списках это квадратичная сложность. Если важна скорость, делайте <code>yes.push(x)</code> и возвращайте ту же пару: мутировать аккумулятор, который создан внутри функции, безопасно.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="arr-t-freq" data-task="core-js-arrays/arr-t-freq">
+<h4>Задача 3. Частоты: объект или Map? <span class="lvl">★★☆ практика</span></h4>
+<p>Посчитайте, сколько раз встречается каждое значение в <code>['a', 'b', 'a', 1, '1']</code>. Сначала сделайте это с объектом, потом с <code>Map</code>. Сравните результаты: сколько получилось ключей?</p>
+<p class="why"><b>Зачем:</b> ключи обычного объекта всегда строки (или символы). Число <code>1</code> и строка <code>'1'</code> для него один и тот же ключ.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const frequencies = (arr) =&gt;
+  arr.reduce((m, x) =&gt; m.set(x, (m.get(x) ?? 0) + 1), new Map());
+
+[...frequencies(['a', 'b', 'a', 1, '1'])];
+// [['a', 2], ['b', 1], [1, 1], ['1', 1]]</code></pre>
+<p>С объектом получится <code>{ 1: 2, a: 2, b: 1 }</code>: <code>1</code> и <code>'1'</code> слились, а порядок ключей сменился (целочисленные ключи объект ставит первыми). <code>Map</code> сравнивает ключи по <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Equality_comparisons_and_sameness#same-value-zero_equality">SameValueZero</a>, то есть почти как <code>===</code>, и хранит порядок вставки. Удобно и то, что <code>m.set</code> возвращает сам <code>Map</code>, поэтому его можно сразу вернуть из колбэка <code>reduce</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="arr-t-uniqby" data-task="core-js-arrays/arr-t-uniqby">
+<h4>Задача 4. Убрать дубликаты по полю <span class="lvl">★★☆ практика</span></h4>
+<p><code>[...new Set(arr)]</code> не поможет с объектами: два объекта с одинаковым <code>id</code> — разные ссылки. Напишите <code>uniqBy(arr, key)</code> в двух вариантах: в одном остаётся <b>первый</b> из дублей, в другом <b>последний</b>.</p>
+<p class="why"><b>Зачем:</b> типичная задача при склейке данных из двух запросов. Важно заранее решить, какая копия «правильная».</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// остаётся последний: Map перезаписывает значение, но ключ остаётся на первом месте
+const uniqByLast = (arr, key) =&gt; [...new Map(arr.map((x) =&gt; [key(x), x])).values()];
+
+// остаётся первый
+const uniqByFirst = (arr, key) =&gt;
+  arr.filter((x, i) =&gt; arr.findIndex((y) =&gt; key(y) === key(x)) === i);
+
+const list = [{ id: 1, v: 'a' }, { id: 2, v: 'b' }, { id: 1, v: 'c' }];
+uniqByLast(list, (x) =&gt; x.id);  // [{ id: 1, v: 'c' }, { id: 2, v: 'b' }]
+uniqByFirst(list, (x) =&gt; x.id); // [{ id: 1, v: 'a' }, { id: 2, v: 'b' }]</code></pre>
+<p>Обратите внимание на первый вариант: значение у ключа <code>1</code> новое, а позиция старая. При повторном <code>set</code> <code>Map</code> не переносит ключ в конец. Второй вариант на каждом элементе ищет через <code>findIndex</code>, это O(n²). Для больших массивов заведите <code>Set</code> увиденных ключей и фильтруйте за один проход.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<h3 id="arr-p-shape">Форма и порядок</h3>
+<article class="task" id="arr-t-zip" data-task="core-js-arrays/arr-t-zip">
+<h4>Задача 5. zip и пустой вызов <span class="lvl">★★★ с подвохом</span></h4>
+<p>Напишите <code>zip(...arrays)</code>: <code>zip([1, 2, 3], ['a', 'b'])</code> → <code>[[1, 'a'], [2, 'b']]</code> (длина по самому короткому). Что должен вернуть <code>zip()</code> без аргументов, и что вернёт ваше решение?</p>
+<p class="why"><b>Зачем:</b> краевой случай «ноль аргументов» тесты задания почти никогда не проверяют, а в жизни он случается.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function zip(...arrays) {
+  const length = arrays.length ? Math.min(...arrays.map((a) =&gt; a.length)) : 0;
+  return Array.from({ length }, (_, i) =&gt; arrays.map((a) =&gt; a[i]));
+}</code></pre>
+<p>Первая версия без проверки <code>arrays.length</code> упала с <code>RangeError: Invalid array length</code>. Причина: <code>Math.min()</code> без аргументов возвращает <code>Infinity</code> (минимум пустого набора — «больше любого числа»), а массив длины <code>Infinity</code> создать нельзя. <code>Math.max()</code> так же даёт <code>-Infinity</code>. Ещё одна ловушка: <code>Math.min(...arr)</code> на массиве из сотен тысяч элементов может переполнить стек, потому что каждый элемент становится отдельным аргументом. Для таких массивов используйте <code>reduce</code> (из общих знаний).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="arr-t-rotate" data-task="core-js-arrays/arr-t-rotate">
+<h4>Задача 6. Повернуть матрицу на 90° <span class="lvl">★★☆ практика</span></h4>
+<p>Поверните матрицу по часовой стрелке без изменения исходной: <code>[[1, 2, 3], [4, 5, 6]]</code> → <code>[[4, 1], [5, 2], [6, 3]]</code>. Матрица может быть прямоугольной и даже пустой.</p>
+<p class="why"><b>Зачем:</b> вложенные <code>map</code> по индексам столбцов — тот же приём, что в <code>getIdentityMatrix</code>, только данные настоящие.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const rotate = (m) =&gt; m[0]?.map((_, c) =&gt; m.map((row) =&gt; row[c]).reverse()) ?? [];</code></pre>
+<p>Поворот = транспонирование + разворот каждой строки. Внешний <code>map</code> идёт по столбцам первой строки, внутренний собирает столбец сверху вниз, а <code>reverse</code> переворачивает его. <code>reverse</code> мутирует массив, но здесь это свежий массив из <code>map</code>, исходная матрица не страдает. <code>m[0]?.</code> и <code>?? []</code> обрабатывают пустую матрицу: без них <code>m[0].map</code> упадёт.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="arr-t-sort2" data-task="core-js-arrays/arr-t-sort2">
+<h4>Задача 7. Сортировка по двум ключам <span class="lvl">★★☆ практика</span></h4>
+<p>Отсортируйте пользователей по возрасту по убыванию, а при равном возрасте — по имени по алфавиту. Исходный массив менять нельзя.</p>
+<pre><code>const users = [
+  { name: 'Ann', age: 30 }, { name: 'Bob', age: 25 },
+  { name: 'Cid', age: 30 }, { name: 'Al', age: 25 },
+];
+// → Ann, Cid, Al, Bob</code></pre>
+<p class="why"><b>Зачем:</b> компаратор с цепочкой через <code>||</code> — короткий и читаемый приём, который заменяет вложенные <code>if</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const sorted = users.toSorted((a, b) =&gt; b.age - a.age || a.name.localeCompare(b.name));</code></pre>
+<p>Компаратор возвращает отрицательное число, ноль или положительное. При равном возрасте разница даёт <code>0</code>, это ложное значение, и <code>||</code> переходит ко второму ключу. <code>localeCompare</code> сравнивает строки по правилам языка (с ним «ё» встанет рядом с «е», а не после «я»). <code>toSorted</code> (ES2023) возвращает новый массив. В старом коде пишут <code>[...users].sort(...)</code>. С 2019 года сортировка в JS по спецификации <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort#sort_stability">стабильная</a>: равные элементы сохраняют исходный порядок.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="arr-t-traps" data-task="core-js-arrays/arr-t-traps">
+<h4>Задача 8. Угадайте результат <span class="lvl">★★★ с подвохом</span></h4>
+<p>Не запуская код, скажите, что выведет каждая строка:</p>
+<pre><code>const grid = new Array(3).fill([]);
+grid[0].push(1);
+console.log(grid);
+
+console.log(['1', '2', '3'].map(parseInt));</code></pre>
+<p class="why"><b>Зачем:</b> обе ловушки встречаются на собеседованиях и в реальных багах.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>[[1], [1], [1]]</code>: <code>fill</code> кладёт во все ячейки <b>одну и ту же</b> ссылку на массив. Правильно так: <code>Array.from({ length: 3 }, () =&gt; [])</code>, тогда функция создаёт новый массив для каждой ячейки.</p>
+<p><code>[1, NaN, NaN]</code>: <code>map</code> передаёт колбэку три аргумента <code>(элемент, индекс, массив)</code>, а <code>parseInt</code> принимает второй как основание системы счисления. <code>parseInt('1', 0)</code>: 0 значит «определи сам» → 1. <code>parseInt('2', 1)</code>: основания 1 не бывает → <code>NaN</code>. <code>parseInt('3', 2)</code>: цифры 3 в двоичной системе нет → <code>NaN</code>. Исправление: <code>.map(Number)</code> или <code>.map((s) =&gt; parseInt(s, 10))</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>
