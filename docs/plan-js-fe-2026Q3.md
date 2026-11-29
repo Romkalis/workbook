@@ -111,7 +111,7 @@
 |---|---|---|
 | core-js-strings | `core-js-strings` | готово |
 | core-js-numbers | `core-js-numbers` | готово |
-| core-js-objects | `core-js-objects` | |
+| core-js-objects | `core-js-objects` | готово |
 | [St1] JS Basics | `js-basics` | |
 | [St1] JS Types | `js-types` | |
 | [St1] JS Evolution | `js-evolution` | |
