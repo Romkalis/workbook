@@ -77,3 +77,55 @@
 
 - разбить крупные уроки на короткие;
 - добавить задачи в уроки, где их нет, включая core-js-arrays и BasicJS.
+
+## Этап 2: вкладка «Done» (снято 29.11.2026)
+
+На странице 53 задания: 14 в «Available» (все закрыты уроками выше) и 39 в «Done». Полностью готовы (теория, задачи, тест) из «Done» только Design Patterns, TS Advanced, TypeScript Basics и Testing.
+
+### А. Добавить задачи в существующие уроки (14)
+
+Порядок — от JS-основ к процессам. По 6–10 задач `article.task` с решением и разбором, код решений запускается перед вставкой.
+
+| Задание | Урок | Статус |
+|---|---|---|
+| core-js-arrays | `core-js-arrays` | |
+| core-js-conditions-n-loops | `core-js-conditions-n-loops` | |
+| Basic JS | `basic-js` | |
+| Basic JS Data Structures | `basic-js-ds` | |
+| [St1] Test Algorithms & Data structures | `data-structures-and-algorithms` | |
+| [St1] OOP Test | `oop-basics` | |
+| [St1] Classes & Prototypes | `classes-prototypes` | |
+| [St1] Modules in JavaScript | `modules-in-js` | |
+| [St2] How Browsers Work | `how-browsers-work` | |
+| [St1] Chrome DevTools | `devtools-basics` | |
+| [St1] Clean-code (сейчас 3 задачи) | `clean-code` | |
+| [St1] Linters, Formatters and Husky | `linters-formatters` | |
+| [St1] Test Git & GitHub #2 | `git-recap` | |
+| [St2] Code-Review | `code-review` | |
+
+Сверить с README задания: DOM Events → `dom-events`, DOM Api → `dom-basics` (задачи есть, проверить охват темы).
+
+### Б. Новые уроки (18)
+
+| Задание | Слаг | Статус |
+|---|---|---|
+| core-js-strings | `core-js-strings` | |
+| core-js-numbers | `core-js-numbers` | |
+| core-js-objects | `core-js-objects` | |
+| [St1] JS Basics | `js-basics` | |
+| [St1] JS Types | `js-types` | |
+| [St1] JS Evolution | `js-evolution` | |
+| [St1] JS Scope & Functions | `js-scope-functions` | |
+| [St1] HTML Form | `html-form` | |
+| Test HTML Basics | `html-basics` | |
+| [St1] Test CSS Basics | `css-basics` | |
+| [St1] CSS Positioning & Flexbox | `positioning-flex` | |
+| [St1] CSS Grid | `css-grid` | |
+| [St1] Media Queries & Responsive | `media-queries` | |
+| [St1] Preprocessors. SASS | `css-sass` | |
+| [St1] Fundamentals of the Internet | `internet-fundamentals` | |
+| [St1] Git test | `git-github` | |
+| CV Project (Markdown & Git, HTML/CSS) | `cv-project` | |
+| [St1] RSS Test | `rs-school-intro` | |
+
+Сроки этих заданий прошли, поэтому порядок — по пользе для учёбы: сначала задачи А, затем JS-уроки, HTML/CSS, вводные.
