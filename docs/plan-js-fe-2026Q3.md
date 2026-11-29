@@ -88,8 +88,8 @@
 
 | Задание | Урок | Статус |
 |---|---|---|
-| core-js-arrays | `core-js-arrays` | |
-| core-js-conditions-n-loops | `core-js-conditions-n-loops` | |
+| core-js-arrays | `core-js-arrays` | готово, 8 задач |
+| core-js-conditions-n-loops | `core-js-conditions-n-loops` | готово, 7 задач |
 | Basic JS | `basic-js` | |
 | Basic JS Data Structures | `basic-js-ds` | |
 | [St1] Test Algorithms & Data structures | `data-structures-and-algorithms` | |
