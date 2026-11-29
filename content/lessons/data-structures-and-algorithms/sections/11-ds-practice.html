@@ -4,6 +4,116 @@
 <h3 id="ds-exercises">Задачи для самостоятельной работы</h3>
 <ul><li>Найдите минимум массива без сортировки. Решите, что вернуть для пустого входа.</li><li>Посчитайте суммы столбцов прямоугольной матрицы. Проверьте 0 строк и 1 столбец.</li><li>Расширьте проверку скобок на (), [] и {}. Вход ([)] должен быть отвергнут.</li><li>Удалите первый узел списка с заданным значением. Не забудьте замену head.</li><li>Найдите минимальное значение BST, затем объясните случай пустого дерева.</li><li>Измените бинарный поиск так, чтобы находить первое вхождение среди дубликатов.</li></ul>
 <details class="q"><summary>Подсказки и критерии проверки</summary><div class="a"><p>Минимум: один проход, O(n), без копии. Столбцы: результат длины c, O(r × c) времени. Разные скобки: стек открывающих и сравнение типа закрывающей. Удаление: отдельно обработайте head, затем ищите предшественника. Минимум BST: двигайтесь влево. Первое вхождение: при совпадении запомните индекс и продолжайте в левой части.</p></div></details>
+<h3 id="ds-tasks">Задачи с разбором</h3>
+<p>Задачи из списка выше намечают направление. Ниже — задачи с полным решением, где главное не код, а оценка сложности. Решения проверены в Node.js 22.</p>
+<article class="task" id="ds-t-first" data-task="data-structures-and-algorithms/ds-t-first">
+<h4>Задача 1. Первое вхождение бинарным поиском <span class="lvl">★★☆ практика</span></h4>
+<p>В отсортированном массиве с повторами найдите индекс <b>первого</b> вхождения: <code>firstIndex([1, 2, 2, 2, 3], 2)</code> → 1. Сложность должна остаться O(log n).</p>
+<p class="why"><b>Зачем:</b> обычный бинарный поиск вернёт любое из равных значений. Если от найденного шагать влево, на массиве из одних двоек сложность станет O(n).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function firstIndex(arr, target) {
+  let lo = 0;
+  let hi = arr.length - 1;
+  let ans = -1;
+  while (lo &lt;= hi) {
+    const mid = lo + ((hi - lo) &gt;&gt; 1);
+    if (arr[mid] === target) {
+      ans = mid;    // запомнить кандидата…
+      hi = mid - 1; // …и искать левее
+    } else if (arr[mid] &lt; target) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return ans;
+}</code></pre>
+<p>Совпадение не останавливает поиск: мы запоминаем индекс и сужаем диапазон влево. Каждый шаг по-прежнему вдвое уменьшает диапазон, поэтому шагов не больше log₂ n. Если заменить <code>hi = mid - 1</code> на <code>lo = mid + 1</code>, получится поиск последнего вхождения. Разница этих двух индексов + 1 — число повторов, и тоже за O(log n).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="ds-t-twosum" data-task="data-structures-and-algorithms/ds-t-twosum">
+<h4>Задача 2. Two Sum: от O(n²) к O(n) <span class="lvl">★★☆ практика</span></h4>
+<p>Найдите индексы двух разных элементов, сумма которых равна <code>target</code>: <code>twoSum([2, 7, 11, 15], 9)</code> → <code>[0, 1]</code>, если пары нет — <code>null</code>. Сначала напишите решение двумя вложенными циклами, потом за один проход.</p>
+<p class="why"><b>Зачем:</b> это главный приём ускорения — «обменять память на время»: хеш-таблица превращает поиск за O(n) в поиск за O(1).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function twoSum(nums, target) {
+  const seen = new Map(); // значение → индекс
+  for (let i = 0; i &lt; nums.length; i++) {
+    const need = target - nums[i];
+    if (seen.has(need)) return [seen.get(need), i];
+    seen.set(nums[i], i);
+  }
+  return null;
+}</code></pre>
+<p>Для каждого числа мы спрашиваем: «встречали ли мы уже его пару?». <code>Map.has</code> в среднем работает за O(1) (см. <a href="#ds-hash">хеш-таблицу</a>), поэтому весь проход — O(n) времени и O(n) памяти. Вложенные циклы дают O(n²) времени при O(1) памяти. Важен порядок: сначала проверка, потом <code>set</code>. Иначе для <code>[3]</code> и <code>target = 6</code> число найдёт в паре само себя.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="ds-t-merge" data-task="data-structures-and-algorithms/ds-t-merge">
+<h4>Задача 3. Слить два отсортированных массива <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите <code>merge(a, b)</code> за O(n + m) без вызова <code>sort</code>: <code>merge([1, 4, 4, 9], [2, 4, 10])</code> → <code>[1, 2, 4, 4, 4, 9, 10]</code>. Равные элементы из <code>a</code> должны идти раньше равных из <code>b</code>.</p>
+<p class="why"><b>Зачем:</b> это сердце <a href="#ds-merge">сортировки слиянием</a>, а последнее условие делает её устойчивой.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function merge(a, b) {
+  const result = [];
+  let i = 0;
+  let j = 0;
+  while (i &lt; a.length &amp;&amp; j &lt; b.length) {
+    result.push(a[i] &lt;= b[j] ? a[i++] : b[j++]);
+  }
+  return result.concat(a.slice(i), b.slice(j));
+}</code></pre>
+<p>Два указателя сравнивают «головы» массивов, и меньшая уходит в результат. Каждый элемент обрабатывается один раз, это O(n + m). Устойчивость обеспечивает <code>&lt;=</code>: при равенстве берём из <code>a</code>. Со строгим <code>&lt;</code> равные из <code>b</code> выскакивали бы вперёд. Когда один массив закончился, остаток другого уже отсортирован и просто дописывается.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="ds-t-bfs" data-task="data-structures-and-algorithms/ds-t-bfs">
+<h4>Задача 4. Кратчайший путь в лабиринте <span class="lvl">★★★ с подвохом</span></h4>
+<p>Лабиринт — массив строк из <code>'.'</code> (проход) и <code>'#'</code> (стена). Ходить можно вверх, вниз, влево и вправо. Найдите длину кратчайшего пути из левого верхнего угла в правый нижний или верните −1. Для <code>['..#', '#..', '...']</code> ответ 4. Почему здесь не подходит поиск в глубину?</p>
+<p class="why"><b>Зачем:</b> BFS из раздела о <a href="#ds-graph">графах</a> на практике. Сетка — тоже граф: клетки — вершины, соседство — рёбра.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function shortest(rows) {
+  const grid = rows.map((s) =&gt; [...s]);
+  const R = grid.length;
+  const C = grid[0].length;
+  if (grid[0][0] === '#') return -1;
+  const dist = grid.map((r) =&gt; r.map(() =&gt; -1));
+  dist[0][0] = 0;
+  const queue = [[0, 0]];
+  for (let head = 0; head &lt; queue.length; head++) {
+    const [r, c] = queue[head];
+    if (r === R - 1 &amp;&amp; c === C - 1) return dist[r][c];
+    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nr = r + dr;
+      const nc = c + dc;
+      if (grid[nr]?.[nc] === '.' &amp;&amp; dist[nr][nc] === -1) {
+        dist[nr][nc] = dist[r][c] + 1;
+        queue.push([nr, nc]);
+      }
+    }
+  }
+  return -1;
+}</code></pre>
+<p>BFS обходит клетки «волнами»: сначала все на расстоянии 1, потом 2 и так далее. Поэтому первое попадание в цель и есть кратчайший путь. DFS уходит вглубь по первой попавшейся дороге и может найти длинный путь раньше короткого. Два приёма из урока: очередь — массив с индексом <code>head</code> вместо <code>shift</code> (см. <a href="#ds-queue">очередь без shift</a>), и клетка помечается при добавлении в очередь, а не при извлечении. Иначе одна клетка попадёт в очередь несколько раз. Сложность — O(R × C): каждая клетка обрабатывается один раз.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="ds-t-bigo" data-task="data-structures-and-algorithms/ds-t-bigo">
+<h4>Задача 5. Оцените сложность <span class="lvl">★★★ с подвохом</span></h4>
+<p>Оцените время работы каждой функции через O-нотацию, n — длина <code>arr</code>:</p>
+<pre><code>const a = (arr) =&gt; arr.filter((x, i) =&gt; arr.indexOf(x) === i);
+const b = (arr) =&gt; new Set(arr).size !== arr.length;
+const c = (arr) =&gt; { for (let i = 1; i &lt; arr.length; i *= 2) console.log(arr[i]); };
+const d = (arr) =&gt; arr.toSorted((x, y) =&gt; x - y).slice(0, 3);</code></pre>
+<p class="why"><b>Зачем:</b> сложность прячется в вызовах методов. Одна строка кода не значит O(1) (см. <a href="#ds-iterate-hidden">скрытый вложенный цикл</a>).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<ul>
+<li><b>a — O(n²).</b> <code>filter</code> проходит n элементов, а <code>indexOf</code> внутри снова ищет линейно.</li>
+<li><b>b — O(n)</b> в среднем: каждое добавление в <code>Set</code> стоит O(1). Но и память O(n).</li>
+<li><b>c — O(log n).</b> <code>i</code> удваивается: 1, 2, 4, 8… До n это примерно log₂ n шагов.</li>
+<li><b>d — O(n log n).</b> Сортировка, чтобы взять три минимума, — перебор. Три прохода по массиву дали бы O(n), а для k минимумов при большом k подходит куча, O(n log k) (см. <a href="#ds-heap">кучу</a>).</li>
+</ul>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 <h3 id="ds-school-practice">Как перейти к заданиям RS School</h3>
 <p>Модуль ссылается на <a href="https://github.com/AlreadyBored/basic-js-ds">basic-js-ds</a> и <a href="https://github.com/AlreadyBored/basic-js">basic-js</a>. Читайте README выбранного репозитория, запускайте его проверки и решайте доступные задачи самостоятельно. Программа не требует решить абсолютно всё. Примеры учебника объясняют приёмы, но не являются готовой сдачей этих заданий. Пошаговые разборы: <a href="/lessons/basic-js-ds">BasicJS Data Structures</a> и <a href="/lessons/basic-js">BasicJS</a>.</p>
 <p>После практики пройдите учебный тест ниже, затем тест Algorithms &amp; Data structures в RS App по расписанию своего набора. Доступность, название и сроки проверяйте в школе.</p>
