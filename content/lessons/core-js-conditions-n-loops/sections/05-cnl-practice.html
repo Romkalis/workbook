@@ -1,0 +1,151 @@
+<section id="cnl-practice">
+<h2>Задачи для тренировки</h2>
+<p>Те же правила, что в задании: только условия, циклы, индексы и <code>length</code>, без методов массивов и строк и без <code>Math</code>. Так задачи учат думать шагами цикла, а не искать готовый метод. Все решения проверены в Node.js 22.</p>
+
+<h3 id="cnl-p-cond">Условия</h3>
+<article class="task" id="cnl-t-weekday" data-task="core-js-conditions-n-loops/cnl-t-weekday">
+<h4>Задача 1. switch с проваливанием <span class="lvl">★☆☆ разминка</span></h4>
+<p>Напишите <code>weekday(n)</code>: для 1–5 вернуть <code>'workday'</code>, для 6 и 7 — <code>'weekend'</code>, для остального — <code>'invalid'</code>. Используйте <code>switch</code>. Что вернёт <code>weekday('6')</code>?</p>
+<p class="why"><b>Зачем:</b> несколько <code>case</code> подряд без <code>break</code> — законный способ объединить варианты. Ещё задача показывает, как <code>switch</code> сравнивает значения.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function weekday(n) {
+  switch (n) {
+    case 6:
+    case 7:
+      return 'weekend';
+    case 1: case 2: case 3: case 4: case 5:
+      return 'workday';
+    default:
+      return 'invalid';
+  }
+}</code></pre>
+<p>Пустой <code>case 6:</code> «проваливается» в следующий, поэтому 6 и 7 ведут к одному ответу. <code>break</code> не нужен, потому что <code>return</code> сам выходит из функции. <code>weekday('6')</code> вернёт <code>'invalid'</code>: <code>switch</code> сравнивает строго, как <code>===</code>, и строка <code>'6'</code> не равна числу <code>6</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="cnl-t-fizzbuzz" data-task="core-js-conditions-n-loops/cnl-t-fizzbuzz">
+<h4>Задача 2. FizzBuzz без лишних веток <span class="lvl">★☆☆ разминка</span></h4>
+<p>Верните строку чисел от 1 до <code>n</code> через пробел. Кратные 3 замените на <code>Fizz</code>, кратные 5 — на <code>Buzz</code>, кратные обоим — на <code>FizzBuzz</code>. Попробуйте обойтись без отдельной проверки <code>i % 15</code>.</p>
+<p class="why"><b>Зачем:</b> классика собеседований. Типичная ошибка — проверить <code>% 3</code> раньше <code>% 15</code> в цепочке <code>else if</code>, и тогда 15 станет просто <code>Fizz</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function fizzBuzz(n) {
+  let result = '';
+  for (let i = 1; i &lt;= n; i += 1) {
+    let word = '';
+    if (i % 3 === 0) word += 'Fizz';
+    if (i % 5 === 0) word += 'Buzz';
+    result += (i &gt; 1 ? ' ' : '') + (word || i);
+  }
+  return result;
+}</code></pre>
+<p>Два независимых <code>if</code> (без <code>else</code>) сами дают <code>FizzBuzz</code> для 15: слово собирается из частей. <code>word || i</code> подставляет число, когда слово пустое (пустая строка — ложное значение). Разделитель ставится перед каждым элементом, кроме первого, поэтому <code>join</code> не нужен.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<h3 id="cnl-p-loops">Циклы</h3>
+<article class="task" id="cnl-t-digits" data-task="core-js-conditions-n-loops/cnl-t-digits">
+<h4>Задача 3. Сумма цифр и do…while <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите <code>sumDigits(n)</code> для целого числа без перевода в строку: <code>sumDigits(-907)</code> → 16, <code>sumDigits(0)</code> → 0. Подумайте, какой цикл выбрать, чтобы 0 не пришлось обрабатывать отдельно.</p>
+<p class="why"><b>Зачем:</b> <code>do…while</code> встречается редко, но здесь он к месту. Тело выполняется хотя бы раз, а у числа 0 ровно одна цифра.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function sumDigits(n) {
+  let x = n &lt; 0 ? -n : n;
+  let sum = 0;
+  do {
+    sum += x % 10;
+    x = (x - (x % 10)) / 10;
+  } while (x &gt; 0);
+  return sum;
+}</code></pre>
+<p><code>x % 10</code> — последняя цифра, а <code>(x - x % 10) / 10</code> отбрасывает её без <code>Math.floor</code>. Знак убираем заранее: в JS остаток от деления отрицательного числа отрицательный (<code>-907 % 10 === -7</code>). Без этого сумма тоже стала бы отрицательной, а цикл <code>while (x &gt; 0)</code> не выполнился бы ни разу.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="cnl-t-prime" data-task="core-js-conditions-n-loops/cnl-t-prime">
+<h4>Задача 4. Простое ли число <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите <code>isPrime(n)</code>. Простое число делится только на 1 и на себя, 0 и 1 простыми не считаются. До какого делителя достаточно проверять?</p>
+<p class="why"><b>Зачем:</b> учит ограничивать цикл. Проверка до <code>n</code> работает, но для миллиона это миллион итераций вместо тысячи.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function isPrime(n) {
+  if (n &lt; 2) return false;
+  for (let d = 2; d * d &lt;= n; d += 1) {
+    if (n % d === 0) return false;
+  }
+  return true;
+}</code></pre>
+<p>Если у <code>n</code> есть делитель больше √n, то у него есть и парный, меньше √n: 36 = 4 × 9, и 4 мы встретим раньше 9. Поэтому хватает делителей до корня. Условие <code>d * d &lt;= n</code> записывает это без <code>Math.sqrt</code>. Ранний <code>return false</code> останавливает цикл на первом найденном делителе.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="cnl-t-triangle" data-task="core-js-conditions-n-loops/cnl-t-triangle">
+<h4>Задача 5. Ёлочка из звёздочек <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите <code>triangle(n)</code>, который возвращает строку из <code>n</code> рядов. Пробелов справа нет, ряды разделены <code>\n</code>, после последнего ряда перевода строки нет. Для <code>n = 3</code>:</p>
+<pre><code>  *
+ ***
+*****</code></pre>
+<p class="why"><b>Зачем:</b> вложенные циклы, где граница внутреннего зависит от счётчика внешнего. Это та же логика, что в спиральной матрице, только проще.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function triangle(n) {
+  let out = '';
+  for (let row = 1; row &lt;= n; row += 1) {
+    let line = '';
+    for (let s = 0; s &lt; n - row; s += 1) line += ' ';
+    for (let k = 0; k &lt; 2 * row - 1; k += 1) line += '*';
+    out += line + (row &lt; n ? '\n' : '');
+  }
+  return out;
+}</code></pre>
+<p>Перед тем как писать код, выведите формулы для ряда <code>row</code>: пробелов <code>n - row</code>, звёзд <code>2 * row - 1</code> (1, 3, 5…). Проверьте их на первом и последнем ряду, и цикл получится сам. Без <code>repeat</code> строки собираются внутренними циклами.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="cnl-t-words" data-task="core-js-conditions-n-loops/cnl-t-words">
+<h4>Задача 6. Слова в обратном порядке <span class="lvl">★★★ с подвохом</span></h4>
+<p>Без <code>split</code>, <code>reverse</code> и <code>trim</code>: <code>reverseWords('  hello   big world ')</code> → <code>'world big hello'</code>. Лишние пробелы в начале, в конце и между словами пропадают.</p>
+<p class="why"><b>Зачем:</b> разбор строки вручную. Пробелы по краям и двойные пробелы ломают почти каждое первое решение.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function reverseWords(s) {
+  let res = '';
+  let word = '';
+  for (let i = s.length - 1; i &gt;= 0; i -= 1) {
+    if (s[i] === ' ') {
+      if (word) res += (res ? ' ' : '') + word;
+      word = '';
+    } else {
+      word = s[i] + word;
+    }
+  }
+  if (word) res += (res ? ' ' : '') + word;
+  return res;
+}</code></pre>
+<p>Идём с конца, поэтому слова встречаются уже в нужном порядке. Буквы добавляем <b>в начало</b> <code>word</code>, чтобы само слово не перевернулось. Пробел завершает слово, но только если оно не пустое: так подряд идущие пробелы ничего не добавляют. Последнее слово (первое в строке) пробелом не заканчивается, поэтому после цикла нужна ещё одна проверка. Её чаще всего и забывают.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="cnl-t-bsearch" data-task="core-js-conditions-n-loops/cnl-t-bsearch">
+<h4>Задача 7. Бинарный поиск <span class="lvl">★★★ с подвохом</span></h4>
+<p>Дан отсортированный по возрастанию массив чисел. Напишите <code>binarySearch(arr, target)</code>: индекс элемента или <code>-1</code>. Найдите в своём решении два места, где легко ошибиться на единицу.</p>
+<p class="why"><b>Зачем:</b> <code>while</code> с двумя границами — основа многих алгоритмов. Подробнее о сложности поиска — в уроке <a href="/lessons/data-structures-and-algorithms">Algorithms &amp; Data structures</a>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function binarySearch(arr, target) {
+  let lo = 0;
+  let hi = arr.length - 1;
+  while (lo &lt;= hi) {
+    const mid = lo + ((hi - lo) &gt;&gt; 1);
+    if (arr[mid] === target) return mid;
+    if (arr[mid] &lt; target) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
+}</code></pre>
+<p>Ловушка первая: условие <code>lo &lt;= hi</code>, а не <code>&lt;</code>. Иначе массив из одного элемента не проверится. Ловушка вторая: <code>mid + 1</code> и <code>mid - 1</code>, а не <code>mid</code>. Если оставить <code>mid</code>, при двух оставшихся элементах цикл может крутиться вечно. <code>&gt;&gt; 1</code> — сдвиг вправо на бит, то есть целочисленное деление на 2 без <code>Math.floor</code>. За каждый шаг область поиска уменьшается вдвое, поэтому миллион элементов проверяется за 20 шагов.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>
