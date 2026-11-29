@@ -24,6 +24,87 @@
 <li>Напишите <code>.gitignore</code> для проекта на Vite и проверьте его через <code>git check-ignore -v</code>.</li>
 <li>Пройдите разделы «Основы» и «Удалённые репозитории» в <a href="https://learngitbranching.js.org/?locale=ru_RU">Learn Git Branching</a>.</li>
 </ol>
+<h3 id="git-tasks">Задачи с разбором</h3>
+<p>Каждая ситуация воспроизведена в тестовом репозитории (Git 2.39), вывод в разборах — из этого запуска, хеши коммитов у вас будут другими.</p>
+<article class="task" id="git-t-reflog" data-task="git-recap/git-t-reflog">
+<h4>Задача 1. Спасти коммиты после reset --hard <span class="lvl">★★☆ практика</span></h4>
+<p>В ветке были коммиты <code>c1</code>, <code>c2</code>, <code>c3</code>. Вы выполнили <code>git reset --hard HEAD~2</code>, и <code>git log</code> показывает только <code>c1</code>. Как вернуть <code>c2</code> и <code>c3</code>?</p>
+<p class="why"><b>Зачем:</b> почти любую «потерю» коммитов в Git можно отменить, если знать про <a href="#git-reflog">reflog</a>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>$ git reflog -4
+d01343b HEAD@{0}: reset: moving to HEAD~2
+968fecf HEAD@{1}: commit: c3
+d222cb6 HEAD@{2}: commit: c2
+d01343b HEAD@{3}: commit (initial): c1
+
+$ git reset --hard HEAD@{1}   # или git reset --hard 968fecf</code></pre>
+<p><code>reset</code> не удаляет коммиты, а только переставляет ветку на другой коммит. Старые коммиты остаются в базе объектов, просто на них больше не указывает ни одна ветка. Reflog — локальный журнал того, куда указывал <code>HEAD</code>. <code>HEAD@{1}</code> — «где HEAD был один шаг назад», то есть на <code>c3</code>. Чего reflog не спасёт: незакоммиченные изменения, которые стёр <code>--hard</code>, — их в базе объектов никогда не было. Недостижимые коммиты Git удаляет при сборке мусора, по умолчанию через 30 дней и больше (из документации <code>git gc</code>).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="git-t-wrong-branch" data-task="git-recap/git-t-wrong-branch">
+<h4>Задача 2. Закоммитил не в ту ветку <span class="lvl">★★☆ практика</span></h4>
+<p>Вы сделали коммит «feat» прямо в <code>main</code>, хотя собирались работать в новой ветке <code>feature</code>. Коммит ещё не отправлен на сервер. Как перенести его в <code>feature</code> и вернуть <code>main</code> в прежнее состояние?</p>
+<p class="why"><b>Зачем:</b> частая ошибка, и на ней хорошо видно, что ветка — просто подвижная ссылка на коммит (см. <a href="#git-refs">ссылки</a>).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>git branch feature        # новая ветка указывает на текущий коммит «feat»
+git reset --hard HEAD~1   # main отступает на один коммит назад
+git switch feature</code></pre>
+<p>Коммит никуда не переносится и не копируется. Мы ставим на него новую ссылку <code>feature</code>, а <code>main</code> отодвигаем назад. В нашем запуске после этого <code>git log main</code> заканчивался на <code>c3</code>, а <code>git log feature</code> — на «feat on main». <code>--hard</code> здесь безопасен, если рабочая директория чистая. Если в ней есть незакоммиченные правки, используйте <code>git reset --keep HEAD~1</code>: он откажется перезаписывать изменённые файлы. Если коммит уже в <code>origin/main</code>, переписывать историю общей ветки нельзя: оставьте его или отмените через <code>revert</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="git-t-env" data-task="git-recap/git-t-env">
+<h4>Задача 3. .env уже в репозитории <span class="lvl">★★★ с подвохом</span></h4>
+<p>Файл <code>.env</code> с паролем закоммитили. Вы добавили <code>.env</code> в <code>.gitignore</code>, но <code>git status</code> всё равно отслеживает изменения в нём. Почему, как перестать его отслеживать, и решает ли это проблему с паролем?</p>
+<p class="why"><b>Зачем:</b> <code>.gitignore</code> работает не так, как кажется (см. <a href="#git-tracked-ignored">файл уже в репозитории</a>), а утёкший секрет — это инцидент безопасности.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>git rm --cached .env      # убрать из индекса, файл на диске остаётся
+git add .gitignore
+git commit -m "Перестать отслеживать .env"</code></pre>
+<p><code>.gitignore</code> влияет только на <b>неотслеживаемые</b> файлы. Файл, который уже есть в индексе, Git продолжает отслеживать при любых правилах. <code>--cached</code> удаляет его из индекса, но не с диска. Мы проверили: <code>ls .env</code> после коммита находит файл, а <code>git status --ignored</code> показывает его как <code>!! .env</code>.</p>
+<p>Подвох: пароль остался в истории. <code>git log --all -- .env</code> по-прежнему показывает коммит «oops env», и любой, у кого есть клон, его прочитает. Если репозиторий был где-то опубликован, секрет считается скомпрометированным. Его нужно <b>сменить</b> (отозвать ключ, поменять пароль), и только потом, по желанию, вычищать историю (<code>git filter-repo</code>). Чистка истории без смены секрета не помогает: копии уже могли сохранить.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="git-t-amend" data-task="git-recap/git-t-amend">
+<h4>Задача 4. Забыл файл в коммите <span class="lvl">★☆☆ разминка</span></h4>
+<p>Закоммитили <code>h.txt</code>, а <code>i.txt</code> забыли. Коммит ещё не отправлен. Как добавить файл в тот же коммит, не меняя сообщение?</p>
+<p class="why"><b>Зачем:</b> один логический шаг — один коммит, без «fix: забыл файл» следом (см. <a href="#git-amend">исправить последний коммит</a>).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>git add i.txt
+git commit --amend --no-edit
+
+$ git show --stat --oneline HEAD
+0fa22f5 add h
+ h.txt | 1 +
+ i.txt | 1 +</code></pre>
+<p><code>--amend</code> не дописывает старый коммит, а создаёт <b>новый</b> с другим хешем на месте прежнего: коммиты в Git неизменяемы. Поэтому после <code>push</code> исправлять так нельзя без <code>push --force</code>, а это ломает историю тем, кто уже скачал ветку. В своей ветке PR это допустимо, если использовать <code>--force-with-lease</code>: он откажет, если кто-то успел запушить поверх.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="git-t-revert" data-task="git-recap/git-t-revert">
+<h4>Задача 5. Откатить опубликованный коммит <span class="lvl">★★☆ практика</span></h4>
+<p>Коммит «add h» уже в <code>origin/main</code>, и после него коллеги сделали свои коммиты. Оказалось, что он сломал сайт. Как убрать его изменения, не переписывая историю?</p>
+<p class="why"><b>Зачем:</b> различие между <a href="#git-revert">revert</a> и <a href="#git-reset">reset</a> — один из главных вопросов теста по Git.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>$ git revert --no-edit 0fa22f5
+$ git log --oneline -2
+6f2af7c Revert "add h"
+0fa22f5 add h</code></pre>
+<p><code>revert</code> создаёт новый коммит с обратными изменениями: файлы <code>h.txt</code> и <code>i.txt</code> исчезли, а исходный коммит остался в истории. Ничего не переписывается, поэтому коммиты коллег и их клоны не страдают. Обычный <code>git push</code> пройдёт. <code>reset</code> тоже убрал бы изменения, но выбросил бы и все коммиты после, и потребовал бы force push. Если откатить нужно merge-коммит, укажите, какой родитель считать основным: <code>git revert -m 1 &lt;hash&gt;</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="git-t-stash" data-task="git-recap/git-t-stash">
+<h4>Задача 6. stash не взял новый файл <span class="lvl">★★☆ практика</span></h4>
+<p>Вы создали новый файл <code>new.txt</code> (ещё не добавлен в индекс) и выполнили <code>git stash</code>, чтобы быстро переключиться на другую ветку. Файл остался на месте. Почему, и как спрятать и его?</p>
+<p class="why"><b>Зачем:</b> <a href="#git-stash">stash</a> по умолчанию прячет не всё, и неотслеживаемые файлы «переезжают» вместе с вами на другую ветку.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>По умолчанию <code>git stash</code> сохраняет только изменения <b>отслеживаемых</b> файлов: и в индексе, и в рабочей директории. Новый файл Git ещё не отслеживает, поэтому он остался. В нашем запуске прятать было нечего, и <code>git stash pop</code> ответил «No stash entries found». Решение: <code>git stash -u</code> (<code>--include-untracked</code>). После него <code>new.txt</code> исчез, а <code>git stash pop</code> его вернул. <code>-a</code> (<code>--all</code>) прячет ещё и игнорируемые файлы, но обычно это не нужно. Можно и иначе: <code>git add new.txt</code> перед обычным <code>stash</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 <h3 id="git-questions">Вопросы</h3>
 <details class="q"><summary>Чем revert отличается от reset?</summary><p><code>revert</code> добавляет новый коммит с обратными изменениями, история сохраняется — подходит для опубликованных коммитов. <code>reset</code> передвигает ветку назад, коммиты пропадают из истории ветки — только для локальных.</p></details>
 <details class="q"><summary>Почему после --amend изменился хеш?</summary><p>Хеш вычисляется из содержимого коммита, включая сообщение и время. <code>--amend</code> создаёт новый коммит взамен старого.</p></details>
