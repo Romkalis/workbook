@@ -95,13 +95,13 @@
 | [St1] Test Algorithms & Data structures | `data-structures-and-algorithms` | готово, 5 задач |
 | [St1] OOP Test | `oop-basics` | готово, 4 задачи |
 | [St1] Classes & Prototypes | `classes-prototypes` | готово, 5 задач |
-| [St1] Modules in JavaScript | `modules-in-js` | |
-| [St2] How Browsers Work | `how-browsers-work` | |
-| [St1] Chrome DevTools | `devtools-basics` | |
-| [St1] Clean-code (сейчас 3 задачи) | `clean-code` | |
-| [St1] Linters, Formatters and Husky | `linters-formatters` | |
-| [St1] Test Git & GitHub #2 | `git-recap` | |
-| [St2] Code-Review | `code-review` | |
+| [St1] Modules in JavaScript | `modules-in-js` | готово, 6 задач |
+| [St2] How Browsers Work | `how-browsers-work` | готово, 6 задач |
+| [St1] Chrome DevTools | `devtools-basics` | готово, 6 задач |
+| [St1] Clean-code (сейчас 3 задачи) | `clean-code` | готово, 8 задач |
+| [St1] Linters, Formatters and Husky | `linters-formatters` | готово, 6 задач |
+| [St1] Test Git & GitHub #2 | `git-recap` | готово, 6 задач |
+| [St2] Code-Review | `code-review` | готово, 5 задач |
 
 Сверить с README задания: DOM Events → `dom-events`, DOM Api → `dom-basics` (задачи есть, проверить охват темы).
 
