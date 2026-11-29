@@ -1,0 +1,112 @@
+[
+ {
+  "q": "Что вернёт <code>getAverage(Number.MAX_VALUE, Number.MAX_VALUE)</code>, если писать <code>(a + b) / 2</code>?",
+  "o": [
+   "<code>Number.MAX_VALUE</code>",
+   "<code>NaN</code>",
+   "<code>Infinity</code>",
+   "Ошибку RangeError"
+  ],
+  "a": 2,
+  "why": "Сумма двух максимальных чисел выходит за предел и становится <code>Infinity</code>, а <code>Infinity / 2</code> — тоже <code>Infinity</code>. Решение — <code>a / 2 + b / 2</code>. См. <a href=\"#cjn-average\">задачу 3</a>."
+ },
+ {
+  "q": "Чему равно <code>0.1 + 0.2 + 0.3</code> в JavaScript?",
+  "o": [
+   "0.6",
+   "0.6000000000000001",
+   "0.5999999999999999",
+   "NaN"
+  ],
+  "a": 1,
+  "why": "Дроби хранятся в двоичном виде приближённо, и погрешность накапливается. Поэтому в <a href=\"#cjn-sum\">getSumOfNumbers</a> результат округляют через <code>toFixed</code>."
+ },
+ {
+  "q": "Почему <code>getParallelepipedDiagonal</code> через <code>Math.hypot(a, b, c)</code> не проходит тест?",
+  "o": [
+   "<code>Math.hypot</code> принимает только два аргумента",
+   "<code>Math.hypot</code> запрещён линтером",
+   "<code>Math.hypot</code> возвращает строку",
+   "<code>Math.hypot(1, 2, 3)</code> отличается от <code>Math.sqrt(14)</code> в последнем знаке"
+  ],
+  "a": 3,
+  "why": "Мы проверили: 3.741657386773941 против 3.7416573867739413. <code>hypot</code> использует другой алгоритм, чтобы не переполняться. Тест сравнивает строго, поэтому нужен <code>Math.sqrt(a ** 2 + b ** 2 + c ** 2)</code>. См. <a href=\"#cjn-diagonal\">задачу 9</a>."
+ },
+ {
+  "q": "Что вернёт <code>Math.round(-5.5)</code>?",
+  "o": [
+   "-5",
+   "-6",
+   "-5.5",
+   "5"
+  ],
+  "a": 0,
+  "why": "<code>Math.round</code> округляет половину в сторону +∞, поэтому -5.5 становится -5, а не -6. См. <a href=\"#cjn-round\">таблицу округлений</a>."
+ },
+ {
+  "q": "Чем <code>Number.isNaN('a')</code> отличается от <code>isNaN('a')</code>?",
+  "o": [
+   "Ничем, оба возвращают true",
+   "<code>Number.isNaN('a')</code> — false, <code>isNaN('a')</code> — true",
+   "<code>Number.isNaN('a')</code> — true, <code>isNaN('a')</code> — false",
+   "<code>Number.isNaN</code> бросает ошибку для строк"
+  ],
+  "a": 1,
+  "why": "Глобальный <code>isNaN</code> сначала превращает аргумент в число, и 'a' становится <code>NaN</code>. <code>Number.isNaN</code> проверяет только, является ли значение самим <code>NaN</code>. Airbnb запрещает глобальную версию. См. <a href=\"#cjn-to-number\">toNumber</a>."
+ },
+ {
+  "q": "Какая проверка подходит для <code>isNumber</code>, где <code>Infinity</code> и <code>NaN</code> — не числа?",
+  "o": [
+   "<code>typeof x === 'number'</code>",
+   "<code>!isNaN(x)</code>",
+   "<code>Number.isFinite(x)</code>",
+   "<code>x === Number(x)</code>"
+  ],
+  "a": 2,
+  "why": "<code>typeof NaN</code> и <code>typeof Infinity</code> — <code>'number'</code>. <code>Number.isFinite</code> возвращает true только для конечных чисел и не приводит строки. См. <a href=\"#cjn-is-number\">задачу 24</a>."
+ },
+ {
+  "q": "Что вернёт <code>(1.005).toFixed(2)</code>?",
+  "o": [
+   "'1.01'",
+   "'1.005'",
+   "1.01",
+   "'1.00'"
+  ],
+  "a": 3,
+  "why": "1.005 хранится как 1.00499999…, и округление честно даёт '1.00'. Результат — строка. Поэтому деньги считают в целых копейках. См. <a href=\"#cjn-t-money\">задачу про цену</a>."
+ },
+ {
+  "q": "Чем <code>Math.trunc(-5.5)</code> отличается от <code>Math.floor(-5.5)</code>?",
+  "o": [
+   "trunc даёт -5, floor даёт -6",
+   "Оба дают -6",
+   "Оба дают -5",
+   "trunc даёт -6, floor даёт -5"
+  ],
+  "a": 0,
+  "why": "<code>trunc</code> отбрасывает дробную часть, а <code>floor</code> округляет вниз, к минус бесконечности. Для положительных чисел они совпадают, для отрицательных — нет. См. <a href=\"#cjn-round\">округление</a>."
+ },
+ {
+  "q": "Что окажется в <code>JSON.parse('{\"id\": 9007199254740993}').id</code>?",
+  "o": [
+   "9007199254740993",
+   "Ошибка разбора",
+   "9007199254740992",
+   "9007199254740993n"
+  ],
+  "a": 2,
+  "why": "Число больше <code>Number.MAX_SAFE_INTEGER</code> и не представимо точно, поэтому превращается в ближайшее, на единицу меньше, без предупреждений. Такие id передают строкой. См. <a href=\"#cjn-t-bigint\">задачу про длинный id</a>."
+ },
+ {
+  "q": "Почему <code>[10, 1, 2].sort()</code> возвращает <code>[1, 10, 2]</code>?",
+  "o": [
+   "Это ошибка движка V8",
+   "Без компаратора элементы сравниваются как строки",
+   "sort сортирует по убыванию",
+   "sort учитывает только первую цифру числа"
+  ],
+  "a": 1,
+  "why": "По умолчанию <code>sort</code> превращает элементы в строки и сравнивает посимвольно: «10» меньше «2». Для чисел нужен <code>(a, b) =&gt; a - b</code>. См. <a href=\"#cjn-t-sort\">задачу 5</a>."
+ }
+]

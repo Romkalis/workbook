@@ -1,0 +1,41 @@
+<section id="cjn-rounding">
+<h2>Округление, максимум и сумма дробей</h2>
+<h3 id="cjn-round">28–31. Четыре способа округлить</h3>
+<div class="tbl"><table>
+<thead><tr><th>Функция</th><th>Что делает</th><th>5.5</th><th>-5.5</th><th>-5.1</th></tr></thead>
+<tbody>
+<tr><td><code>Math.floor</code></td><td>вниз, к −∞</td><td>5</td><td>-6</td><td>-6</td></tr>
+<tr><td><code>Math.ceil</code></td><td>вверх, к +∞</td><td>6</td><td>-5</td><td>-5</td></tr>
+<tr><td><code>Math.round</code></td><td>к ближайшему, .5 — вверх</td><td>6</td><td>-5</td><td>-5</td></tr>
+<tr><td><code>Math.trunc</code></td><td>отбросить дробную часть</td><td>5</td><td>-5</td><td>-5</td></tr>
+</tbody></table></div>
+<pre><code>function roundToSmallestInteger(number) {
+  return Math.floor(number);
+}
+
+function roundToLargestInteger(number) {
+  return Math.ceil(number);
+}
+
+function roundToNearestInteger(number) {
+  return Math.round(number);
+}
+
+function getIntegerPartNumber(number) {
+  return Math.trunc(number);
+}</code></pre>
+<p>Две детали. <code>Math.round(-5.5)</code> — <code>-5</code>: половина всегда округляется в сторону +∞, а не «от нуля», как учили в школе. А <code>floor</code> и <code>trunc</code> совпадают только для положительных чисел: для -5.5 «вниз» — это -6, а «отбросить дробь» — -5. Для целой части числа поэтому нужен <code>trunc</code>.</p>
+<h3 id="cjn-sum">32. getSumOfNumbers — сумма трёх чисел</h3>
+<pre><code>1, 2, 3       =&gt; 6
+0.1, 0.2, 0.3 =&gt; 0.6</code></pre>
+<p>Самая коварная задача урока. <code>0.1 + 0.2 + 0.3</code> в JS — <code>0.6000000000000001</code>, и тест на <code>0.6</code> не проходит. Причина — двоичное хранение дробей (см. <a href="#cjn-float">как устроены числа</a>). Решение — округлить результат до разумного числа знаков.</p>
+<pre><code>function getSumOfNumbers(x1, x2, x3) {
+  return Number((x1 + x2 + x3).toFixed(10));
+}</code></pre>
+<p><code>toFixed(10)</code> возвращает строку <code>'0.6000000000'</code>, а <code>Number</code> превращает её обратно в 0.6. Десяти знаков хватает, чтобы убрать хвост погрешности в 16-м знаке и не испортить настоящие дроби. Деньги в реальных проектах вообще не хранят дробями: считают в копейках целыми числами и делят на 100 только при выводе (из общих знаний).</p>
+<h3 id="cjn-max">33. getMaxNumber — большее из двух</h3>
+<pre><code>function getMaxNumber(firstNumber, secondNumber) {
+  return Math.max(firstNumber, secondNumber);
+}</code></pre>
+<p><code>Math.max</code> принимает любое число аргументов. Без аргументов он возвращает <code>-Infinity</code>, а если среди аргументов есть <code>NaN</code> — <code>NaN</code>. Для массива используют spread: <code>Math.max(...arr)</code>.</p>
+</section>

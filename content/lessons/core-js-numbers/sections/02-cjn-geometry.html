@@ -1,0 +1,65 @@
+<section id="cjn-geometry">
+<h2>Геометрия и формулы</h2>
+<p>Задачи, где главное — вспомнить формулу. Код почти всегда в одну строку.</p>
+<h3 id="cjn-area">1. getRectangleArea — площадь прямоугольника</h3>
+<pre><code>function getRectangleArea(width, height) {
+  return width * height;
+}</code></pre>
+<h3 id="cjn-circle">2. getCircleCircumference — длина окружности</h3>
+<pre><code>getCircleCircumference(5) =&gt; 31.41592653589793</code></pre>
+<p>Длина окружности — 2πr. Число π лежит в <code>Math.PI</code>, писать 3.14 нельзя: тест сравнивает все знаки.</p>
+<pre><code>function getCircleCircumference(radius) {
+  return 2 * Math.PI * radius;
+}</code></pre>
+<h3 id="cjn-average">3. getAverage — среднее двух чисел</h3>
+<pre><code>getAverage(10, 0) =&gt; 5
+getAverage(Number.MAX_VALUE - 2, Number.MAX_VALUE) =&gt; Number.MAX_VALUE - 1</code></pre>
+<p>Очевидное <code>(a + b) / 2</code> на втором примере даёт <code>Infinity</code>: сумма двух огромных чисел больше <code>Number.MAX_VALUE</code>, это переполнение. Если сначала разделить, а потом сложить, промежуточный результат не выходит за предел.</p>
+<pre><code>function getAverage(value1, value2) {
+  return value1 / 2 + value2 / 2;
+}</code></pre>
+<p>Та же ловушка известна в бинарном поиске: середину считают как <code>lo + (hi - lo) / 2</code>, а не <code>(lo + hi) / 2</code> (см. <a href="/lessons/core-js-conditions-n-loops#cnl-t-bsearch">бинарный поиск</a>).</p>
+<h3 id="cjn-distance">4. getDistanceBetweenPoints — расстояние между точками</h3>
+<pre><code>(-5, 0) (10, -10) =&gt; 18.027756377319946</code></pre>
+<p>По теореме Пифагора расстояние — √(Δx² + Δy²). <code>Math.hypot</code> считает именно корень из суммы квадратов своих аргументов.</p>
+<pre><code>function getDistanceBetweenPoints(x1, y1, x2, y2) {
+  return Math.hypot(x2 - x1, y2 - y1);
+}</code></pre>
+<h3 id="cjn-linear">5. getLinearEquationRoot — корень уравнения ax + b = 0</h3>
+<pre><code>5*x - 10 = 0 =&gt; 2
+5*x = 0      =&gt; 0</code></pre>
+<pre><code>function getLinearEquationRoot(a, b) {
+  return -b / a;
+}</code></pre>
+<p>Для <code>a = 5, b = 0</code> результат — <code>-0</code>, а не <code>0</code>. Тест проходит, потому что <code>-0 === 0</code> и <code>assert.equal</code> сравнивает через <code>==</code>. Различает их только <code>Object.is(-0, 0)</code> — <code>false</code>. На экране <code>-0</code> выводится как «0».</p>
+<h3 id="cjn-angle">6. getAngleBetweenVectors — угол между векторами</h3>
+<pre><code>(1,0) (0,1)  =&gt; π/2
+(0,1) (0,-1) =&gt; π</code></pre>
+<p>Косинус угла равен скалярному произведению векторов, делённому на произведение их длин. Угол — арккосинус этого числа.</p>
+<pre><code>function getAngleBetweenVectors(x1, y1, x2, y2) {
+  const dot = x1 * x2 + y1 * y2;
+  return Math.acos(dot / (Math.hypot(x1, y1) * Math.hypot(x2, y2)));
+}</code></pre>
+<p>Из-за погрешности дробей отношение иногда выходит чуть больше 1, например <code>1.0000000000000002</code>, и <code>Math.acos</code> возвращает <code>NaN</code>. На тестовых векторах этого не случается, но в реальном коде значение ограничивают: <code>Math.min(1, Math.max(-1, cos))</code> (из общих знаний).</p>
+<h3 id="cjn-diagonal">9. getParallelepipedDiagonal — диагональ параллелепипеда</h3>
+<pre><code>1, 2, 3 =&gt; 3.741657386773941</code></pre>
+<p>Диагональ — √(a² + b² + c²), та же теорема Пифагора в трёх измерениях. Напрашивается <code>Math.hypot(a, b, c)</code>: он принимает любое число аргументов. Но тест сравнивает результат с <code>Math.sqrt(14)</code>, а мы проверили: <code>Math.hypot(1, 2, 3)</code> — <code>3.741657386773941</code>, <code>Math.sqrt(14)</code> — <code>3.7416573867739413</code>. Разница в последнем знаке: <code>hypot</code> считает по-своему, чтобы избежать переполнения на огромных числах. Поэтому здесь формула записана явно.</p>
+<pre><code>function getParallelepipedDiagonal(a, b, c) {
+  return Math.sqrt(a ** 2 + b ** 2 + c ** 2);
+}</code></pre>
+<p>Урок отсюда: результат вычислений с дробями зависит от способа счёта, и сравнивать его строгим равенством рискованно (см. <a href="#cjn-t-equal">задачу о сравнении дробей</a>).</p>
+<h3 id="cjn-cube">13. getCube — куб числа</h3>
+<p>Тест ждёт оператор возведения в степень <code>**</code>. <code>Math.pow(num, 3)</code> делает то же, но его запрещает airbnb.</p>
+<pre><code>function getCube(num) {
+  return num ** 3;
+}</code></pre>
+<h3 id="cjn-sine">18. getSine — синус</h3>
+<pre><code>function getSine(num) {
+  return Math.sin(num);
+}</code></pre>
+<p>Аргумент — в радианах. <code>Math.sin(Math.PI)</code> даёт не 0, а <code>1.2246467991473532e-16</code>: π хранится приближённо.</p>
+<h3 id="cjn-hypotenuse">36. getHypotenuse — гипотенуза</h3>
+<pre><code>function getHypotenuse(a, b) {
+  return Math.hypot(a, b);
+}</code></pre>
+</section>

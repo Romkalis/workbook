@@ -1,0 +1,72 @@
+<section id="cjn-practice">
+<h2>Задачи для тренировки</h2>
+<p>Задачи о том, где числа ломаются в реальном коде: сравнение дробей, деньги, ввод в формах, большие идентификаторы. Все ответы проверены в Node.js 22.</p>
+<article class="task" id="cjn-t-equal" data-task="core-js-numbers/cjn-t-equal">
+<h4>Задача 1. Сравнить дроби <span class="lvl">★★☆ практика</span></h4>
+<p><code>0.1 + 0.2 === 0.3</code> даёт <code>false</code>. Напишите <code>nearlyEqual(a, b)</code>, которая считает такие числа равными.</p>
+<p class="why"><b>Зачем:</b> строгое сравнение дробей почти всегда ошибка. Это частый вопрос на собеседованиях.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const nearlyEqual = (a, b) =&gt; Math.abs(a - b) &lt; Number.EPSILON;
+nearlyEqual(0.1 + 0.2, 0.3); // true</code></pre>
+<p>Сравниваем не сами числа, а то, насколько они различаются. <code>Number.EPSILON</code> (≈ 2.2 × 10<sup>−16</sup>) — расстояние от 1 до следующего представимого числа. Для чисел около единицы это подходящий допуск. Для больших чисел погрешность растёт вместе с ними, поэтому допуск берут относительный: <code>Math.abs(a - b) &lt; Number.EPSILON * Math.max(Math.abs(a), Math.abs(b))</code>. В тестах Jest для этого есть <code>toBeCloseTo</code> (урок <a href="/lessons/testing-intro#ti-tobe-toequal">Введение в тестирование</a>).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjn-t-money" data-task="core-js-numbers/cjn-t-money">
+<h4>Задача 2. Округлить цену <span class="lvl">★★★ с подвохом</span></h4>
+<p>Цена 1.005 ₽ должна округлиться до 1.01. Что вернут <code>(1.005).toFixed(2)</code> и <code>Math.round(1.005 * 100) / 100</code>? Как считать деньги без таких сюрпризов?</p>
+<p class="why"><b>Зачем:</b> ошибка в копейку, умноженная на тысячи заказов, — это расхождение в бухгалтерии.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Оба способа дают <b>1.00</b>, а не 1.01. Число 1.005 хранится как 1.00499999999999989…, а <code>1.005 * 100</code> — это <code>100.49999999999999</code>. Округление работает честно, но с уже неточным числом.</p>
+<p>Надёжный подход — хранить и считать деньги в <b>целых копейках</b>: 100 ₽ = 10000. Сложение и умножение на целое количество тогда точны. Делить на 100 нужно только при выводе, а форматировать — через <code>Intl.NumberFormat('ru', { style: 'currency', currency: 'RUB' })</code>. Если копейки получаются из деления (скидка 15%), правило округления фиксируют явно и применяют один раз (из общих знаний).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjn-t-input" data-task="core-js-numbers/cjn-t-input">
+<h4>Задача 3. Число из поля ввода <span class="lvl">★★☆ практика</span></h4>
+<p>Что вернут <code>Number('')</code>, <code>Number(' 12 ')</code>, <code>Number('12px')</code> и <code>parseFloat('12px')</code>? Напишите <code>readAge(str)</code>: целое от 0 до 150 или <code>null</code>, если ввод некорректный.</p>
+<p class="why"><b>Зачем:</b> значение из <code>input</code> всегда строка, и пустая строка, превращённая в 0, — классический баг форм.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>0</code>, <code>12</code>, <code>NaN</code>, <code>12</code>. Пустое поле <code>Number</code> превращает в 0, и пользователь, ничего не вписавший, получит возраст 0. <code>parseFloat</code> слишком снисходителен: «12px» для него — 12.</p>
+<pre><code>function readAge(str) {
+  if (str.trim() === '') return null;
+  const n = Number(str);
+  return Number.isInteger(n) &amp;&amp; n &gt;= 0 &amp;&amp; n &lt;= 150 ? n : null;
+}</code></pre>
+<p>Сначала явно отсекаем пустое значение, потом строго разбираем через <code>Number</code> и проверяем, что результат целый и в диапазоне. <code>Number.isInteger(NaN)</code> — <code>false</code>, поэтому отдельная проверка на <code>NaN</code> не нужна. Схемы валидации делают то же декларативно, например <code>z.coerce.number().int().min(0)</code> (урок <a href="/lessons/zod#zd-coerce">Zod</a>).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjn-t-bigint" data-task="core-js-numbers/cjn-t-bigint">
+<h4>Задача 4. Длинный id из API <span class="lvl">★★★ с подвохом</span></h4>
+<p>Сервер вернул JSON <code>{"id": 9007199254740993}</code>. Что окажется в <code>JSON.parse(text).id</code>? Как передавать такие идентификаторы?</p>
+<p class="why"><b>Зачем:</b> базы данных и соцсети используют 64-битные id, а <code>number</code> в JS точен только до 2<sup>53</sup>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Получится <code>9007199254740992</code> — на единицу меньше, без ошибок и предупреждений. Число больше <code>Number.MAX_SAFE_INTEGER</code>, и ближайшее представимое значение другое. Запрос по такому id вернёт чужую запись или 404.</p>
+<p>Решение — передавать такие id <b>строкой</b>: <code>{"id": "9007199254740993"}</code>. Для id не нужна арифметика, только сравнение. Если с большими целыми нужно считать, есть <code>BigInt</code>: <code>9007199254740993n</code> или <code>BigInt('9007199254740993')</code>. Смешивать его с обычными числами нельзя: <code>1n + 1</code> бросает <code>TypeError</code>, а <code>JSON.stringify</code> не умеет сериализовать <code>BigInt</code> (из документации MDN).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjn-t-sort" data-task="core-js-numbers/cjn-t-sort">
+<h4>Задача 5. Отсортировать числа <span class="lvl">★☆☆ разминка</span></h4>
+<p>Что вернёт <code>[10, 1, 2].sort()</code>? Почему?</p>
+<p class="why"><b>Зачем:</b> одна из самых известных ловушек JS, и встречается она на числах.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>[1, 10, 2]</code>. Без функции сравнения <code>sort</code> превращает элементы в строки и сравнивает их посимвольно: «10» меньше «2», потому что «1» меньше «2». Для чисел нужен компаратор: <code>arr.sort((a, b) =&gt; a - b)</code>. Отрицательная разница ставит <code>a</code> раньше. Подробнее — в <a href="/lessons/core-js-arrays#arr-pitfalls">ловушках массивов</a>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjn-t-format" data-task="core-js-numbers/cjn-t-format">
+<h4>Задача 6. Красиво вывести число <span class="lvl">★☆☆ разминка</span></h4>
+<p>Выведите 1234567.891 как «1 234 567,89» (по-русски) и 0.256 как «25,6 %». Без ручной вставки пробелов.</p>
+<p class="why"><b>Зачем:</b> <code>toFixed</code> не знает о разделителях разрядов и десятичной запятой. Для интерфейса есть отдельный API.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>new Intl.NumberFormat('ru', { maximumFractionDigits: 2 }).format(1234567.891);
+// '1 234 567,89'
+new Intl.NumberFormat('ru', { style: 'percent', maximumFractionDigits: 1 }).format(0.256);
+// '25,6 %'</code></pre>
+<p><code>Intl.NumberFormat</code> знает правила языка: в русском разряды отделяются неразрывным пробелом (U+00A0), дробь — запятой, перед знаком процента тоже стоит неразрывный пробел. Поэтому сравнение с обычной строкой «1 234 567,89» в тесте не пройдёт: на вид пробелы одинаковые, но символы разные. Объект форматера лучше создать один раз и переиспользовать.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>

@@ -1,0 +1,79 @@
+<section id="cjn-integers">
+<h2>Целые числа и цифры</h2>
+<h3 id="cjn-last-digit">7. getLastDigit — последняя цифра</h3>
+<pre><code>100 =&gt; 0
+37  =&gt; 7</code></pre>
+<p>Остаток от деления на 10 — последняя цифра десятичной записи. Тест ждёт оператор <code>%</code>, а не перевод в строку.</p>
+<pre><code>function getLastDigit(value) {
+  return value % 10;
+}</code></pre>
+<p>Для отрицательных чисел <code>%</code> в JS сохраняет знак: <code>-37 % 10</code> — <code>-7</code>. По условию числа неотрицательные, но в своём коде это стоит помнить.</p>
+<h3 id="cjn-round-pow">10. roundToPowerOfTen — округлить до степени десяти</h3>
+<pre><code>1234, 2 =&gt; 1200
+9678, 3 =&gt; 10000</code></pre>
+<p>Чтобы округлить до сотен, делим на 100, округляем до целого и умножаем обратно.</p>
+<pre><code>function roundToPowerOfTen(num, pow) {
+  const factor = 10 ** pow;
+  return Math.round(num / factor) * factor;
+}</code></pre>
+<h3 id="cjn-prime">11. isPrime — простое ли число</h3>
+<pre><code>function isPrime(n) {
+  if (n &lt; 2) return false;
+  for (let d = 2; d * d &lt;= n; d += 1) {
+    if (n % d === 0) return false;
+  }
+  return true;
+}</code></pre>
+<p>Делители достаточно проверять до √n: если у числа есть делитель больше корня, то парный ему меньше корня, и мы его уже встретили. Подробный разбор — в задаче <a href="/lessons/core-js-conditions-n-loops#cnl-t-prime">«Простое ли число»</a>.</p>
+<h3 id="cjn-fib">14. getFibonacciNumber — число Фибоначчи</h3>
+<pre><code>0 =&gt; 0,  1 =&gt; 1,  2 =&gt; 1,  3 =&gt; 2,  10 =&gt; 55</code></pre>
+<p>Каждое число — сумма двух предыдущих. Цикл хранит только пару последних значений.</p>
+<pre><code>function getFibonacciNumber(index) {
+  let prev = 0;
+  let curr = 1;
+  for (let i = 0; i &lt; index; i += 1) {
+    [prev, curr] = [curr, prev + curr];
+  }
+  return prev;
+}</code></pre>
+<p>Рекурсия <code>fib(n - 1) + fib(n - 2)</code> короче, но считает одно и то же много раз: для n = 40 это сотни миллионов вызовов. Как это ускорить мемоизацией — в уроке <a href="/lessons/fp-basics#fp-memo-fib">Functional Programming</a>.</p>
+<h3 id="cjn-sum-to-n">15. getSumToN — сумма от 1 до n</h3>
+<pre><code>10 =&gt; 55</code></pre>
+<p>Цикл работает, но есть формула Гаусса: n(n + 1) / 2. Сложим ряд с самим собой задом наперёд: каждая пара даёт n + 1, пар n, и каждое число посчитано дважды.</p>
+<pre><code>function getSumToN(n) {
+  return (n * (n + 1)) / 2;
+}</code></pre>
+<h3 id="cjn-digits">16. getSumOfDigits — сумма цифр</h3>
+<pre><code>123 =&gt; 6
+101010101010 =&gt; 6</code></pre>
+<pre><code>function getSumOfDigits(num) {
+  let sum = 0;
+  let rest = num;
+  while (rest &gt; 0) {
+    sum += rest % 10;
+    rest = Math.floor(rest / 10);
+  }
+  return sum;
+}</code></pre>
+<p><code>% 10</code> берёт последнюю цифру, деление на 10 с округлением вниз отбрасывает её. Отдельная переменная <code>rest</code> нужна потому, что airbnb запрещает менять параметры функции (правило <code>no-param-reassign</code>).</p>
+<h3 id="cjn-pow2">17. isPowerOfTwo — степень двойки</h3>
+<pre><code>16 =&gt; true
+1000 =&gt; false</code></pre>
+<pre><code>function isPowerOfTwo(num) {
+  return num &gt; 0 &amp;&amp; Number.isInteger(Math.log2(num));
+}</code></pre>
+<p>Если двоичный логарифм целый, число — степень двойки. Классический приём через биты — <code>(num &amp; (num - 1)) === 0</code>: у степени двойки в двоичной записи ровно одна единица. Но airbnb запрещает побитовые операторы (<code>no-bitwise</code>), поэтому здесь логарифм.</p>
+<h3 id="cjn-random">34. getRandomInteger — случайное целое от min до max</h3>
+<pre><code>-5, 0 =&gt; -5 | -4 | -3 | -2 | -1 | 0</code></pre>
+<pre><code>function getRandomInteger(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}</code></pre>
+<p><code>Math.random()</code> даёт число от 0 включительно до 1 не включительно. После умножения на число вариантов <code>max - min + 1</code> и округления вниз получаем 0…(max − min), затем сдвигаем на <code>min</code>. Частая ошибка — <code>Math.round</code> вместо <code>Math.floor</code>: крайние значения тогда выпадают вдвое реже остальных. Для паролей и токенов <code>Math.random</code> не годится, нужен <code>crypto.getRandomValues</code>.</p>
+<h3 id="cjn-odd">37. getCountOfOddNumbers — сколько нечётных от 0 до n</h3>
+<pre><code>5 =&gt; 3   (1, 3, 5)
+-5 =&gt; 3  (-1, -3, -5)</code></pre>
+<p>Среди чисел от 1 до n нечётных ⌈n / 2⌉. Тесты проверяют и отрицательные числа, ответ для них такой же, как для модуля.</p>
+<pre><code>function getCountOfOddNumbers(number) {
+  return Math.ceil(Math.abs(number) / 2);
+}</code></pre>
+</section>
