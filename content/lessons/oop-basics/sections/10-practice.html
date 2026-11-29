@@ -31,4 +31,95 @@ acc.balance; // 70</code></pre>
   <details class="q"><summary>Фигуры: посчитать сумму площадей без проверок типов</summary><div class="a">
     <p>Решение смотрите в разделе «Абстракция»: базовый класс <code>Shape</code> с <code>area()</code>, два наследника и <code>reduce</code>. Попробуйте сначала написать без подсказки, потом добавьте третий класс (<code>Triangle</code>) и убедитесь, что функцию суммирования менять не нужно.</p>
   </div></details>
+  <h3 id="oop-tasks">Задачи с разбором</h3>
+  <p>Каждая задача тренирует один принцип. Решения проверены в Node.js 22.</p>
+  <article class="task" id="oop-t-account" data-task="oop-basics/oop-t-account">
+  <h4>Задача 1. Счёт, который нельзя испортить снаружи <span class="lvl">★★☆ практика</span></h4>
+  <p>Напишите класс <code>Account</code> с методами <code>deposit(x)</code> и <code>withdraw(x)</code> (они возвращают <code>this</code>, чтобы вызывать их цепочкой) и свойством <code>balance</code> только для чтения. Сумма пополнения должна быть положительным числом, снять больше остатка нельзя. Что случится при <code>acc.balance = 1e6</code>?</p>
+  <p class="why"><b>Зачем:</b> инкапсуляция — это не просто «спрятать поле». Изменить состояние можно только через методы, которые соблюдают правила.</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>class Account {
+  #balance = 0;
+  deposit(x) {
+    if (!(x &gt; 0)) throw new RangeError('amount must be positive');
+    this.#balance += x;
+    return this;
+  }
+  withdraw(x) {
+    if (x &gt; this.#balance) throw new Error('insufficient funds');
+    this.#balance -= x;
+    return this;
+  }
+  get balance() {
+    return this.#balance;
+  }
+}</code></pre>
+  <p>Приватное поле <code>#balance</code> недоступно снаружи, а <code>Object.keys(acc)</code> вернёт пустой массив. Проверка <code>!(x &gt; 0)</code>, а не <code>x &lt;= 0</code>, отсекает и <code>NaN</code>: любое сравнение с <code>NaN</code> даёт <code>false</code>, поэтому <code>NaN &lt;= 0</code> пропустил бы его.</p>
+  <p>Присваивание <code>acc.balance = 1e6</code> зависит от режима. В строгом режиме (модули, тело класса) оно бросает <code>TypeError: Cannot set property balance … which has only a getter</code>. В обычном скрипте молча ничего не делает. В обоих случаях баланс не меняется.</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
+  <article class="task" id="oop-t-abstract" data-task="oop-basics/oop-t-abstract">
+  <h4>Задача 2. Абстрактный класс в JavaScript <span class="lvl">★★☆ практика</span></h4>
+  <p>В JS нет ключевого слова <code>abstract</code>. Сделайте так, чтобы <code>new Shape()</code> бросал <code>TypeError</code>, а <code>new Circle(1)</code> работал. Метод <code>toString()</code> в <code>Shape</code> должен возвращать строку вида <code>'Circle: 3.14'</code> для любого наследника, без переопределения.</p>
+  <p class="why"><b>Зачем:</b> абстракция и полиморфизм вместе: общий алгоритм в базовом классе, детали в наследниках (это паттерн «шаблонный метод»).</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>class Shape {
+  constructor() {
+    if (new.target === Shape) throw new TypeError('Shape is abstract');
+  }
+  area() {
+    throw new Error('area() not implemented');
+  }
+  toString() {
+    return `${this.constructor.name}: ${this.area().toFixed(2)}`;
+  }
+}
+class Circle extends Shape {
+  constructor(r) { super(); this.r = r; }
+  area() { return Math.PI * this.r ** 2; }
+}
+String(new Circle(1)); // 'Circle: 3.14'</code></pre>
+  <p><code>new.target</code> внутри конструктора указывает на класс, который вызвали через <code>new</code>. При <code>new Circle()</code> это <code>Circle</code>, хотя код выполняется в конструкторе <code>Shape</code>. <code>toString</code> вызывает <code>this.area()</code>, и через цепочку прототипов срабатывает версия наследника. <code>this.constructor.name</code> берёт имя класса без отдельного поля.</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
+  <article class="task" id="oop-t-lsp" data-task="oop-basics/oop-t-lsp">
+  <h4>Задача 3. Квадрат — это прямоугольник? <span class="lvl">★★★ с подвохом</span></h4>
+  <p>Есть <code>Rectangle</code> с методом <code>setWidth(w)</code>. <code>Square extends Rectangle</code> переопределяет <code>setWidth</code>, чтобы менять обе стороны. Функция <code>resize(r)</code> вызывает <code>r.setWidth(5)</code> и ожидает, что площадь станет <code>5 × высота</code>. Что пойдёт не так и какой принцип нарушен?</p>
+  <p class="why"><b>Зачем:</b> классический пример того, <a href="#kogda-nasledovanie-vredit">когда наследование вредит</a>. «Является» в жизни не всегда значит «является» в коде.</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>class Rectangle {
+  constructor(w, h) { this.w = w; this.h = h; }
+  setWidth(w) { this.w = w; }
+  area() { return this.w * this.h; }
+}
+class Square extends Rectangle {
+  constructor(s) { super(s, s); }
+  setWidth(w) { this.w = w; this.h = w; }
+}
+const resize = (r) =&gt; { r.setWidth(5); return r.area(); };
+resize(new Rectangle(2, 4)); // 20 — как ожидалось
+resize(new Square(4));       // 25, а ждали 5 × 4 = 20</code></pre>
+  <p>Нарушен принцип подстановки Лисков (буква L в SOLID): наследника должно быть можно подставить вместо родителя так, чтобы код, написанный под родителя, не сломался. Квадрат меняет обещание «ширина меняется независимо от высоты». Выход — не наследовать: сделать квадрат и прямоугольник отдельными классами с общим интерфейсом <code>area()</code> или неизменяемыми объектами без сеттеров (из общих знаний).</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
+  <article class="task" id="oop-t-compose" data-task="oop-basics/oop-t-compose">
+  <h4>Задача 4. Утка без иерархии <span class="lvl">★★☆ практика</span></h4>
+  <p>Есть способности «летать» и «плавать». Утка умеет обе, пингвин только плавать, самолёт только летать. Постройте эти объекты без наследования, из маленьких функций, которые добавляют способность.</p>
+  <p class="why"><b>Зачем:</b> принцип «композиция вместо наследования». Иерархия <code>Animal → Bird → FlyingBird</code> не подходит для самолёта и ломается на пингвине.</p>
+  <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const canFly = (o) =&gt; ({ ...o, fly() { return `${this.name} flies`; } });
+const canSwim = (o) =&gt; ({ ...o, swim() { return `${this.name} swims`; } });
+
+const duck = canSwim(canFly({ name: 'Duck' }));
+const penguin = canSwim({ name: 'Penguin' });
+const plane = canFly({ name: 'Boeing' });
+duck.fly();  // 'Duck flies'
+duck.swim(); // 'Duck swims'</code></pre>
+  <p>Каждая функция берёт объект и возвращает новый, с добавленным методом. Способности комбинируются в любом наборе, и общий предок не нужен. Код, который вызывает <code>x.fly()</code>, не знает, утка это или самолёт: это <a href="#utinaya-tipizaciya">утиная типизация</a>. Минус способа: методы копируются в каждый объект, а не лежат в общем прототипе. Для тысяч объектов это лишняя память.</p>
+  </div></details>
+  <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+  </article>
 </section>
