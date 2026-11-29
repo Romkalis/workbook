@@ -1,0 +1,149 @@
+<section id="bjs-practice">
+<h2>Задачи для тренировки</h2>
+<p>Эти задачи тренируют те же навыки, что basic-js, но не совпадают с его задачами. Решения к заданию здесь не публикуются (почему — в разделе <a href="#bjs-honesty">о списывании</a>). Сначала решите сами, потом откройте разбор. Все решения проверены в Node.js 22.</p>
+
+<h3 id="bjs-p-types">Типы и проверки</h3>
+<article class="task" id="bjs-t-date" data-task="basic-js/bjs-t-date">
+<h4>Задача 1. Настоящая ли это дата <span class="lvl">★★★ с подвохом</span></h4>
+<p>Напишите <code>isValidDate(value)</code>: <code>true</code> только для настоящего объекта <code>Date</code> с корректным временем. Должны отсеиваться <code>new Date('x')</code>, строка <code>'2020-01-01'</code>, <code>{}</code> и подделка <code>Object.create(Date.prototype)</code>, для которой <code>instanceof Date</code> даёт <code>true</code>.</p>
+<p class="why"><b>Зачем:</b> это развитие темы <a href="#bjs-fake-date">поддельной даты</a>. <code>instanceof</code> проверяет только цепочку прототипов, а не то, чем объект является на самом деле.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function isValidDate(value) {
+  try {
+    return !Number.isNaN(Date.prototype.getTime.call(value));
+  } catch {
+    return false;
+  }
+}</code></pre>
+<p>Методы <code>Date</code> работают только с объектами, у которых есть внутренний слот с временем. Он появляется лишь при создании через <code>new Date</code>. У подделки слота нет, и <code>getTime</code> бросает <code>TypeError</code>. Вызов через <code>Date.prototype.getTime.call</code> защищает и от объекта, который подменил собственный <code>getTime</code>. <code>new Date('x')</code> — настоящая дата, но время в ней <code>NaN</code> (Invalid Date), поэтому нужна вторая проверка.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="bjs-t-repeat" data-task="basic-js/bjs-t-repeat">
+<h4>Задача 2. Значения по умолчанию и null <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите <code>repeat(str, options)</code>: строка <code>str</code> повторяется <code>times</code> раз через <code>separator</code> (по умолчанию <code>1</code> и <code>'+'</code>). К каждому повтору дописывается <code>addition</code>. Что вернут <code>repeat(null, { times: 2, addition: false })</code> и <code>repeat('a', { addition: undefined })</code>?</p>
+<p class="why"><b>Зачем:</b> параметры по умолчанию срабатывают только на <code>undefined</code>. <code>null</code> и <code>false</code> — это переданные значения, их нужно превратить в строку.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function repeat(str, { times = 1, separator = '+', addition = '' } = {}) {
+  return Array(times).fill(String(str) + String(addition)).join(separator);
+}
+repeat(null, { times: 2, addition: false }); // 'nullfalse+nullfalse'
+repeat('a', { addition: undefined });        // 'a'</code></pre>
+<p>Деструктуризация с умолчаниями подставляет <code>''</code> только вместо отсутствующего <code>addition</code> или явного <code>undefined</code>. <code>false</code> остаётся <code>false</code> и становится строкой <code>'false'</code>. Запасной <code>= {}</code> после фигурных скобок нужен, чтобы <code>repeat('a')</code> без второго аргумента не упал. Если бы вместо умолчаний было <code>addition || ''</code>, <code>false</code> пропал бы, а с <code>??</code> — нет.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<h3 id="bjs-p-arrays">Массивы и рекурсия</h3>
+<article class="task" id="bjs-t-neighbors" data-task="basic-js/bjs-t-neighbors">
+<h4>Задача 3. Соседи в сетке без проверок границ <span class="lvl">★★☆ практика</span></h4>
+<p>Дана сетка из <code>true</code>/<code>false</code>. Верните сетку того же размера, где в каждой клетке записано число соседей со значением <code>true</code> (по горизонтали, вертикали и диагонали). Обойдитесь без явных проверок <code>r &gt;= 0 &amp;&amp; r &lt; rows</code>.</p>
+<p class="why"><b>Зачем:</b> это скелет minesweeper и «Жизни» Конвея. Если проверки границ спрятать, код становится короче.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function neighbors(grid) {
+  return grid.map((row, r) =&gt;
+    row.map((_, c) =&gt; {
+      let n = 0;
+      for (let dr = -1; dr &lt;= 1; dr++) {
+        for (let dc = -1; dc &lt;= 1; dc++) {
+          if ((dr || dc) &amp;&amp; grid[r + dr]?.[c + dc]) n++;
+        }
+      }
+      return n;
+    }),
+  );
+}
+neighbors([[true, false], [false, false]]); // [[0, 1], [1, 1]]</code></pre>
+<p>Восемь соседей — это все смещения от −1 до 1 по каждой оси, кроме <code>(0, 0)</code>. Условие <code>dr || dc</code> отсекает саму клетку. За краем сетки <code>grid[-1]</code> даёт <code>undefined</code>, а <code>?.</code> не даёт упасть на <code>undefined[c]</code>. В строке на месте <code>row[-1]</code> тоже <code>undefined</code>, то есть ложь.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="bjs-t-depth" data-task="basic-js/bjs-t-depth">
+<h4>Задача 4. Глубина массива одной строкой <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите функцию <code>depth(arr)</code>: <code>depth([])</code> → 1, <code>depth([1, [2, [3]], []])</code> → 3. Сделайте это обычной функцией, без класса и без <code>this</code>.</p>
+<p class="why"><b>Зачем:</b> в recursive-depth нужен метод класса, и там легко запутаться с <code>this</code>. Сначала полезно увидеть саму рекурсию в чистом виде.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const depth = (a) =&gt; (Array.isArray(a) ? 1 + Math.max(0, ...a.map(depth)) : 0);</code></pre>
+<p>Не-массив имеет глубину 0, массив — на единицу больше самого глубокого элемента. Ноль в <code>Math.max(0, ...)</code> нужен для пустого массива: без него <code>Math.max()</code> вернёт <code>-Infinity</code>. <code>map(depth)</code> здесь безопасен (в отличие от <code>map(parseInt)</code>): лишние аргументы, индекс и массив, функция просто игнорирует.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="bjs-t-hanoi" data-task="basic-js/bjs-t-hanoi">
+<h4>Задача 5. Ходы ханойской башни <span class="lvl">★★★ с подвохом</span></h4>
+<p>Формула 2<sup>n</sup> − 1 говорит, <b>сколько</b> ходов нужно. Напишите <code>hanoiMoves(n)</code>, которая возвращает сами ходы списком строк вида <code>'AC'</code> (с какого стержня на какой): <code>hanoiMoves(2)</code> → <code>['AB', 'AC', 'BC']</code>.</p>
+<p class="why"><b>Зачем:</b> если перечислить ходы, становится видно, откуда берётся формула. Это классический пример рекурсии.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function hanoiMoves(n, from = 'A', to = 'C', via = 'B', out = []) {
+  if (n === 0) return out;
+  hanoiMoves(n - 1, from, via, to, out); // убрать верхние n−1 на вспомогательный
+  out.push(from + to);                    // переложить самый большой
+  hanoiMoves(n - 1, via, to, from, out); // вернуть n−1 сверху
+  return out;
+}</code></pre>
+<p>Чтобы переложить нижний диск, надо сначала убрать <code>n − 1</code> дисков над ним, а потом вернуть их обратно. Получается T(n) = 2·T(n − 1) + 1, и при T(0) = 0 это 2<sup>n</sup> − 1. Массив <code>out</code> передаётся по ссылке во все вызовы, поэтому ходы копятся в одном месте. <code>hanoiMoves(5).length</code> даёт 31.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<h3 id="bjs-p-strings">Строки и цепочки</h3>
+<article class="task" id="bjs-t-rle" data-task="basic-js/bjs-t-rle">
+<h4>Задача 6. Сжатие повторов <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите <code>encodeRLE(s)</code>: <code>'aaabccdddd'</code> → <code>'3ab2c4d'</code>. Одиночный символ пишется без единицы, пустая строка даёт пустую.</p>
+<p class="why"><b>Зачем:</b> проход «двумя указателями» по строке — приём из множества коротких задач на строки.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function encodeRLE(s) {
+  let out = '';
+  for (let i = 0; i &lt; s.length; ) {
+    let j = i;
+    while (s[j] === s[i]) j++;
+    out += (j - i &gt; 1 ? j - i : '') + s[i];
+    i = j;
+  }
+  return out;
+}</code></pre>
+<p><code>j</code> бежит вперёд, пока символ совпадает с <code>s[i]</code>. За концом строки <code>s[j]</code> равен <code>undefined</code>, и цикл останавливается сам. Длина серии — <code>j - i</code>. Затем <code>i</code> прыгает сразу на <code>j</code>, поэтому третьей части в заголовке <code>for</code> нет.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="bjs-t-caesar" data-task="basic-js/bjs-t-caesar">
+<h4>Задача 7. Шифр Цезаря с отрицательным сдвигом <span class="lvl">★★☆ практика</span></h4>
+<p>Сдвиньте латинские буквы на <code>k</code> позиций с сохранением регистра, остальные символы не трогайте. <code>caesar('Hello, World!', 3)</code> → <code>'Khoor, Zruog!'</code>. Сдвиг может быть отрицательным или больше 26.</p>
+<p class="why"><b>Зачем:</b> это упрощённый vigenere-cipher. Главное здесь — арифметика по модулю.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function caesar(s, k) {
+  return s.replace(/[A-Z]/gi, (ch) =&gt; {
+    const base = ch &lt;= 'Z' ? 65 : 97; // 'A' или 'a'
+    return String.fromCharCode(((ch.charCodeAt(0) - base + (k % 26) + 26) % 26) + base);
+  });
+}</code></pre>
+<p>В JS <code>%</code> сохраняет знак: <code>-3 % 26 === -3</code>. Поэтому сначала берём <code>k % 26</code> (от −25 до 25), добавляем 26 и только потом берём остаток: так индекс всегда попадает в 0…25. <code>replace</code> с функцией и флагом <code>g</code> вызывает её для каждой буквы, а остальные символы остаются на месте.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="bjs-t-chain" data-task="basic-js/bjs-t-chain">
+<h4>Задача 8. Цепочка, которая сбрасывается <span class="lvl">★★☆ практика</span></h4>
+<p>Сделайте объект <code>chain</code> с методами <code>add(v)</code> и <code>finish()</code>: <code>chain.add(1).add('x').finish()</code> → <code>'[1] -&gt; [x]'</code>. Следующий вызов <code>chain.add(2).finish()</code> должен дать <code>'[2]'</code>, без остатков прошлой цепочки.</p>
+<p class="why"><b>Зачем:</b> вызовы через точку работают, только если метод возвращает <code>this</code>. А общее состояние объекта нужно очищать (см. <a href="#bjs-chain-state">одно состояние на все тесты</a>).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const chain = {
+  links: [],
+  add(v) {
+    this.links.push(`[${v}]`);
+    return this;
+  },
+  finish() {
+    const result = this.links.join(' -&gt; ');
+    this.links = [];
+    return result;
+  },
+};</code></pre>
+<p><code>add</code> возвращает сам объект, поэтому к результату можно снова обратиться через точку. <code>finish</code> сначала сохраняет результат, потом очищает массив. Если очистить раньше, вернётся пустая строка. Методы объявлены обычными функциями, а не стрелочными: у стрелочной функции свой <code>this</code> нет, и <code>this.links</code> там не сработает.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>
