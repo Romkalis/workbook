@@ -17,6 +17,113 @@
 <li>Подключите модуль на странице через <code>&lt;script type="module"&gt;</code>, откройте её сначала как файл, потом через локальный сервер.</li>
 <li>Загрузите тяжёлый модуль по клику через <code>import()</code> и найдите отдельный запрос во вкладке Network.</li>
 </ol>
+<h3 id="mod-tasks">Задачи с разбором</h3>
+<p>Каждый пример запущен в Node.js 22 на настоящих файлах <code>.mjs</code> и <code>.cjs</code>, вывод в разборах — из этого запуска.</p>
+<article class="task" id="mod-t-live" data-task="modules-in-js/mod-t-live">
+<h4>Задача 1. Живая привязка против копии <span class="lvl">★★☆ практика</span></h4>
+<p>Модуль-счётчик написан дважды: как ES-модуль и как CommonJS. Что выведут оба файла?</p>
+<pre><code>// counter.mjs
+export let count = 0;
+export function inc() { count++; }
+
+// live.mjs
+import { count, inc } from './counter.mjs';
+inc(); inc();
+console.log(count);</code></pre>
+<pre><code>// counter.cjs
+let count = 0;
+module.exports = { count, inc() { count++; } };
+
+// copy.cjs
+const c = require('./counter.cjs');
+c.inc(); c.inc();
+console.log(c.count);</code></pre>
+<p class="why"><b>Зачем:</b> самое заметное отличие ESM от CommonJS (см. <a href="#mod-live">живые привязки</a>), а на нём строятся вопросы на собеседовании.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>ESM выведет <code>2</code>, CommonJS — <code>0</code>. Импорт в ESM — ссылка на саму переменную <code>count</code> модуля, поэтому после <code>inc()</code> видно новое значение. В CommonJS <code>module.exports = { count }</code> скопировал число 0 в свойство объекта в момент выполнения, и дальнейшие изменения локальной переменной объект не видит. Чтобы CommonJS-модуль отдавал актуальное значение, нужен геттер <code>get current() { return count; }</code>: с ним вывод — 2. И ещё: присвоить импорту <code>count = 10</code> нельзя, это <code>TypeError</code>. Привязка доступна только для чтения, менять её может только модуль-владелец.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="mod-t-default" data-task="modules-in-js/mod-t-default">
+<h4>Задача 2. export default — не живой <span class="lvl">★★★ с подвохом</span></h4>
+<p>Что выведет <code>use.mjs</code>?</p>
+<pre><code>// def.mjs
+let value = 1;
+export default value;
+export { value as named };
+export function bump() { value++; }
+
+// use.mjs
+import d, { named, bump } from './def.mjs';
+bump();
+console.log(d, named);</code></pre>
+<p class="why"><b>Зачем:</b> показывает, что <code>export default</code> работает не так, как остальные экспорты. Это следует из того, как он определён в спецификации.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Вывод: <code>1 2</code>. <code>export default выражение</code> вычисляет выражение и сохраняет результат в скрытой переменной <code>*default*</code>. Поэтому экспортируется <b>значение</b> <code>value</code> на момент выполнения, а не сама переменная. <code>export { value as named }</code> экспортирует привязку к переменной, и она живая. Исключение: <code>export default function f() {}</code> и <code>export default class</code> — объявления, они экспортируют привязку. На практике это ещё один аргумент за именованные экспорты (см. <a href="#mod-named-vs-default">именованный или по умолчанию</a>).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="mod-t-cycle" data-task="modules-in-js/mod-t-cycle">
+<h4>Задача 3. Цикл из двух модулей <span class="lvl">★★★ с подвохом</span></h4>
+<p>Запускаем <code>node a.mjs</code>. Что выведется и в каком порядке?</p>
+<pre><code>// a.mjs
+import { b } from './b.mjs';
+export const a = 'A';
+console.log('a sees', b);
+
+// b.mjs
+import { a } from './a.mjs';
+export const b = 'B';
+console.log('b sees', a);</code></pre>
+<p class="why"><b>Зачем:</b> <a href="#mod-cycles">циклические зависимости</a> встречаются в реальных проектах, а ошибка из них появляется в неожиданном месте.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Сначала упадёт <code>b.mjs</code>: <code>ReferenceError: Cannot access 'a' before initialization</code>. Порядок такой: <code>a</code> начинает загрузку и видит импорт из <code>b</code>. Зависимости выполняются раньше, поэтому первым исполняется тело <code>b</code>. Модуль <code>a</code> уже в процессе загрузки, второй раз его не запускают. Привязка <code>a</code> существует, но <code>const a</code> ещё не выполнен: это временная мёртвая зона, как у <code>let</code>. Если бы <code>b</code> читал <code>a</code> не при загрузке, а позже, внутри функции, всё работало бы. Лечение — разорвать цикл: вынести общее в третий модуль.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="mod-t-hoist" data-task="modules-in-js/mod-t-hoist">
+<h4>Задача 4. Импорт внизу файла <span class="lvl">★★☆ практика</span></h4>
+<p>Что выведет этот модуль, и в каком порядке?</p>
+<pre><code>// hoist.mjs
+console.log('first', typeof x);
+import { x } from './x.mjs';
+
+// x.mjs
+console.log('x body');
+export const x = 1;</code></pre>
+<p class="why"><b>Зачем:</b> проверяет, понимаете ли вы, что импорты обрабатываются до выполнения кода (см. <a href="#mod-hoisting">импорты всплывают</a>).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Сначала <code>x body</code>, потом <code>first number</code>. Загрузка модуля идёт в три этапа: разбор и поиск всех <code>import</code>, связывание привязок, выполнение. Все зависимости выполняются раньше тела модуля, где бы ни стоял <code>import</code>. Поэтому <code>import</code> нельзя поставить внутрь <code>if</code> или функции: это синтаксическая ошибка. Для условной загрузки есть <code>import()</code>. Принято писать импорты в начале файла, чтобы код читался в том же порядке, в каком выполняется.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="mod-t-dynamic" data-task="modules-in-js/mod-t-dynamic">
+<h4>Задача 5. Словарь по языку через import() <span class="lvl">★★☆ практика</span></h4>
+<p>Есть файлы <code>dict-ru.mjs</code> и <code>dict-en.mjs</code> с <code>export default { hello: '…' }</code>. Напишите <code>loadDict(lang)</code>, которая загружает только нужный словарь. Сколько раз выполнится тело модуля, если вызвать <code>loadDict('ru')</code> дважды?</p>
+<p class="why"><b>Зачем:</b> <a href="#mod-dynamic">динамический импорт</a> — основа ленивой загрузки экранов и переводов в SPA.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>async function loadDict(lang) {
+  const mod = await import(`./dict-${lang}.mjs`);
+  return mod.default;
+}
+(await loadDict('ru')).hello; // 'привет'</code></pre>
+<p><code>import()</code> возвращает промис объекта модуля. Экспорт по умолчанию лежит в свойстве <code>default</code>: <code>Object.keys(mod)</code> → <code>['default']</code>. Тело модуля выполнится <b>один раз</b>: модули кешируются по адресу, и второй вызов получит тот же объект (см. <a href="#mod-once">модуль выполняется один раз</a>). Но адрес с другим query, например <code>./once.mjs?v=2</code>, — уже другой модуль, и его тело выполнится снова: в нашем запуске <code>once body</code> вывелось дважды. Сборщики разбирают шаблон в <code>import()</code> и создают отдельный чанк на каждый подходящий файл. Если же путь целиком собирается из переменной, сборщик заранее не узнает, какие файлы нужны.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="mod-t-strict" data-task="modules-in-js/mod-t-strict">
+<h4>Задача 6. Чем модуль отличается от обычного скрипта <span class="lvl">★☆☆ разминка</span></h4>
+<p>Что выведет каждая строка, если файл — ES-модуль? А если обычный скрипт?</p>
+<pre><code>console.log(this);
+function f() { return this; }
+console.log(f());
+leaked = 1;</code></pre>
+<p class="why"><b>Зачем:</b> модуль всегда в строгом режиме (см. <a href="#mod-scope">своя область видимости</a>). Код, перенесённый из старого скрипта, может начать падать.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>В модуле: <code>undefined</code>, <code>undefined</code>, затем <code>ReferenceError: leaked is not defined</code>. На верхнем уровне модуля <code>this</code> — <code>undefined</code>. В функции, вызванной без объекта, тоже <code>undefined</code>, потому что модули всегда в строгом режиме. А присваивание необъявленной переменной в строгом режиме — ошибка, а не тихое создание глобальной. В обычном скрипте браузера первые две строки дали бы <code>window</code>, а <code>leaked</code> стала бы глобальной переменной. Переменные верхнего уровня модуля в <code>window</code> не попадают.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 <h3 id="mod-questions">Вопросы</h3>
 <details class="q"><summary>Почему CommonJS не подходит для браузера напрямую?</summary><p><code>require</code> синхронный: на каждый модуль страница ждала бы загрузку файла по сети. Поэтому в браузере CommonJS собирают сборщиком, а для асинхронной загрузки придумали AMD и затем ES-модули.</p></details>
 <details class="q"><summary>Изменит ли модуль B объект, экспортированный из модуля A, для модуля C?</summary><p>Да. Модуль выполняется один раз, все импортёры получают один и тот же объект. Нельзя только переприсвоить саму импортированную переменную.</p></details>
