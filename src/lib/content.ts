@@ -62,8 +62,8 @@ export function getLesson(slug: string): Lesson | undefined {
   return getLessons().find((l) => l.slug === slug);
 }
 
-/** Названия отдельных разделов (track). Они идут после всех этапов. */
-const TRACK_TITLES: Record<string, string> = { frontend: 'Frontend: ванильный JS', backend: 'Backend' };
+/** Названия отдельных разделов (track). Они идут после всех этапов, в порядке order первого урока. */
+const TRACK_TITLES: Record<string, string> = { frontend: 'Frontend: ванильный JS', backend: 'Backend', interview: 'Собеседования' };
 
 /** Уроки, сгруппированные по этапам (Stage) и отдельным разделам для общего оглавления. */
 export function getStages(): { key: string; title: string; lessons: Lesson[] }[] {

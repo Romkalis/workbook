@@ -1,0 +1,18 @@
+<section id="ri-start">
+<h2>Как пользоваться тестом</h2>
+<p>Это не урок по React с нуля, а тренажёр перед собеседованием. Вопросы взяты из типичного списка для middle-разработчика и разбиты на пять блоков. В тесте один вариант верный. Но на собеседовании нужно не угадать, а объяснить, поэтому читайте пояснение после каждого ответа, даже если ответили правильно. Многие пояснения содержат пример кода и ссылку на урок учебника, где та же идея разобрана без React: замыкания, цикл событий, CORS, XSS, кеширование.</p>
+<div class="note"><b>Откуда материал.</b> Отдельного урока по React в учебнике пока нет, поэтому факты о React сверены с официальной документацией <a href="https://react.dev/">react.dev</a> по состоянию на React 19.2. Это «из общих знаний», а не из материалов модулей RS School. Темы JavaScript, браузера и безопасности ведут в уроки учебника.</div>
+<h3 id="ri-how">Как отвечать на собеседовании</h3>
+<p>Хороший устный ответ строится как пояснение в тесте: что это такое, зачем нужно (какую проблему решает), как работает внутри и где ловушка. Например, на вопрос о ключах в списках недостаточно сказать «ключи нужны для производительности». Сильный ответ объясняет, что React сопоставляет по ключу состояние компонента, и показывает, как ключ-индекс ломает поле ввода при сортировке.</p>
+<h3 id="ri-map">Карта тем и уроки учебника</h3>
+<div class="tbl"><table>
+<thead><tr><th>Блок</th><th>Вопросы</th><th>Что прочитать в учебнике</th></tr></thead>
+<tbody>
+<tr><td>Устройство React: render и commit, Fiber, ключи, батчинг, компилятор</td><td>1–10</td><td><a href="/lessons/fp-basics#fp-pure">чистые функции</a>, <a href="/lessons/eventloop-animation#el-microtasks">микрозадачи</a>, <a href="/lessons/dom-state">состояние и отрисовка</a>, <a href="/lessons/how-browsers-work#layout">layout</a></td></tr>
+<tr><td>Хуки и React 19: замыкания, эффекты, use(), формы, отмена запросов</td><td>11–20</td><td><a href="/lessons/fp-basics#fp-closure">замыкание</a>, <a href="/lessons/async-js#as-abort">AbortController</a>, <a href="/lessons/country-search#cs-debounce">debounce</a>, <a href="/lessons/dom-events#ev-cleanup">очистка подписок</a></td></tr>
+<tr><td>Архитектура: серверное состояние, сторы, RSC, FSD, права, i18n</td><td>21–35</td><td><a href="/lessons/tanstack-query">TanStack Query</a>, <a href="/lessons/design-patterns#observer">Observer</a>, <a href="/lessons/modules-in-js">модули</a>, <a href="/lessons/web-security#sec-authn-authz">авторизация</a></td></tr>
+<tr><td>Производительность: профилирование, мемоизация, виртуализация, Web Vitals</td><td>36–50</td><td><a href="/lessons/devtools-basics">DevTools</a>, <a href="/lessons/eventloop-animation#el-long-tasks">долгие задачи</a>, <a href="/lessons/how-browsers-work#kak-podskazat-brauzeru-chto-i-kogda-gruzit">preload</a>, <a href="/lessons/fp-basics#fp-immutability">неизменяемость</a></td></tr>
+<tr><td>JS, TypeScript, браузер, безопасность</td><td>51–65</td><td><a href="/lessons/typescript-advanced#advanced-validation">unknown и проверка</a>, <a href="/lessons/client-server#cs-preflight">CORS</a>, <a href="/lessons/jwt-auth#jwt-storage">хранение токена</a>, <a href="/lessons/web-security#sec-xss-defense">XSS</a>, <a href="/lessons/testing">тестирование</a></td></tr>
+</tbody></table></div>
+<p>Если в каком-то блоке вы ошиблись больше чем в трети вопросов, сначала прочитайте уроки из правой колонки, а потом пройдите тест заново кнопкой «Пройти заново».</p>
+</section>
