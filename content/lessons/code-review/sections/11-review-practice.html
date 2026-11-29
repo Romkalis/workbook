@@ -4,6 +4,81 @@
 <h3 id="review-exercise">Тренировка на примере скидки</h3>
 <ul><li>Напишите по одному замечанию о мутации и неверной скидке: вход, фактический результат, нарушение контракта, ожидаемое поведение.</li><li>Отметьте важность каждого замечания. Переименование cart в items обсудите отдельно как вопрос смысла имени.</li><li>После исправления проверьте пустую корзину, проценты 0 и 100, отрицательное значение и NaN, сохранность входных объектов.</li></ul>
 <details class="q"><summary>Как оценить своё ревью?</summary><div class="a"><p>Автор может воспроизвести каждую найденную ошибку. Видно, почему она мешает требованию. Замечания относятся к коду, а не к способностям автора. Пожелания отделены от обязательных правок. В итоговом сообщении указаны реальные границы проверки.</p></div></details>
+<h3 id="review-tasks">Задачи: проведите ревью</h3>
+<p>В каждой задаче фрагмент из PR. Найдите проблему, решите, блокирует ли она слияние, и напишите замечание так, как оставили бы его в GitHub. Ошибки в примерах воспроизведены в Node.js 22.</p>
+<article class="task" id="review-t-foreach" data-task="code-review/review-t-foreach">
+<h4>Задача 1. Сумма, которая всегда ноль <span class="lvl">★★☆ практика</span></h4>
+<p>Автор PR пишет: «Посчитал итог корзины, локально работает». Что не так?</p>
+<pre><code>async function getTotal(ids) {
+  let sum = 0;
+  ids.forEach(async (id) =&gt; {
+    sum += await fetchPrice(id);
+  });
+  return sum;
+}</code></pre>
+<p class="why"><b>Зачем:</b> учит искать ошибку, которую видно по коду, без запуска (см. <a href="#review-bug">сначала найдите наблюдаемую ошибку</a>).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Функция всегда возвращает <code>0</code>: в нашем запуске <code>getTotal([1, 2, 3])</code> дал 0 вместо 60. <code>forEach</code> не ждёт асинхронный колбэк. Он запускает три колбэка, каждый доходит до <code>await</code> и приостанавливается, а <code>return sum</code> выполняется сразу. «Локально работает», скорее всего, потому что автор смотрел на сумму позже, в консоли. Замечание блокирующее:</p>
+<div class="note"><b>Замечание в PR</b><p>Блокирует. <code>forEach</code> не ждёт async-колбэки, поэтому <code>getTotal</code> возвращает 0 до того, как придут цены (проверил на <code>[1, 2, 3]</code>: 0 вместо 60). Предлагаю <code>const prices = await Promise.all(ids.map(fetchPrice)); return prices.reduce((a, b) =&gt; a + b, 0);</code> — заодно запросы пойдут параллельно. И добавьте, пожалуйста, тест на этот случай.</p></div>
+<p>В замечании есть всё, что нужно автору: что сломано, как это проверить, как исправить и что сделать, чтобы ошибка не вернулась. Подробно про ловушку — урок <a href="/lessons/async-js#as-t-foreach">Async JS</a>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="review-t-mutate" data-task="code-review/review-t-mutate">
+<h4>Задача 2. Топ-3 портит исходный список <span class="lvl">★★☆ практика</span></h4>
+<pre><code>export function topPlayers(players) {
+  return players.sort((a, b) =&gt; b.score - a.score).slice(0, 3);
+}</code></pre>
+<p>Функцию вызывают на странице, где тот же массив <code>players</code> показан в алфавитном порядке. После вызова таблица внезапно стала отсортирована по очкам. Найдите причину и оцените серьёзность.</p>
+<p class="why"><b>Зачем:</b> скрытая мутация аргумента — частый «запах», и его трудно заметить в diff (см. <a href="#review-smells-list">частые запахи</a>).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>sort</code> сортирует массив <b>на месте</b> и возвращает его же. <code>slice</code> делает копию уже после сортировки, поэтому исходный <code>players</code> меняется. Мы проверили: после вызова первым в исходном массиве стоит игрок с наибольшим счётом. Исправление — <code>players.toSorted(...)</code> или <code>[...players].sort(...)</code>. Это блокирующее замечание: баг виден пользователю. Хорошо бы предложить и тест, который проверяет, что входной массив не изменился. Почему мутация аргумента опасна — урок <a href="/lessons/fp-basics#fp-mutation-trap">Functional Programming</a>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="review-t-defaults" data-task="code-review/review-t-defaults">
+<h4>Задача 3. Значение по умолчанию и ноль <span class="lvl">★★☆ практика</span></h4>
+<pre><code>function normalizeItem(item) {
+  return { ...item, qty: item.qty || 1, discount: item.discount || 0.05 };
+}</code></pre>
+<p>Что сломается, и для каких входных данных стоит попросить тест?</p>
+<p class="why"><b>Зачем:</b> на ревью полезно перебирать граничные значения: 0, пустую строку, <code>null</code> (см. <a href="#review-correctness">корректность и ошибки</a>).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>||</code> подставляет значение по умолчанию для <b>любого</b> ложного значения. Если пользователь явно выбрал количество 0 или скидку 0, получится 1 и 5%: <code>normalizeItem({ qty: 0 }).qty</code> вернул 1. Скидку «ноль» превратить в 5% — это деньги. Исправление — <code>??</code>: он подставляет значение только для <code>null</code> и <code>undefined</code>. Попросить тест на <code>qty: 0</code>, <code>discount: 0</code> и на отсутствующие поля. Замечание блокирующее. Тон — вопросом, если не уверены в требованиях: «Может ли скидка быть 0? Если да, <code>||</code> заменит её на 5%, лучше <code>??</code>».</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="review-t-pages" data-task="code-review/review-t-pages">
+<h4>Задача 4. Пагинация теряет записи <span class="lvl">★★★ с подвохом</span></h4>
+<p>Страницы в интерфейсе нумеруются с 1, по 2 записи на страницу.</p>
+<pre><code>const pagesCount = Math.floor(items.length / pageSize);
+const pageItems = items.slice(page * pageSize, page * pageSize + pageSize);</code></pre>
+<p>Найдите две ошибки на массиве из 5 элементов.</p>
+<p class="why"><b>Зачем:</b> ошибки на единицу трудно увидеть глазами. Помогает мысленно прогнать маленький пример.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Первая: <code>Math.floor(5 / 2)</code> — 2 страницы, а нужно 3. Пятая запись недоступна. Правильно <code>Math.ceil</code>. Вторая: для первой страницы (<code>page = 1</code>) <code>slice(2, 4)</code> вернёт <code>[3, 4]</code>, первые две записи пропадут. Формула написана для нумерации с нуля. Правильно <code>items.slice((page - 1) * pageSize, page * pageSize)</code>: для страницы 3 получится <code>[5]</code>. В замечании полезно привести сам пример: «на 5 элементах по 2 на страницу: страниц 2 вместо 3, первая страница показывает [3, 4]». С конкретным примером автор сразу видит проблему и не спорит.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="review-t-wording" data-task="code-review/review-t-wording">
+<h4>Задача 5. Переписать замечания <span class="lvl">★☆☆ разминка</span></h4>
+<p>Перепишите три замечания так, чтобы с ними можно было работать, и пометьте приоритет:</p>
+<ol>
+<li>«Зачем ты так сделал? Это ужасно.» — к функции на 120 строк.</li>
+<li>«Неправильно.» — к имени переменной <code>data2</code>.</li>
+<li>«Я бы сделал через reduce.» — к рабочему циклу <code>for</code>.</li>
+</ol>
+<p class="why"><b>Зачем:</b> ревью оценивают по тому, насколько автору легко исправить код, а не по тому, сколько ошибок нашёл ревьюер (см. <a href="#review-wording">формулировки</a> и <a href="#review-priority">приоритеты</a>).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<ol>
+<li><b>Желательно, не блокирует.</b> «Функцию тяжело читать: в ней загрузка, валидация и отрисовка. Предлагаю разделить на <code>loadOrders</code>, <code>validateOrder</code> и <code>renderOrders</code> — их будет проще тестировать по отдельности. Если не успеваем в этом PR, заведём задачу.»</li>
+<li><b>Nit (мелочь).</b> «nit: <code>data2</code> не говорит, что внутри. Судя по коду, это отфильтрованные заказы — может, <code>activeOrders</code>?»</li>
+<li><b>Не замечание или явно необязательное.</b> Если цикл корректный и читаемый, это дело вкуса. Либо промолчать, либо: «Необязательно: можно через <code>reduce</code>, но и так понятно — оставляю на твоё усмотрение».</li>
+</ol>
+<p>Общее правило: говорите о коде, а не о человеке; объясняйте, <b>почему</b>; предлагайте вариант; явно отделяйте блокирующее от пожеланий. В GitHub для этого используют префиксы вроде <code>nit:</code> или соглашение Conventional Comments (из общих знаний).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 <h3 id="review-school-steps">Порядок школьной работы</h3>
 <p>В <a href="https://github.com/rolling-scopes-school/tasks/tree/master/stage2/tasks/code-review">задании Code Review</a> используется <a href="https://github.com/rolling-scopes-school/movie-app-code-review">Movie App Code Review</a>. По прочитанному README порядок такой:</p>
 <ol class="plain"><li>Ознакомиться с приложением и его поведением.</li><li>В личном приватном школьном репозитории создать ветку <code>code-review</code> от <code>main</code> или <code>master</code> и разместить там код проверяемого приложения.</li><li>Открыть PR из этой ветки в основную ветку своего репозитория.</li><li>Проводить ревью непосредственно в PR, привязывая замечания к строкам и участкам кода.</li><li>Передать ссылку на доступный проверяющему PR через RS App в нужное поле задания.</li></ol>
