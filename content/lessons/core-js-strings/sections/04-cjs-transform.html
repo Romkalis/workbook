@@ -1,0 +1,61 @@
+<section id="cjs-transform">
+<h2>Разворот, сортировка, регистр и слова</h2>
+<p>У строк нет методов <code>reverse</code>, <code>sort</code> и <code>map</code>, они есть у массивов. Поэтому в этих задачах повторяется один приём: <code>split</code> превращает строку в массив, над ним работают методы массива, а <code>join</code> собирает строку обратно. Методы массивов — урок <a href="/lessons/core-js-arrays">core-js-arrays</a>.</p>
+<h3 id="cjs-reverse">15. reverseString — строка задом наперёд</h3>
+<pre><code>reverseString('abcdef') =&gt; 'fedcba'</code></pre>
+<pre><code>function reverseString(str) {
+  return str.split('').reverse().join('');
+}</code></pre>
+<p><code>split('')</code> режет строку на единицы UTF-16. Для латиницы и кириллицы это и есть символы, а эмодзи такое решение ломает (см. <a href="#cjs-t-unicode">задачу про Unicode</a>). Тесты задания эмодзи не проверяют.</p>
+<h3 id="cjs-order">16. orderAlphabetically — символы по алфавиту</h3>
+<pre><code>orderAlphabetically('webmaster') =&gt; 'abeemrstw'
+orderAlphabetically('abc123xyz') =&gt; '123abcxyz'</code></pre>
+<pre><code>function orderAlphabetically(str) {
+  return str.split('').sort().join('');
+}</code></pre>
+<p><code>sort()</code> без функции сравнения упорядочивает строки по кодам UTF-16. Поэтому цифры (коды 48–57) идут раньше заглавных (65–90), а заглавные — раньше строчных (97–122). Для одного регистра латиницы это совпадает с алфавитом, а для русского нет: «ё» стоит после «я». Как сортировать по правилам языка — в <a href="#cjs-t-sort">задаче про сортировку</a>.</p>
+<h3 id="cjs-vowels">18. countVowels — сколько гласных</h3>
+<pre><code>countVowels('banana') =&gt; 3
+countVowels('XYZ') =&gt; 1   (Y считается гласной)</code></pre>
+<p>Регулярное выражение <code>/[aeiouy]/gi</code> находит любую из букв в квадратных скобках. Флаг <code>g</code> ищет все совпадения, <code>i</code> не различает регистр. <code>match</code> с флагом <code>g</code> возвращает массив совпадений или <code>null</code>, если их нет. Поэтому нужен запасной пустой массив.</p>
+<pre><code>function countVowels(str) {
+  return (str.match(/[aeiouy]/gi) || []).length;
+}</code></pre>
+<h3 id="cjs-palindrome">19. isPalindrome — читается ли одинаково в обе стороны</h3>
+<pre><code>isPalindrome('racecar') =&gt; true
+isPalindrome('No lemon, no melon') =&gt; true</code></pre>
+<p>Последний пример показывает, что сравнивать нужно только буквы: без регистра, пробелов и запятых. Сначала нормализуем строку, потом сравниваем с её разворотом.</p>
+<pre><code>function isPalindrome(str) {
+  const letters = str.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return letters === letters.split('').reverse().join('');
+}</code></pre>
+<p><code>[^a-z0-9]</code> — любой символ, кроме латинской буквы или цифры. Для русских палиндромов («А роза упала на лапу Азора») нужен класс <code>[^a-zа-яё0-9]</code> или, современнее, <code>/[^\p{L}\p{N}]/gu</code> — «всё, что не буква и не цифра любого алфавита» (из общих знаний).</p>
+<h3 id="cjs-longest">20. findLongestWord — самое длинное слово</h3>
+<pre><code>findLongestWord('A long and winding road') =&gt; 'winding'
+findLongestWord('The quick brown fox') =&gt; 'quick'  (первое из самых длинных)</code></pre>
+<pre><code>function findLongestWord(sentence) {
+  return sentence
+    .split(' ')
+    .reduce((longest, word) =&gt; (word.length &gt; longest.length ? word : longest), '');
+}</code></pre>
+<p>Строгое <code>&gt;</code>, а не <code>&gt;=</code>, оставляет первое из слов одинаковой длины: «quick» и «brown» по 5 букв, побеждает «quick».</p>
+<h3 id="cjs-reverse-words">21. reverseWords — развернуть каждое слово</h3>
+<pre><code>reverseWords('Hello World') =&gt; 'olleH dlroW'</code></pre>
+<p>Здесь два уровня: строка делится на слова, а каждое слово — на буквы.</p>
+<pre><code>function reverseWords(str) {
+  return str
+    .split(' ')
+    .map((word) =&gt; word.split('').reverse().join(''))
+    .join(' ');
+}</code></pre>
+<h3 id="cjs-invert">22. invertCase — поменять регистр</h3>
+<pre><code>invertCase('Hello, World!') =&gt; 'hELLO, wORLD!'
+invertCase('12345') =&gt; '12345'</code></pre>
+<p>Если символ совпадает со своей заглавной версией, он заглавный (или вообще не буква), и его делаем строчным. Иначе — заглавным. Цифры и знаки при этом не меняются, потому что у них нет регистра.</p>
+<pre><code>function invertCase(str) {
+  return str
+    .split('')
+    .map((ch) =&gt; (ch === ch.toUpperCase() ? ch.toLowerCase() : ch.toUpperCase()))
+    .join('');
+}</code></pre>
+</section>

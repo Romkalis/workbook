@@ -1,0 +1,61 @@
+<section id="cjs-basic">
+<h2>Длина, тип, склейка и пробелы</h2>
+<p>Первые восемь задач проверяют, знаете ли вы базовые методы строки. Почти каждая решается одной строкой, но тесты проверяют граничные случаи: <code>null</code>, пустую строку, отрицательное число.</p>
+<h3 id="cjs-length">1. getStringLength — длина строки</h3>
+<pre><code>getStringLength('aaaaa') =&gt; 5
+getStringLength('') =&gt; 0
+getStringLength(null) =&gt; 0
+getStringLength() =&gt; 0</code></pre>
+<p>У <code>null</code> и <code>undefined</code> нет свойства <code>length</code>: <code>null.length</code> бросит <code>TypeError</code>. Все «пустые» случаи — <code>''</code>, <code>null</code>, <code>undefined</code> — ложные значения, поэтому одной проверки достаточно.</p>
+<pre><code>function getStringLength(value) {
+  return value ? value.length : 0;
+}</code></pre>
+<p>Короче — <code>value?.length ?? 0</code>: опциональная цепочка <code>?.</code> вернёт <code>undefined</code> вместо ошибки, а <code>??</code> заменит его нулём.</p>
+<h3 id="cjs-is-string">2. isString — строка ли это</h3>
+<pre><code>isString('test') =&gt; true
+isString(new String('test')) =&gt; true
+isString([]) =&gt; false
+isString(null) =&gt; false</code></pre>
+<p>Подвох во втором примере. <code>new String('test')</code> создаёт объект-обёртку, и <code>typeof</code> для него возвращает <code>'object'</code>. Поэтому нужны две проверки: <code>typeof</code> для обычных строк и <code>instanceof</code> для обёрток.</p>
+<pre><code>function isString(value) {
+  return typeof value === 'string' || value instanceof String;
+}</code></pre>
+<p>Обёртки в реальном коде почти не встречаются, и создавать их не надо: <code>new String('a') === 'a'</code> — <code>false</code>, потому что объект не равен примитиву. Подробнее о том, как работает <code>instanceof</code>, — в уроке <a href="/lessons/classes-prototypes#kak-rabotaet-instanceof">Classes &amp; Prototypes</a>.</p>
+<h3 id="cjs-concat">3. concatenateStrings — склеить две строки</h3>
+<pre><code>concatenateStrings('aa', 'bb') =&gt; 'aabb'</code></pre>
+<p>Обычно пишут <code>value1 + value2</code> или шаблонную строку, но тест «optimal implementation» ждёт метод <code>concat</code>.</p>
+<pre><code>function concatenateStrings(value1, value2) {
+  return value1.concat(value2);
+}</code></pre>
+<h3 id="cjs-first-char">4. getFirstChar — первый символ</h3>
+<pre><code>getFirstChar('John Doe') =&gt; 'J'
+getFirstChar('') =&gt; ''</code></pre>
+<p><code>charAt(0)</code> для пустой строки возвращает <code>''</code>, а <code>value[0]</code> — <code>undefined</code>. Тест ждёт пустую строку и метод <code>charAt</code>.</p>
+<pre><code>function getFirstChar(value) {
+  return value.charAt(0);
+}</code></pre>
+<h3 id="cjs-trim">5–7. Убрать пробелы: с обеих сторон, слева, справа</h3>
+<pre><code>removeLeadingAndTrailingWhitespaces('\t\t\tHello, World! ') =&gt; 'Hello, World!'
+removeLeadingWhitespaces('cat ') =&gt; 'cat '
+removeTrailingWhitespaces('  Abracadabra') =&gt; '  Abracadabra'</code></pre>
+<p><code>trim</code>, <code>trimStart</code> и <code>trimEnd</code> убирают все пробельные символы с краёв: пробелы, табуляцию <code>\t</code>, переводы строк, неразрывный пробел. Пробелы в середине не трогают.</p>
+<pre><code>function removeLeadingAndTrailingWhitespaces(value) {
+  return value.trim();
+}
+
+function removeLeadingWhitespaces(value) {
+  return value.trimStart();
+}
+
+function removeTrailingWhitespaces(value) {
+  return value.trimEnd();
+}</code></pre>
+<p>Старые имена <code>trimLeft</code> и <code>trimRight</code> работают как псевдонимы, но тест ищет в тексте <code>trimStart</code> и <code>trimEnd</code>.</p>
+<h3 id="cjs-repeat">8. repeatString — повторить строку</h3>
+<pre><code>repeatString('cat', 3) =&gt; 'catcatcat'
+repeatString('abc', -2) =&gt; ''</code></pre>
+<p><code>'abc'.repeat(-2)</code> не вернёт пустую строку, а бросит <code>RangeError: Invalid count value</code>. Поэтому отрицательное число нужно обработать до вызова.</p>
+<pre><code>function repeatString(str, times) {
+  return times &gt; 0 ? str.repeat(times) : '';
+}</code></pre>
+</section>
