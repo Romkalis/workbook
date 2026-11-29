@@ -1,0 +1,76 @@
+<section id="cjn-convert">
+<h2>Строка в число и обратно</h2>
+<h3 id="cjn-parse">8. parseNumberFromString — число из строки</h3>
+<pre><code>'-525.5' =&gt; -525.5</code></pre>
+<pre><code>function parseNumberFromString(value) {
+  return Number(value);
+}</code></pre>
+<p><code>Number</code> требует, чтобы вся строка была числом (пробелы по краям допустимы): <code>Number('12px')</code> — <code>NaN</code>. Пустая строка даёт <code>0</code>, это частый источник багов в формах. <code>parseFloat</code> читает число с начала строки и останавливается на первом лишнем символе: <code>parseFloat('12px')</code> — 12. Унарный плюс <code>+value</code> работает так же, как <code>Number(value)</code>.</p>
+<h3 id="cjn-to-number">12. toNumber — число или значение по умолчанию</h3>
+<pre><code>toNumber('test', 0) =&gt; 0
+toNumber(new Number(42), 0) =&gt; 42
+toNumber(undefined, -1) =&gt; -1</code></pre>
+<pre><code>function toNumber(value, def) {
+  const num = Number(value);
+  return Number.isNaN(num) ? def : num;
+}</code></pre>
+<p><code>Number.isNaN</code> возвращает <code>true</code> только для самого <code>NaN</code>. Глобальный <code>isNaN</code> сначала превращает аргумент в число, поэтому <code>isNaN('a')</code> — <code>true</code>, а <code>Number.isNaN('a')</code> — <code>false</code>. Сравнение <code>num === NaN</code> не работает вообще: <code>NaN</code> не равен ничему, даже себе. Обратите внимание: <code>toNumber(null, 5)</code> вернёт 0, а не 5, потому что <code>Number(null)</code> — 0. В тестах такого случая нет.</p>
+<h3 id="cjn-base">19. numberToStringInBase — в другую систему счисления</h3>
+<pre><code>255, 16 =&gt; 'ff'
+2, 2    =&gt; '10'</code></pre>
+<pre><code>function numberToStringInBase(number, base) {
+  return number.toString(base);
+}</code></pre>
+<p><code>toString</code> у числа принимает основание от 2 до 36. Обратная операция — <code>parseInt('ff', 16)</code>.</p>
+<h3 id="cjn-format">20–22. toExponential, toFixed, toPrecision</h3>
+<pre><code>toExponential(12345, 2) =&gt; '1.23e+4'
+toFixed(12.345, 1)      =&gt; '12.3'
+toPrecision(12.345, 4)  =&gt; '12.35'
+toPrecision(12345, 7)   =&gt; '12345.00'</code></pre>
+<pre><code>function toExponential(number, fractionDigits) {
+  return number.toExponential(fractionDigits);
+}
+
+function toFixed(number, fractionDigits) {
+  return number.toFixed(fractionDigits);
+}
+
+function toPrecision(number, precision) {
+  return number.toPrecision(precision);
+}</code></pre>
+<p>Все три возвращают <b>строку</b>. <code>toFixed(n)</code> — n знаков после запятой, <code>toPrecision(n)</code> — n значащих цифр всего, <code>toExponential(n)</code> — экспоненциальная запись с n знаками после запятой. Округление идёт по двоичному значению: <code>(1.005).toFixed(2)</code> — <code>'1.00'</code>, а не <code>'1.01'</code>, потому что 1.005 хранится как 1.00499999…</p>
+<h3 id="cjn-value-of">23. getNumberValue — значение из объекта Number</h3>
+<pre><code>function getNumberValue(number) {
+  return number.valueOf();
+}</code></pre>
+<p><code>valueOf</code> у объекта-обёртки <code>new Number(5)</code> возвращает примитив 5. У обычного числа <code>(-5).valueOf()</code> возвращает само число.</p>
+<h3 id="cjn-is-number">24. isNumber — настоящее ли это число</h3>
+<pre><code>Infinity =&gt; false,  NaN =&gt; false,  '5' =&gt; false,  0 =&gt; true</code></pre>
+<pre><code>function isNumber(number) {
+  return Number.isFinite(number);
+}</code></pre>
+<p><code>typeof NaN</code> и <code>typeof Infinity</code> — <code>'number'</code>, поэтому <code>typeof</code> не подходит. <code>Number.isFinite</code> возвращает <code>true</code> только для конечного числа и, в отличие от глобального <code>isFinite</code>, не превращает строку <code>'5'</code> в число.</p>
+<h3 id="cjn-is-int">25. isInteger и 30. isSafeInteger</h3>
+<pre><code>isInteger(5.1) =&gt; false
+isSafeInteger(2 ** 53) =&gt; false</code></pre>
+<pre><code>function isInteger(number) {
+  return Number.isInteger(number);
+}
+
+function isSafeInteger(number) {
+  return Number.isSafeInteger(number);
+}</code></pre>
+<p>«Безопасное» целое — то, которое представимо точно и не совпадает с соседним: от −(2<sup>53</sup> − 1) до 2<sup>53</sup> − 1. Например, литерал <code>9007199254740993</code> превращается в <code>9007199254740992</code>. Идентификаторы из базы данных длиннее 16 цифр поэтому передают строкой.</p>
+<h3 id="cjn-parse-float">26. getFloatOnString и 27. getIntegerOnString</h3>
+<pre><code>getFloatOnString('4.567abcdefgh')  =&gt; 4.567
+getIntegerOnString('1.234', 2)     =&gt; 1
+getIntegerOnString('10', 8)        =&gt; 8</code></pre>
+<pre><code>function getFloatOnString(str) {
+  return Number.parseFloat(str);
+}
+
+function getIntegerOnString(str, base) {
+  return Number.parseInt(str, base);
+}</code></pre>
+<p><code>Number.parseFloat</code> и <code>Number.parseInt</code> — те же функции, что глобальные, но тест ищет вызов через <code>Number</code>. <code>parseInt</code> читает цифры заданной системы счисления и останавливается на первой чужой: в <code>'1.234'</code> по основанию 2 это точка, поэтому результат 1. Основание лучше указывать всегда. И передавать в <code>parseInt</code> строку, а не число: <code>parseInt(0.0000005)</code> — 5, потому что число сначала превращается в строку <code>'5e-7'</code>.</p>
+</section>

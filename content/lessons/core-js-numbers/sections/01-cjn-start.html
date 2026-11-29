@@ -1,0 +1,17 @@
+<section id="cjn-start">
+<h2>Задание и правила</h2>
+<p><a href="https://github.com/rolling-scopes-school/core-js-numbers">core-js-numbers</a> — 37 функций в файле <code>src/numbers-tasks.js</code>. Часть задач — математика на JS (площадь, расстояние, простые числа), часть — знакомство со встроенными объектами <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number">Number</a> и <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math">Math</a>. Запуск и сдача такие же, как в <a href="/lessons/core-js-strings#cjs-run">core-js-strings</a>: форк, <code>npm install</code>, решение, <code>npm test</code>, пуш в форк, Submit в RS App.</p>
+<div class="warn"><b>Что проверяют тесты кроме результата</b><ul>
+<li><b>Комментарии внутри функции запрещены.</b> Тест читает текст функции и ищет <code>//</code> и <code>*/</code>.</li>
+<li><b>Нужный метод.</b> Блок тестов «optimal implementation» ищет в тексте решения: <code>%</code> в <code>getLastDigit</code>, <code>**</code> в <code>getCube</code>, <code>Math.sin</code>, <code>Math.floor</code>, <code>Math.ceil</code>, <code>Math.round</code>, <code>Math.trunc</code>, <code>Math.max</code>, <code>Math.hypot</code>, <code>.toString</code>, <code>.toExponential</code>, <code>.toFixed</code>, <code>.toPrecision</code>, <code>.valueOf</code>, <code>.isFinite</code>, <code>.isInteger</code>, <code>.isSafeInteger</code>, <code>.parseFloat</code>, <code>.parseInt</code>. Точка перед именем значит, что тест ждёт вызов через объект: <code>Number.isFinite(x)</code>, а не глобальный <code>isFinite(x)</code>.</li>
+<li><b>ESLint airbnb.</b> Любая ошибка линтера — 0 баллов. Правило <code>no-restricted-properties</code> из airbnb запрещает <code>Math.pow</code> и требует <code>**</code>. Глобальные <code>isNaN</code> и <code>isFinite</code> тоже запрещены, вместо них — <code>Number.isNaN</code> и <code>Number.isFinite</code>.</li>
+</ul></div>
+<p>Решения ниже — один из вариантов. Все 37 функций прямо из текста урока подставлены в файл задания и прошли тесты и линтер в Node.js 22.</p>
+<h3 id="cjn-float">Как устроены числа в JS</h3>
+<p>В JavaScript один числовой тип <code>number</code> для целых и дробных. Это 64-битное число с плавающей точкой по стандарту IEEE 754. Из этого следуют все ловушки урока:</p>
+<ul>
+<li><b>Дроби хранятся приближённо.</b> 0.1 в двоичной системе — бесконечная дробь, как 1/3 в десятичной. Поэтому <code>0.1 + 0.2</code> даёт <code>0.30000000000000004</code>. Это не баг JS, так же считают Python, Java и C.</li>
+<li><b>Целые точны только до 2<sup>53</sup> − 1</b> (<code>Number.MAX_SAFE_INTEGER</code>, 9 007 199 254 740 991). Дальше соседние целые неразличимы: <code>2 ** 53 === 2 ** 53 + 1</code> — <code>true</code>. Для больших целых есть отдельный тип <code>BigInt</code>.</li>
+<li><b>Особые значения:</b> <code>NaN</code> (результат некорректной операции, не равен даже самому себе), <code>Infinity</code> и <code>-Infinity</code>, а ещё <code>-0</code>, который равен <code>0</code> при сравнении <code>===</code>.</li>
+</ul>
+</section>
