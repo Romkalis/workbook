@@ -1,0 +1,73 @@
+<section id="cjo-practice">
+<h2>Задачи для тренировки</h2>
+<p>Задачи о том, где объекты подводят в реальном коде: копии, которые оказались не копиями, потери при JSON, заморозка, проверка наличия свойства. Все ответы проверены в Node.js 22.</p>
+<article class="task" id="cjo-t-deep" data-task="core-js-objects/cjo-t-deep">
+<h4>Задача 1. Глубокая копия <span class="lvl">★★☆ практика</span></h4>
+<p>Есть объект настроек с вложенным массивом. После <code>const copy = { ...settings }</code> вызов <code>copy.nested.a.push(2)</code> изменил и исходный <code>settings</code>. Почему, и как сделать независимую копию?</p>
+<p class="why"><b>Зачем:</b> поверхностная копия — частая причина багов, когда «чужие» данные меняются сами собой.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Spread копирует только верхний уровень. В <code>copy.nested</code> лежит ссылка на тот же объект, что и в <code>settings.nested</code>. Независимая копия — <code>structuredClone(settings)</code>: он рекурсивно копирует объекты, массивы, <code>Date</code>, <code>Map</code>, <code>Set</code> и даже циклические ссылки. Мы проверили: после <code>push</code> в копию исходный массив остался <code>[1]</code>.</p>
+<p>Ограничение: функции <code>structuredClone</code> скопировать не может и бросает <code>DataCloneError</code>. Не сохраняются и прототипы, поэтому экземпляр класса превращается в обычный объект. Часто вместо глубокой копии лучше обновлять данные неизменяемо, копируя только изменяемую ветку: <code>{ ...settings, nested: { ...settings.nested, a: [...settings.nested.a, 2] } }</code>. Подробнее — урок <a href="/lessons/fp-basics#fp-copy">Functional Programming: копирование</a>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjo-t-json" data-task="core-js-objects/cjo-t-json">
+<h4>Задача 2. Что теряется в JSON <span class="lvl">★★★ с подвохом</span></h4>
+<p>Что окажется в <code>JSON.parse(JSON.stringify(src))</code> для объекта ниже?</p>
+<pre><code>const src = {
+  d: new Date(0),
+  m: new Map([[1, 2]]),
+  u: undefined,
+  f() { return 1; },
+  n: NaN,
+};</code></pre>
+<p class="why"><b>Зачем:</b> «копия через JSON» — популярный трюк, и знать, где он ломается, полезнее, чем им пользоваться.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>{ d: '1970-01-01T00:00:00.000Z', m: {}, n: null }</code>. Дата стала строкой, и методов <code>Date</code> у неё больше нет. <code>Map</code> превратился в пустой объект: его содержимое не хранится в обычных свойствах. Свойства <code>u</code> и <code>f</code> исчезли: <code>undefined</code> и функции в объектах <code>JSON.stringify</code> пропускает. <code>NaN</code> стал <code>null</code>. Если объект нужно отправить на сервер, такие поля сериализуют явно: <code>toISOString()</code> для дат, <code>Object.fromEntries(map)</code> для <code>Map</code>. Восстанавливают их функцией-reviver во втором аргументе <code>JSON.parse</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjo-t-freeze" data-task="core-js-objects/cjo-t-freeze">
+<h4>Задача 3. Глубокая заморозка <span class="lvl">★★☆ практика</span></h4>
+<p>После <code>const cfg = Object.freeze({ db: { hosts: ['a'] } })</code> вызов <code>cfg.db.hosts.push('b')</code> работает. Напишите <code>deepFreeze(obj)</code>, после которого он бросит ошибку.</p>
+<p class="why"><b>Зачем:</b> <code>Object.freeze</code> из задачи <a href="#cjo-freeze">makeImmutable</a> поверхностный, как и копирование.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function deepFreeze(obj) {
+  Object.values(obj).forEach((value) =&gt; {
+    if (value &amp;&amp; typeof value === 'object') deepFreeze(value);
+  });
+  return Object.freeze(obj);
+}</code></pre>
+<p>Рекурсивно замораживаем всё вложенное, потом сам объект. Проверка <code>value &amp;&amp;</code> нужна потому, что <code>typeof null === 'object'</code>. Массивы — тоже объекты, после заморозки их <code>push</code> бросает <code>TypeError</code>. Мы проверили это в модуле, где строгий режим включён всегда. На объектах с циклическими ссылками функция зациклится. От этого защищает <code>Set</code> уже обработанных объектов (или проверка <code>Object.isFrozen</code>).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjo-t-has" data-task="core-js-objects/cjo-t-has">
+<h4>Задача 4. Есть ли свойство? <span class="lvl">★★☆ практика</span></h4>
+<p>Для <code>const o = { a: undefined }</code> сравните: <code>o.a === undefined</code>, <code>'a' in o</code>, <code>Object.hasOwn(o, 'a')</code>. А что вернут <code>'toString' in o</code> и <code>Object.hasOwn(o, 'toString')</code>?</p>
+<p class="why"><b>Зачем:</b> «нет свойства» и «свойство равно undefined» — разные вещи, и для разных задач нужны разные проверки.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Первые три дают <code>true</code>, но первая проверка ничего не говорит о наличии свойства: <code>o.b === undefined</code> тоже <code>true</code>. <code>in</code> ищет свойство и в цепочке прототипов, поэтому <code>'toString' in o</code> — <code>true</code>. <code>Object.hasOwn</code> смотрит только собственные свойства: для <code>toString</code> — <code>false</code>. <code>Object.hasOwn</code> (ES2022) заменяет старое <code>Object.prototype.hasOwnProperty.call(o, key)</code>. Им же пользуются тесты задания для проверки <code>Rectangle</code>. Для объектов-словарей с ключами от пользователя проверка через <code>in</code> опасна: ключ <code>'constructor'</code> «найдётся» в любом объекте. Поэтому для таких данных лучше <code>Map</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjo-t-order" data-task="core-js-objects/cjo-t-order">
+<h4>Задача 5. Порядок ключей <span class="lvl">★★★ с подвохом</span></h4>
+<p>Что вернёт <code>Object.keys({ b: 1, 2: 1, a: 1, 1: 1 })</code>?</p>
+<p class="why"><b>Зачем:</b> на порядок ключей объекта часто полагаются, например при выводе списка, и иногда получают сюрприз.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>['1', '2', 'b', 'a']</code>. Спецификация задаёт порядок так: сначала ключи — целые неотрицательные числа, по возрастанию, затем строковые ключи в порядке добавления. Числа к тому же стали строками: ключи объекта всегда строки (или символы). Если объект — справочник «id → товар», и id числовые, товары выведутся по возрастанию id, а не в порядке, пришедшем с сервера. <code>Map</code> хранит ключи любых типов строго в порядке вставки.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjo-t-optional" data-task="core-js-objects/cjo-t-optional">
+<h4>Задача 6. Безопасный доступ к вложенным данным <span class="lvl">★☆☆ разминка</span></h4>
+<p>Ответ API — <code>{ user: { profile: null } }</code>. Код <code>data.user.profile.name</code> падает. Перепишите так, чтобы получить имя или строку «Гость».</p>
+<p class="why"><b>Зачем:</b> данные с сервера часто неполные, и <code>TypeError: Cannot read properties of null</code> — одна из самых частых ошибок во фронтенде.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const name = data.user?.profile?.name ?? 'Гость';</code></pre>
+<p><code>?.</code> прерывает цепочку и возвращает <code>undefined</code>, если слева <code>null</code> или <code>undefined</code>. <code>??</code> подставляет запасное значение только для <code>null</code> и <code>undefined</code>. <code>||</code> заменил бы и пустую строку — имя <code>''</code> превратилось бы в «Гость». Не злоупотребляйте <code>?.</code>: если поле обязательно, тихий <code>undefined</code> спрячет ошибку на сервере. Такие данные лучше проверять схемой (урок <a href="/lessons/zod">Zod</a>).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>

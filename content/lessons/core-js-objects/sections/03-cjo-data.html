@@ -1,0 +1,65 @@
+<section id="cjo-data">
+<h2>Объект как структура данных</h2>
+<h3 id="cjo-word">7. makeWord — слово из позиций букв</h3>
+<pre><code>makeWord({ a: [0, 1], b: [2, 3], c: [4, 5] }) =&gt; 'aabbcc'
+makeWord({ H: [0], e: [1], l: [2, 3, 8], o: [4, 6], W: [5], r: [7], d: [9] }) =&gt; 'HelloWorld'</code></pre>
+<p>Объект говорит, на каких позициях стоит каждая буква. Заводим массив и раскладываем буквы по индексам.</p>
+<pre><code>function makeWord(lettersObject) {
+  const letters = [];
+  Object.entries(lettersObject).forEach(([letter, positions]) =&gt; {
+    positions.forEach((pos) =&gt; {
+      letters[pos] = letter;
+    });
+  });
+  return letters.join('');
+}</code></pre>
+<p>Запись в массив по индексу больше длины расширяет массив, и порядок обхода объекта не важен: каждая буква попадает на своё место.</p>
+<h3 id="cjo-tickets">8. sellTickets — хватит ли сдачи</h3>
+<pre><code>sellTickets([25, 25, 50]) =&gt; true
+sellTickets([25, 100]) =&gt; false</code></pre>
+<p>Билет стоит 25, покупатели платят купюрами 25, 50 и 100, в начале касса пустая. Храним количество купюр каждого номинала и на каждом покупателе пытаемся выдать сдачу.</p>
+<pre><code>function sellTickets(queue) {
+  const cash = { 25: 0, 50: 0 };
+  return queue.every((bill) =&gt; {
+    if (bill === 25) {
+      cash[25] += 1;
+      return true;
+    }
+    if (bill === 50) {
+      if (cash[25] === 0) return false;
+      cash[25] -= 1;
+      cash[50] += 1;
+      return true;
+    }
+    if (cash[50] &gt; 0 &amp;&amp; cash[25] &gt; 0) {
+      cash[50] -= 1;
+      cash[25] -= 1;
+      return true;
+    }
+    if (cash[25] &gt;= 3) {
+      cash[25] -= 3;
+      return true;
+    }
+    return false;
+  });
+}</code></pre>
+<p>Это жадный алгоритм: со 100 сначала пытаемся дать 50 + 25 и только потом 25 × 3. Купюры по 25 универсальны, они нужны и для сдачи с 50, поэтому их выгоднее беречь. <code>every</code> останавливается на первом <code>false</code>: если кому-то не хватило сдачи, следующих уже не обслуживают. Купюры по 100 в кассе не храним, сдачей их не выдать.</p>
+<h3 id="cjo-sort">13. sortCitiesArray — по стране, потом по городу</h3>
+<pre><code>function sortCitiesArray(arr) {
+  return arr.sort(
+    (a, b) =&gt; a.country.localeCompare(b.country) || a.city.localeCompare(b.city)
+  );
+}</code></pre>
+<p>Если страны разные, <code>localeCompare</code> вернёт ненулевое число, и <code>||</code> на этом остановится. При одинаковой стране он вернёт 0, и решит сравнение городов. Тот же приём — в задаче <a href="/lessons/core-js-arrays#arr-t-sort2">«сортировка по двум ключам»</a>. <code>sort</code> меняет исходный массив, а тест это допускает. В своём коде лучше <code>toSorted</code>.</p>
+<h3 id="cjo-group">12. group — группировка в Map</h3>
+<pre><code>group(cities, (item) =&gt; item.country, (item) =&gt; item.city)
+=&gt; Map { 'Belarus' =&gt; ['Brest', 'Grodno', 'Minsk'], 'Russia' =&gt; ['Omsk', 'Samara'], ... }</code></pre>
+<pre><code>function group(array, keySelector, valueSelector) {
+  return array.reduce((map, item) =&gt; {
+    const key = keySelector(item);
+    const values = map.get(key) ?? [];
+    return map.set(key, [...values, valueSelector(item)]);
+  }, new Map());
+}</code></pre>
+<p>Мультимап — словарь, где одному ключу соответствует список значений. <code>Map</code> лучше обычного объекта: ключ может быть любого типа и порядок вставки сохраняется. <code>map.set</code> возвращает сам <code>Map</code>, поэтому его удобно возвращать из <code>reduce</code>. Встроенный аналог — <code>Map.groupBy(array, keySelector)</code> (ES2024), только он кладёт в группу элементы целиком, без <code>valueSelector</code>.</p>
+</section>

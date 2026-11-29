@@ -1,0 +1,58 @@
+<section id="cjo-copy">
+<h2>Копирование, слияние, сравнение</h2>
+<h3 id="cjo-shallow">1. shallowCopy — поверхностная копия</h3>
+<pre><code>shallowCopy({ a: 2, b: { a: [1, 2, 3] } }) =&gt; { a: 2, b: { a: [1, 2, 3] } }</code></pre>
+<pre><code>function shallowCopy(obj) {
+  const copy = {};
+  return Object.assign(copy, obj);
+}</code></pre>
+<p><code>Object.assign(target, ...sources)</code> копирует собственные перечисляемые свойства источников в <code>target</code> и возвращает его. Пустой объект первым аргументом — чтобы не испортить исходный.</p>
+<div class="warn"><b>Ловушка с линтером</b><p>Привычная запись <code>Object.assign({}, obj)</code> не проходит ESLint задания: правило airbnb <code>prefer-object-spread</code> требует вместо неё <code>{ ...obj }</code>. А spread не проходит тест «optimal implementation», которому нужно слово <code>assign</code>. Мы проверили линтером задания: с литералом <code>{}</code> первым аргументом — ошибка, а значит 0 баллов за всё задание. Если же первым аргументом передать переменную, правило не срабатывает. В обычном коде пишите <code>{ ...obj }</code>.</p></div>
+<p><b>Поверхностная</b> значит, что вложенный объект <code>b</code> не копируется: в копии лежит ссылка на тот же самый <code>b</code>. Изменение <code>copy.b.a.push(4)</code> отразится и в исходном объекте. Глубокая копия — <code>structuredClone(obj)</code> (см. <a href="#cjo-t-deep">задачу про глубокую копию</a>).</p>
+<h3 id="cjo-merge">2. mergeObjects — слить с суммой значений</h3>
+<pre><code>mergeObjects([{ a: 1, b: 2 }, { b: 3, c: 5 }]) =&gt; { a: 1, b: 5, c: 5 }
+mergeObjects([]) =&gt; {}</code></pre>
+<pre><code>function mergeObjects(objects) {
+  return objects.reduce((acc, obj) =&gt; {
+    Object.entries(obj).forEach(([key, value]) =&gt; {
+      acc[key] = (acc[key] ?? 0) + value;
+    });
+    return acc;
+  }, {});
+}</code></pre>
+<p><code>Object.entries</code> превращает объект в массив пар <code>[ключ, значение]</code>, и по нему можно пройти методами массива. <code>for...in</code> здесь запрещён линтером: он обходит и унаследованные свойства. Аккумулятор создан внутри функции, поэтому менять его безопасно, и <code>no-param-reassign</code> не срабатывает. Обычный <code>Object.assign</code> или spread не подошли бы: при совпадении ключей они <b>заменяют</b> значение, а нужно сложить.</p>
+<h3 id="cjo-remove">3. removeProperties — удалить свойства</h3>
+<pre><code>removeProperties({ a: 1, b: 2, c: 3 }, ['b', 'c']) =&gt; { a: 1 }</code></pre>
+<pre><code>function removeProperties(obj, keys) {
+  const result = { ...obj };
+  keys.forEach((key) =&gt; {
+    delete result[key];
+  });
+  return result;
+}</code></pre>
+<p>Оператор <code>delete</code> удаляет свойство из объекта. Тест ждёт именно его. Удалять прямо из <code>obj</code> не стоит: это изменит объект, который передал вызывающий код, и линтер запретит такую правку параметра. Поэтому сначала копия. Удаление несуществующего ключа ошибок не даёт. Вариант без <code>delete</code> — деструктуризация с остатком: <code>const { b, c, ...rest } = obj</code>, но он работает только для заранее известных ключей.</p>
+<h3 id="cjo-compare">4. compareObjects — равны ли объекты</h3>
+<pre><code>compareObjects({ a: 1, b: 2 }, { a: 1, b: 2 }) =&gt; true
+compareObjects({ a: 1, b: 2 }, { a: 1, b: 3 }) =&gt; false</code></pre>
+<pre><code>function compareObjects(obj1, obj2) {
+  const keys1 = Object.keys(obj1);
+  const keys2 = Object.keys(obj2);
+  if (keys1.length !== keys2.length) return false;
+  return keys1.every((key) =&gt; obj1[key] === obj2[key]);
+}</code></pre>
+<p><code>obj1 === obj2</code> вернёт <code>false</code> для двух разных объектов с одинаковым содержимым, поэтому сравниваем поля. Сначала число ключей: без этой проверки <code>{ a: 1 }</code> оказался бы «равен» <code>{ a: 1, b: 2 }</code>. По условию вложенных объектов нет, поэтому <code>===</code> для значений достаточно. Популярный трюк <code>JSON.stringify(a) === JSON.stringify(b)</code> ломается от порядка ключей: <code>{ a: 1, b: 2 }</code> и <code>{ b: 2, a: 1 }</code> дадут разные строки.</p>
+<h3 id="cjo-empty">5. isEmptyObject — пустой ли объект</h3>
+<pre><code>function isEmptyObject(obj) {
+  return Object.keys(obj).length === 0;
+}</code></pre>
+<p><code>Object.keys</code> возвращает массив собственных перечисляемых ключей. Унаследованные свойства, например <code>toString</code>, в него не попадают, поэтому <code>{}</code> пустой.</p>
+<h3 id="cjo-freeze">6. makeImmutable — запретить изменения</h3>
+<pre><code>const obj = makeImmutable({ a: 1, b: 2 });
+obj.a = 5;        // не изменится
+delete obj.a;     // не удалится
+obj.newProp = 1;  // не добавится</code></pre>
+<pre><code>function makeImmutable(obj) {
+  return Object.freeze(obj);
+}</code></pre>
+<p><code>Object.freeze</code> запрещает менять, добавлять и удалять свойства. В обычном скрипте попытка молча игнорируется, в строгом режиме (модули, классы) бросает <code>TypeError</code>. Заморозка тоже <b>поверхностная</b>: если в замороженном объекте лежит массив, в него можно добавлять элементы. Подробнее — <a href="/lessons/fp-basics#fp-freeze">Object.freeze</a> в уроке Functional Programming.</p>
+</section>

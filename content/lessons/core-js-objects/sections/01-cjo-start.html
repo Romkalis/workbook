@@ -1,0 +1,12 @@
+<section id="cjo-start">
+<h2>Задание и правила</h2>
+<p><a href="https://github.com/rolling-scopes-school/core-js-objects">core-js-objects</a> — 13 функций и объект <code>cssSelectorBuilder</code> в файле <code>src/objects-tasks.js</code>. Задание учит работать с объектами как со структурами данных: копировать, сливать, сравнивать, замораживать. Отдельно — создание объектов через конструкторы и прототипы и задача на проектирование классов. Запуск и сдача такие же, как в <a href="/lessons/core-js-strings#cjs-run">core-js-strings</a>.</p>
+<div class="warn"><b>Что проверяют тесты кроме результата</b><ul>
+<li><b>Комментарии внутри функций запрещены</b>, как во всех заданиях core-js.</li>
+<li><b>Нужный метод.</b> Тесты «optimal implementation» ищут в тексте решения: <code>assign</code> в <code>shallowCopy</code>, <code>entries</code> в <code>mergeObjects</code>, <code>delete</code> в <code>removeProperties</code>, <code>keys</code> в <code>isEmptyObject</code>, <code>freeze</code> в <code>makeImmutable</code>.</li>
+<li><b>ESLint airbnb.</b> Любая ошибка — 0 баллов. В этом задании чаще всего мешают <code>no-param-reassign</code> (менять свойства параметра нельзя), <code>no-restricted-syntax</code> (запрещает <code>for...in</code> и <code>for...of</code>) и <code>class-methods-use-this</code>.</li>
+</ul></div>
+<p>Решения ниже — один из вариантов. Весь код из уроков подставлен в файл задания и прошёл тесты и линтер в Node.js 22.</p>
+<h3 id="cjo-reference">Объект хранится по ссылке</h3>
+<p>Почти все ловушки этого задания — от одного факта. Переменная с объектом хранит не сам объект, а <b>ссылку</b> на него. <code>const b = a</code> не копирует объект: <code>a</code> и <code>b</code> указывают на одно и то же, и изменение через <code>b</code> видно через <code>a</code>. Сравнение <code>===</code> для объектов проверяет, одна ли это ссылка, а не одинаковое ли содержимое: <code>{} === {}</code> — <code>false</code>. Подробно — в уроке <a href="/lessons/fp-basics#fp-value-reference">Functional Programming</a>.</p>
+</section>
