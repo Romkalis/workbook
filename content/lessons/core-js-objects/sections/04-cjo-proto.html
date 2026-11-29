@@ -1,0 +1,30 @@
+<section id="cjo-proto">
+<h2>Конструкторы, прототипы и JSON</h2>
+<h3 id="cjo-rectangle">9. Rectangle — функция-конструктор</h3>
+<pre><code>const r = new Rectangle(10, 20);
+r.width      // 10
+r.getArea()  // 200</code></pre>
+<pre><code>function Rectangle(width, height) {
+  this.width = width;
+  this.height = height;
+}
+
+Rectangle.prototype.getArea = function getArea() {
+  return this.width * this.height;
+};</code></pre>
+<p>При вызове с <code>new</code> создаётся пустой объект, его прототипом становится <code>Rectangle.prototype</code>, и функция выполняется с <code>this</code>, равным этому объекту. Тест проверяет, что <code>width</code> и <code>height</code> — <b>собственные</b> свойства экземпляра (<code>hasOwnProperty</code>). Метод лучше положить в прототип: тогда он один на все прямоугольники, а не копируется в каждый. Можно было написать <code>class Rectangle</code>: тест вызывает его через <code>new</code>, и разницы не заметит. Подробнее о прототипах — урок <a href="/lessons/classes-prototypes#es5-way">Classes &amp; Prototypes</a>.</p>
+<h3 id="cjo-json">10. getJSON — в строку JSON</h3>
+<pre><code>getJSON({ height: 10, width: 20 }) =&gt; '{"height":10,"width":20}'</code></pre>
+<pre><code>function getJSON(obj) {
+  return JSON.stringify(obj);
+}</code></pre>
+<p><code>JSON.stringify</code> пропускает функции, <code>undefined</code> и символы в объектах, а <code>NaN</code> и <code>Infinity</code> записывает как <code>null</code>. <code>Date</code> превращается в строку ISO, а <code>Map</code> и <code>Set</code> — в пустой объект <code>{}</code>. Поэтому не всякий объект переживает путь «в JSON и обратно» (см. <a href="#cjo-t-json">задачу про JSON</a>).</p>
+<h3 id="cjo-from-json">11. fromJSON — объект нужного типа из JSON</h3>
+<pre><code>const r = fromJSON(Circle.prototype, '{"radius":10}');
+r.getCircumference(); // 62.83…</code></pre>
+<p><code>JSON.parse</code> возвращает обычный объект: у него есть <code>radius</code>, но нет методов <code>Circle</code>. Чтобы он стал «кругом», нужно сделать его прототипом <code>Circle.prototype</code>.</p>
+<pre><code>function fromJSON(proto, json) {
+  return Object.assign(Object.create(proto), JSON.parse(json));
+}</code></pre>
+<p><code>Object.create(proto)</code> создаёт пустой объект с нужным прототипом, а <code>Object.assign</code> копирует в него данные. Можно и <code>Object.setPrototypeOf(JSON.parse(json), proto)</code>, но MDN предупреждает, что менять прототип у существующего объекта медленно для движка. Конструктор при этом не вызывается. Если он что-то проверяет или вычисляет, эта логика пропустится, поэтому в реальном коде чаще пишут статический метод: <code>Circle.fromJSON = (json) =&gt; new Circle(JSON.parse(json).radius)</code>.</p>
+</section>

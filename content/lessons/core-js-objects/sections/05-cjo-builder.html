@@ -1,0 +1,109 @@
+<section id="cjo-builder">
+<h2>14. cssSelectorBuilder — построитель CSS-селекторов</h2>
+<p>Самая большая задача модуля, и не на знание методов, а на проектирование. Нужно построить строку селектора цепочкой вызовов:</p>
+<pre><code>builder.id('main').class('container').class('editable').stringify()
+  =&gt; '#main.container.editable'
+
+builder.element('a').attr('href$=".png"').pseudoClass('focus').stringify()
+  =&gt; 'a[href$=".png"]:focus'
+
+builder.combine(builder.element('div').id('main'), '+', builder.element('table')).stringify()
+  =&gt; 'div#main + table'</code></pre>
+<h3 id="cjo-builder-rules">Что проверяют тесты</h3>
+<ul>
+<li>Каждый вызов <code>builder.element(...)</code> начинает <b>новый</b> селектор. Если хранить состояние в самом <code>builder</code>, второй тест получит остатки первого.</li>
+<li><code>element</code>, <code>id</code> и <code>pseudoElement</code> встречаются в селекторе не больше одного раза. Иначе — исключение с текстом «Element, id and pseudo-element should not occur more than one time inside the selector».</li>
+<li>Части идут строго в порядке: element, id, class, attribute, pseudo-class, pseudo-element. <code>builder.class('main').id('id')</code> должен бросить «Selector parts should be arranged in the following order: element, id, class, attribute, pseudo-class, pseudo-element».</li>
+<li><code>class</code>, <code>attr</code> и <code>pseudoClass</code> могут повторяться.</li>
+</ul>
+<h3 id="cjo-builder-design">Решение: класс селектора и фасад</h3>
+<p>Условие подсказывает устройство: <code>cssSelectorBuilder</code> — только <b>фасад</b>, который создаёт объекты вашего класса. Каждый метод фасада начинает новый селектор, а методы селектора возвращают <code>this</code>, чтобы вызовы можно было продолжать через точку.</p>
+<pre><code>const ORDER = ['element', 'id', 'class', 'attr', 'pseudoClass', 'pseudoElement'];
+const UNIQUE = ['element', 'id', 'pseudoElement'];
+
+class Selector {
+  constructor() {
+    this.parts = [];
+    this.lastRank = -1;
+  }
+
+  add(type, text) {
+    const rank = ORDER.indexOf(type);
+    if (UNIQUE.includes(type) &amp;&amp; rank === this.lastRank) {
+      throw new Error(
+        'Element, id and pseudo-element should not occur more than one time inside the selector'
+      );
+    }
+    if (rank &lt; this.lastRank) {
+      throw new Error(
+        'Selector parts should be arranged in the following order: element, id, class, attribute, pseudo-class, pseudo-element'
+      );
+    }
+    this.lastRank = rank;
+    this.parts.push(text);
+    return this;
+  }
+
+  element(value) {
+    return this.add('element', value);
+  }
+
+  id(value) {
+    return this.add('id', `#${value}`);
+  }
+
+  class(value) {
+    return this.add('class', `.${value}`);
+  }
+
+  attr(value) {
+    return this.add('attr', `[${value}]`);
+  }
+
+  pseudoClass(value) {
+    return this.add('pseudoClass', `:${value}`);
+  }
+
+  pseudoElement(value) {
+    return this.add('pseudoElement', `::${value}`);
+  }
+
+  stringify() {
+    return this.parts.join('');
+  }
+}
+
+const cssSelectorBuilder = {
+  element(value) {
+    return new Selector().element(value);
+  },
+
+  id(value) {
+    return new Selector().id(value);
+  },
+
+  class(value) {
+    return new Selector().class(value);
+  },
+
+  attr(value) {
+    return new Selector().attr(value);
+  },
+
+  pseudoClass(value) {
+    return new Selector().pseudoClass(value);
+  },
+
+  pseudoElement(value) {
+    return new Selector().pseudoElement(value);
+  },
+
+  combine(selector1, combinator, selector2) {
+    const text = `${selector1.stringify()} ${combinator} ${selector2.stringify()}`;
+    return { stringify: () =&gt; text };
+  },
+};</code></pre>
+<p>Обе проверки держатся на одном числе — «ранге» последней добавленной части по списку <code>ORDER</code>. Ранг меньше предыдущего — нарушен порядок. Ранг равен предыдущему у уникальной части — повтор. Поэтому <code>class</code> после <code>class</code> разрешён (ранг тот же, но часть не уникальная), а <code>id</code> после <code>id</code> — нет.</p>
+<p>Комбинатор окружают пробелами, поэтому для потомка <code>' '</code> между частями оказывается три пробела, как в примере из условия: <code>tr:nth-of-type(even)   td:nth-of-type(even)</code>. Объединённому селектору нужен только <code>stringify</code>, поэтому <code>combine</code> возвращает простой объект с этим методом. Комбинации вкладываются друг в друга, потому что принимают всё, у чего есть <code>stringify</code>. Отдельный класс для них не получится: правило airbnb <code>max-classes-per-file</code> разрешает один класс на файл. Мы наткнулись на это, когда прогоняли решение через линтер задания.</p>
+<p>Это паттерн <a href="/lessons/design-patterns#builder">«Строитель»</a> (Builder) за <a href="/lessons/design-patterns#facade">фасадом</a>: сложный объект собирается по шагам, а проверки правил спрятаны внутри. Код лежит в том же файле, что и <code>cssSelectorBuilder</code>, выше объявления объекта. Классы с телом методов без <code>this</code> airbnb отмечает правилом <code>class-methods-use-this</code>. Здесь все методы используют <code>this</code>, поэтому ошибок нет.</p>
+</section>
