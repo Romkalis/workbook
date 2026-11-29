@@ -1,0 +1,120 @@
+<section id="bjds-practice">
+<h2>Задачи для тренировки</h2>
+<p>Тесты задания проверяют только интерфейс классов. Эти задачи показывают, где стек, очередь, список и дерево пригождаются на деле, и разбирают ловушки, о которых тесты молчат. Во всех примерах узлы списка устроены как <code>ListNode</code> из задания: <code>{ value, next }</code>, а узлы дерева — <code>{ data, left, right }</code>. Решения проверены в Node.js 22.</p>
+
+<h3 id="bjds-p-stack">Стек и очередь</h3>
+<article class="task" id="bjds-t-brackets" data-task="basic-js-ds/bjds-t-brackets">
+<h4>Задача 1. Скобки сбалансированы? <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите <code>balanced(s)</code> для скобок <code>()</code>, <code>[]</code> и <code>{}</code>, остальные символы игнорируются. <code>'([]{})'</code> → <code>true</code>; <code>'(]'</code>, <code>'(('</code> и <code>')('</code> → <code>false</code>.</p>
+<p class="why"><b>Зачем:</b> самая известная задача на стек. Так же редактор подсвечивает парную скобку, а парсер проверяет вложенность.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function balanced(s) {
+  const pairs = { ')': '(', ']': '[', '}': '{' };
+  const stack = [];
+  for (const ch of s) {
+    if ('([{'.includes(ch)) stack.push(ch);
+    else if (ch in pairs &amp;&amp; stack.pop() !== pairs[ch]) return false;
+  }
+  return stack.length === 0;
+}</code></pre>
+<p>Открывающая скобка кладётся в стек, закрывающая должна совпасть с верхней. Последняя открытая закрывается первой, это и есть порядок LIFO. Три разных провала ловятся разными строками: <code>'(]'</code> — несовпадение, <code>')('</code> — <code>pop</code> пустого стека вернул <code>undefined</code>, <code>'(('</code> — стек не опустел к концу.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="bjds-t-two-stacks" data-task="basic-js-ds/bjds-t-two-stacks">
+<h4>Задача 2. Очередь из двух стеков <span class="lvl">★★★ с подвохом</span></h4>
+<p>Сделайте очередь с методами <code>enqueue</code>, <code>dequeue</code> и геттером <code>size</code>, используя только два массива и только <code>push</code>/<code>pop</code>. <code>shift</code> запрещён. Почему такая очередь работает быстро, хотя внутри есть цикл?</p>
+<p class="why"><b>Зачем:</b> <code>arr.shift()</code> сдвигает все элементы и стоит O(n). Поэтому задание и просит очередь на связном списке. Два стека — второй способ получить O(1). Этот вопрос часто задают на собеседованиях.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>class Queue2 {
+  #in = [];
+  #out = [];
+  enqueue(v) { this.#in.push(v); }
+  dequeue() {
+    if (!this.#out.length) {
+      while (this.#in.length) this.#out.push(this.#in.pop());
+    }
+    return this.#out.pop();
+  }
+  get size() { return this.#in.length + this.#out.length; }
+}</code></pre>
+<p>При перекладывании из <code>#in</code> в <code>#out</code> порядок переворачивается, и самый старый элемент оказывается сверху. Перекладываем только когда <code>#out</code> пуст, поэтому каждый элемент проходит путь <code>push → pop → push → pop</code> ровно один раз. Отдельный <code>dequeue</code> может стоить O(n), но в среднем на операцию выходит O(1) (это называется амортизированная сложность). <code>#</code> делает поля приватными: снаружи до них не добраться.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<h3 id="bjds-p-list">Связный список</h3>
+<article class="task" id="bjds-t-reverse" data-task="basic-js-ds/bjds-t-reverse">
+<h4>Задача 3. Развернуть список <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите <code>reverse(head)</code>, который разворачивает список на месте, без новых узлов, и возвращает новую голову. <code>1 → 2 → 3</code> становится <code>3 → 2 → 1</code>, а <code>reverse(null)</code> возвращает <code>null</code>.</p>
+<p class="why"><b>Зачем:</b> учит не терять ссылки. Если перевесить <code>next</code>, не сохранив его, остаток списка пропадёт.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function reverse(head) {
+  let prev = null;
+  let cur = head;
+  while (cur) {
+    const next = cur.next; // запомнить, куда идти дальше
+    cur.next = prev;       // развернуть стрелку
+    prev = cur;
+    cur = next;
+  }
+  return prev;
+}</code></pre>
+<p>Три переменные: уже развёрнутая часть (<code>prev</code>), текущий узел и запомненный следующий. Порядок строк внутри цикла важен: если поменять первые две, <code>next</code> станет указывать назад, и цикл зациклится. После цикла <code>cur</code> равен <code>null</code>, а <code>prev</code> — бывший хвост, он и становится новой головой.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="bjds-t-cycle" data-task="basic-js-ds/bjds-t-cycle">
+<h4>Задача 4. Есть ли цикл в списке <span class="lvl">★★★ с подвохом</span></h4>
+<p>У последнего узла по ошибке <code>next</code> указывает не на <code>null</code>, а на один из предыдущих узлов. Напишите <code>hasCycle(head)</code> с O(1) дополнительной памяти, то есть без <code>Set</code> посещённых узлов.</p>
+<p class="why"><b>Зачем:</b> обход такого списка через <code>while (node)</code> никогда не закончится. Задача показывает приём «два указателя с разной скоростью».</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function hasCycle(head) {
+  let slow = head;
+  let fast = head;
+  while (fast &amp;&amp; fast.next) {
+    slow = slow.next;
+    fast = fast.next.next;
+    if (slow === fast) return true;
+  }
+  return false;
+}</code></pre>
+<p>Это алгоритм Флойда, его ещё называют «черепаха и заяц» (из общих знаний). Быстрый указатель идёт через узел. Если цикла нет, он первым упрётся в <code>null</code>. Если цикл есть, оба указателя застрянут в нём, и быстрый догонит медленного: расстояние между ними сокращается на 1 за шаг, поэтому перепрыгнуть медленного он не может. Сравнивается ссылка <code>slow === fast</code>, а не <code>value</code>: значения в списке могут повторяться.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<article class="task" id="bjds-t-recursion" data-task="basic-js-ds/bjds-t-recursion">
+<h4>Задача 5. Рекурсивное удаление и переполнение стека <span class="lvl">★★★ с подвохом</span></h4>
+<p>Перепишите удаление всех узлов со значением <code>k</code> рекурсивно, в три строки. Затем запустите его на списке из 200 000 узлов. Что произойдёт и почему?</p>
+<p class="why"><b>Зачем:</b> рекурсия красиво выглядит на структурах данных, но у глубины вызовов есть предел. Это нужно знать, прежде чем выбирать её для длинных списков.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function removeK(l, k) {
+  if (!l) return null;
+  l.next = removeK(l.next, k);
+  return l.value === k ? l.next : l;
+}</code></pre>
+<p>Хвост очищается рекурсивно, потом решается судьба текущего узла: если он лишний, вместо него возвращается уже очищенный хвост. Фиктивная голова не нужна.</p>
+<p>На 200 000 узлов Node.js падает с <code>RangeError: Maximum call stack size exceeded</code>. Каждый вызов занимает кадр в стеке вызовов (это та же структура «стек», которую вы реализуете в задании), а размер стека ограничен: в V8 по умолчанию около 10 000 кадров, точное число зависит от размера кадра (из общих знаний). Итеративная версия с циклом из урока работает на любой длине.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+<h3 id="bjds-p-tree">Дерево</h3>
+<article class="task" id="bjds-t-inorder" data-task="basic-js-ds/bjds-t-inorder">
+<h4>Задача 6. Обход inOrder и высота дерева <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите <code>inOrder(node)</code>, который возвращает значения дерева в порядке «левое поддерево → узел → правое», и <code>height(node)</code> — число уровней. Добавьте в пустое дерево числа <code>8, 3, 10, 1, 6, 14, 4</code>, а потом в другое — <code>1, 2, 3, 4, 5</code>. Сравните высоты.</p>
+<p class="why"><b>Зачем:</b> inOrder показывает главное свойство дерева поиска, а высота объясняет, почему <code>has</code> не всегда работает за O(log n).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const inOrder = (n) =&gt; (n ? [...inOrder(n.left), n.data, ...inOrder(n.right)] : []);
+const height = (n) =&gt; (n ? 1 + Math.max(height(n.left), height(n.right)) : 0);
+
+// 8, 3, 10, 1, 6, 14, 4 → inOrder: [1, 3, 4, 6, 8, 10, 14], height: 4
+// 1, 2, 3, 4, 5         → height: 5</code></pre>
+<p>В дереве поиска всё меньшее лежит слева, а большее справа, поэтому обход «лево → узел → право» выдаёт значения <b>отсортированными</b>. Если добавлять уже отсортированные числа, каждое уходит вправо, и дерево вырождается в список высотой n. Поиск в нём перебирает всё, то есть стоит O(n). Сбалансированные деревья (AVL, красно-чёрные) перестраиваются при вставке, чтобы такого не было (из общих знаний).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>
