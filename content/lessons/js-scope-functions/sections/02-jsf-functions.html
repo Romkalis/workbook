@@ -1,0 +1,62 @@
+<section id="jsf-functions">
+<h2>Функции</h2>
+<h3 id="jsf-types">Виды функций</h3>
+<pre><code>function decl(a) { return a; }          // объявление (Function Declaration)
+const expr = function (a) { return a; }; // функциональное выражение
+const named = function fact(n) {          // именованное выражение:
+  return n &lt;= 1 ? 1 : n * fact(n - 1);    // имя fact видно только внутри
+};
+const arrow = (a) =&gt; a;                  // стрелочная
+const obj = { method(a) { return a; } }; // метод (сокращённая запись)</code></pre>
+<p>Чем <b>стрелочная</b> функция отличается от обычной (<a href="https://www.freecodecamp.org/news/the-difference-between-arrow-functions-and-normal-functions/">статья модуля</a>):</p>
+<ul>
+<li>своего <code>this</code> нет — берётся из окружающего кода в момент создания;</li>
+<li>нет <code>arguments</code>;</li>
+<li>нельзя вызвать с <code>new</code>: <code>TypeError: A is not a constructor</code>;</li>
+<li>короткий синтаксис: если тело — одно выражение, <code>return</code> не нужен. Чтобы вернуть объект, его оборачивают в скобки: <code>() =&gt; ({ a: 1 })</code>.</li>
+</ul>
+<h3 id="jsf-params">Параметры и возврат</h3>
+<p>Аргументов можно передать больше или меньше, чем параметров: лишние игнорируются, недостающие равны <code>undefined</code> (<a href="https://learn.javascript.ru/function-basics">«Функции»</a>). Значения по умолчанию: <code>(a, b = 1) =&gt; ...</code>. Все аргументы массивом — rest-параметр <code>(...args)</code>. У обычных функций есть ещё псевдомассив <code>arguments</code>, в новом коде вместо него пишут rest.</p>
+<p>Свойство <code>fn.length</code> — число параметров до первого со значением по умолчанию или rest: у <code>(a, b = 1, ...c) =&gt; 0</code> оно равно 1.</p>
+<h3 id="jsf-first-class">Функции как данные</h3>
+<p>Функция в JavaScript — обычное значение (объект), «гражданин первого класса». Её можно положить в переменную, передать аргументом, вернуть из другой функции, хранить в массиве (<a href="https://education.launchcode.org/intro-to-professional-web-dev/chapters/more-on-functions/functions-as-values.html">Functions as Values</a>). Функция, которая принимает или возвращает функцию, называется <b>функцией высшего порядка</b>: <code>map</code>, <code>filter</code>, <code>addEventListener</code>, <code>setTimeout</code>. Подробнее — урок <a href="/lessons/fp-basics">Functional Programming</a>.</p>
+<h3 id="jsf-this">this</h3>
+<p><code>this</code> — значение, которое функция получает в момент <b>вызова</b> (<a href="https://developer.mozilla.org/ru/docs/Web/JavaScript/Reference/Operators/this">MDN: this</a>). Правила по приоритету:</p>
+<ol>
+<li><code>new F()</code> — <code>this</code> = новый объект.</li>
+<li><code>f.call(obj)</code>, <code>f.apply(obj)</code>, <code>f.bind(obj)</code> — <code>this</code> = <code>obj</code>.</li>
+<li><code>obj.f()</code> — <code>this</code> = объект перед точкой.</li>
+<li>Просто <code>f()</code> — <code>this</code> = <code>undefined</code> в строгом режиме (модули, классы), а в нестрогом — глобальный объект.</li>
+</ol>
+<p>Стрелочные функции правила игнорируют: их <code>this</code> взят из внешней функции.</p>
+<pre><code>const user = {
+  name: 'Аня',
+  hi() { return this.name; },
+  later() { return [1].map(() =&gt; this.name); }, // стрелка берёт this из later
+};
+user.hi();          // 'Аня'
+user.later();       // ['Аня']
+const hi = user.hi; // метод «оторвали» от объекта
+hi();               // this не user: undefined (нестрогий) или TypeError (строгий)</code></pre>
+<p>Последний случай — главная ловушка: <code>button.addEventListener('click', user.hi)</code> или <code>setTimeout(user.hi, 100)</code> передают функцию без объекта. Лечится <code>user.hi.bind(user)</code> или обёрткой <code>() =&gt; user.hi()</code>.</p>
+<h3 id="jsf-call-apply-bind">call, apply, bind</h3>
+<p>Три способа задать <code>this</code> явно (<a href="https://www.freecodecamp.org/news/understand-call-apply-and-bind-in-javascript-with-examples/">статья модуля</a>):</p>
+<pre><code>function greet(greeting, punct) { return `${greeting}, ${this.name}${punct}`; }
+
+greet.call({ name: 'Б' }, 'Привет', '!');     // аргументы списком
+greet.apply({ name: 'В' }, ['Хай', '?']);     // аргументы массивом
+const bound = greet.bind({ name: 'Г' }, 'Эй'); // новая функция, первый аргумент зафиксирован
+bound('.');                                  // 'Эй, Г.'
+bound.call({ name: 'Д' }, '.');              // всё равно 'Эй, Г.' — bind не перебить</code></pre>
+<p>Фиксация части аргументов через <code>bind</code> называется <b>частичным применением</b>.</p>
+<h3 id="jsf-constructor">Функция-конструктор</h3>
+<p>До классов объекты одного вида создавали обычной функцией, вызванной через <code>new</code> (<a href="https://learn.javascript.ru/constructor-new">«Конструктор, оператор new»</a>). Имя по соглашению с заглавной буквы.</p>
+<pre><code>function User(name) {
+  // this = {}  (неявно)
+  this.name = name;
+  // return this (неявно)
+}
+const u = new User('Аня');
+u instanceof User; // true</code></pre>
+<p><code>new</code> создаёт пустой объект, связывает его прототип с <code>User.prototype</code>, вызывает функцию с этим объектом в <code>this</code> и возвращает его. Классы — синтаксис поверх того же механизма: урок <a href="/lessons/classes-prototypes">Classes &amp; Prototypes</a>.</p>
+</section>

@@ -1,0 +1,130 @@
+<section id="jsf-practice">
+<h2>Задачи для тренировки</h2>
+<p>Все ответы проверены в Node.js 22.</p>
+<article class="task" id="jsf-t-scope" data-task="js-scope-functions/jsf-t-scope">
+<h4>Задача 1. Какая x <span class="lvl">★☆☆ разминка</span></h4>
+<pre><code>let x = 1;
+function f() {
+  console.log(x);
+  let x = 2;
+}
+f();</code></pre><p>Что произойдёт?</p>
+<p class="why"><b>Зачем:</b> TDZ и затенение вместе — частый вопрос теста.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>ReferenceError: Cannot access &#39;x&#39; before initialization</code>. Внутри <code>f</code> есть своя <code>let x</code>, она затеняет внешнюю на всю функцию, а не с места объявления. На строке <code>console.log</code> внутренняя <code>x</code> уже существует, но ещё в мёртвой зоне. Внешняя <code>x = 1</code> не используется.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jsf-t-loop" data-task="js-scope-functions/jsf-t-loop">
+<h4>Задача 2. var в цикле <span class="lvl">★★☆ практика</span></h4>
+<p>Код с <code>var</code> печатает <code>3 3 3</code>. Исправьте его тремя способами, не трогая <code>setTimeout</code>-колбэк внутри.</p><pre><code>for (var i = 0; i &lt; 3; i++) {
+  setTimeout(() =&gt; console.log(i), 0);
+}</code></pre>
+<p class="why"><b>Зачем:</b> ловушка встречается в каждом наборе вопросов по замыканиям.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<ol><li><code>let</code> вместо <code>var</code>: новая привязка на каждой итерации.</li><li>IIFE: <code>(function (k) { setTimeout(() =&gt; console.log(k), 0); })(i);</code> — параметр <code>k</code> копирует текущее значение.</li><li>Третий аргумент <code>setTimeout</code>: <code>setTimeout((k) =&gt; console.log(k), 0, i)</code> — значение передаётся в момент планирования.</li></ol><p>Все три печатают <code>0 1 2</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jsf-t-this" data-task="js-scope-functions/jsf-t-this">
+<h4>Задача 3. Потерянный this <span class="lvl">★★☆ практика</span></h4>
+<pre><code>const timer = {
+  seconds: 0,
+  start() {
+    setInterval(function () { this.seconds++; }, 1000);
+  },
+};</code></pre><p>Почему <code>timer.seconds</code> не растёт? Исправьте.</p>
+<p class="why"><b>Зачем:</b> потеря контекста в колбэках — самая частая ошибка с this.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Обычная функция-колбэк вызывается таймером как <code>f()</code>, без объекта, и <code>this</code> в ней не <code>timer</code>. Исправление — стрелочная функция, она берёт <code>this</code> из <code>start</code>:</p>
+<pre><code>start() {
+  setInterval(() =&gt; { this.seconds++; }, 1000);
+}</code></pre>
+<p>Вариант до ES2015 — <code>function () {...}.bind(this)</code> или <code>const self = this</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jsf-t-once" data-task="js-scope-functions/jsf-t-once">
+<h4>Задача 4. Функция once <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите декоратор <code>once(fn)</code>: возвращённая функция вызывает <code>fn</code> только в первый раз, а дальше возвращает тот же результат.</p>
+<p class="why"><b>Зачем:</b> замыкание хранит флаг между вызовами — типичное применение.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function once(fn) {
+  let called = false;
+  let result;
+  return function (...args) {
+    if (!called) {
+      called = true;
+      result = fn.apply(this, args);
+    }
+    return result;
+  };
+}
+const init = once(() =&gt; console.log("init") || 42);
+init(); init(); // "init" печатается один раз, оба вызова возвращают 42</code></pre>
+<p><code>called</code> и <code>result</code> живут в замыкании. <code>fn.apply(this, args)</code> сохраняет контекст и все аргументы. Флаг отдельный, потому что результат может быть <code>undefined</code>, и проверка <code>if (result === undefined)</code> вызвала бы функцию снова.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jsf-t-bind" data-task="js-scope-functions/jsf-t-bind">
+<h4>Задача 5. bind дважды <span class="lvl">★★★ с подвохом</span></h4>
+<pre><code>function getName() { return this.name; }
+const a = getName.bind({ name: "A" });
+const b = a.bind({ name: "B" });
+console.log(b(), new (function () { this.name = "N"; }.bind({ name: "X" }))().name);</code></pre>
+<p class="why"><b>Зачем:</b> bind создаёт «жёстко привязанную» функцию, и важно знать, что её перебивает.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>A N</code>. Повторный <code>bind</code> не меняет уже привязанный <code>this</code>: <code>b</code> вызывает <code>a</code>, а <code>a</code> всегда вызывает <code>getName</code> с <code>{ name: "A" }</code>. Перебить привязку может только <code>new</code>: у него наивысший приоритет, и <code>this</code> становится новым объектом.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jsf-t-sum" data-task="js-scope-functions/jsf-t-sum">
+<h4>Задача 6. sum(1)(2)(3) <span class="lvl">★★★ с подвохом</span></h4>
+<p>Напишите <code>sum</code>, чтобы <code>sum(1)(2)(3)()</code> возвращал <code>6</code>, а <code>sum(5)()</code> — <code>5</code>.</p>
+<p class="why"><b>Зачем:</b> задача на замыкание и функцию, которая возвращает функцию, любима на собеседованиях.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function sum(a) {
+  return function next(b) {
+    if (b === undefined) return a;
+    return sum(a + b);
+  };
+}
+sum(1)(2)(3)(); // 6</code></pre>
+<p>Каждый вызов с числом возвращает новую функцию, которая замкнула накопленную сумму. Вызов без аргумента — сигнал «хватит», и функция отдаёт накопленное. Приём называется <b>каррированием</b> (подробно в <a href="/lessons/fp-basics">Functional Programming</a>).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jsf-t-hoist" data-task="js-scope-functions/jsf-t-hoist">
+<h4>Задача 7. Что всплывёт <span class="lvl">★★☆ практика</span></h4>
+<pre><code>console.log(typeof a, typeof b, typeof c);
+function a() {}
+var b = () =&gt; 1;
+var c = 1;</code></pre>
+<p class="why"><b>Зачем:</b> порядок регистрации объявлений объясняет поведение кода до строки объявления.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>function undefined undefined</code>. Function Declaration всплывает целиком вместе с телом. <code>var</code> всплывают как <code>undefined</code>, значение присваивается только на своей строке, — неважно, функция там или число.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jsf-t-interval" data-task="js-scope-functions/jsf-t-interval">
+<h4>Задача 8. Обратный отсчёт <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите <code>countdown(n)</code>, которая выводит n, n−1, …, 1 раз в секунду, потом «Старт!» и останавливается.</p>
+<p class="why"><b>Зачем:</b> setInterval без clearInterval работает вечно, а это утечка.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function countdown(n) {
+  let left = n;
+  const id = setInterval(() =&gt; {
+    if (left === 0) {
+      console.log("Старт!");
+      clearInterval(id);
+      return;
+    }
+    console.log(left);
+    left--;
+  }, 1000);
+}</code></pre>
+<p><code>left</code> и <code>id</code> живут в замыкании колбэка. Первое число появится через секунду: <code>setInterval</code> не вызывает колбэк сразу. Чтобы показать <code>n</code> мгновенно, первый шаг вызывают вручную перед запуском таймера. Мы проверили функцию с интервалом 5 мс вместо 1000.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>
