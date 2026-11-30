@@ -1,0 +1,44 @@
+<section id="cg-placement">
+<h2>Размещение элементов</h2>
+<h3 id="cg-lines">По линиям</h3>
+<pre><code>.header  { grid-column: 1 / -1; }        /* от первой до последней линии — на всю ширину */
+.sidebar { grid-column: 1; grid-row: 2 / 4; }
+.wide    { grid-column: span 2; }        /* занять две колонки от того места, куда попал */
+.hero    { grid-area: 1 / 1 / 3 / 3; }   /* row-start / column-start / row-end / column-end */</code></pre>
+<p><code>grid-column: 1 / 3</code> — от линии 1 до линии 3, то есть две колонки. Номер конечной линии на единицу больше последней занятой колонки — частая ошибка на тесте.</p>
+<h3 id="cg-areas">Именованные области</h3>
+<pre><code>.page {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "header header"
+    "nav    main"
+    "footer footer";
+  min-height: 100dvh;
+}
+.page &gt; header { grid-area: header; }
+.page &gt; nav    { grid-area: nav; }
+.page &gt; main   { grid-area: main; }
+.page &gt; footer { grid-area: footer; }
+
+@media (max-width: 600px) {
+  .page {
+    grid-template-columns: 1fr;
+    grid-template-areas: "header" "nav" "main" "footer";
+  }
+}</code></pre>
+<p>Строки в <code>grid-template-areas</code> рисуют раскладку «картинкой». Каждая строка должна содержать одинаковое число ячеек, а одна область — быть прямоугольником (буква «Г» не получится). Точка <code>.</code> — пустая ячейка. Для телефона достаточно переписать «картинку» в медиазапросе, HTML не меняется.</p>
+<h3 id="cg-implicit">Неявная сетка</h3>
+<p>Если элементов больше, чем ячеек в заданном шаблоне, браузер добавляет строки сам — это <b>неявная сетка</b>. Их высоту задаёт <code>grid-auto-rows</code> (например, <code>minmax(100px, auto)</code>). <code>grid-auto-flow</code> управляет направлением автоматического размещения: <code>row</code> (по умолчанию, заполнять строки), <code>column</code>, и <code>dense</code> — заполнять дыры, оставшиеся от больших элементов, более поздними маленькими. <code>dense</code> меняет визуальный порядок относительно HTML.</p>
+<h3 id="cg-align">Выравнивание</h3>
+<div class="tbl"><table>
+<thead><tr><th>Свойство</th><th>Где</th><th>Что выравнивает</th></tr></thead>
+<tbody>
+<tr><td><code>justify-items</code> / <code>align-items</code></td><td>контейнер</td><td>элементы внутри своих ячеек по горизонтали / вертикали (по умолчанию <code>stretch</code>)</td></tr>
+<tr><td><code>place-items</code></td><td>контейнер</td><td>сокращение двух предыдущих: <code>place-items: center</code></td></tr>
+<tr><td><code>justify-self</code> / <code>align-self</code></td><td>элемент</td><td>то же для одного элемента</td></tr>
+<tr><td><code>justify-content</code> / <code>align-content</code></td><td>контейнер</td><td>всю сетку внутри контейнера, если дорожки меньше контейнера</td></tr>
+</tbody></table></div>
+<p>Правило запоминания: <code>justify-*</code> — вдоль строки (inline-ось, обычно горизонталь), <code>align-*</code> — поперёк (block-ось, вертикаль). <code>*-items</code> — для всех элементов, <code>*-self</code> — для одного, <code>*-content</code> — для всей сетки.</p>
+</section>
