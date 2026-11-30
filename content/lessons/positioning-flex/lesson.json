@@ -1,0 +1,10 @@
+{
+  "slug": "positioning-flex",
+  "title": "CSS Positioning & Flexbox — позиционирование и флексбокс",
+  "stage": 1,
+  "order": 0.45,
+  "kicker": "RS School · Stage 1 · [St1] CSS Positioning & Flexbox",
+  "heading": "Позиционирование и Flexbox: display, position, z-index и гибкая раскладка",
+  "lead": "Блочные и строчные элементы, display: block, inline, inline-block и none. Пять значений position: static, relative, absolute, fixed, sticky — от чего отсчитываются координаты и как работает z-index. Flexbox целиком: главная и поперечная оси, свойства контейнера и элементов, flex-grow, flex-shrink и flex-basis, выравнивание и типовые раскладки.",
+  "chips": ["~6 часов", "4 раздела + источники", "7 задач с решениями", "10 вопросов с объяснениями"]
+}

@@ -1,0 +1,46 @@
+<section id="pf-flex">
+<h2>Flexbox</h2>
+<p><b>Flexbox</b> раскладывает детей в одну линию — строку или столбец — и распределяет между ними место. Главные справочники модуля: <a href="https://css-tricks.com/snippets/css/a-guide-to-flexbox/">A Guide to Flexbox</a> и <a href="https://www.joshwcomeau.com/css/interactive-guide-to-flexbox/">интерактивный гайд Джоша Комо</a>; по-русски — <a href="https://webref.ru/layout/flexbox-tutorial">webref.ru</a>. Потренироваться — игра <a href="https://flexboxfroggy.com/#ru">Flexbox Froggy</a>.</p>
+<h3 id="pf-axes">Оси</h3>
+<p>У флекс-контейнера две оси. <b>Главная</b> (main axis) — вдоль неё выстраиваются элементы; её задаёт <code>flex-direction</code>. <b>Поперечная</b> (cross axis) перпендикулярна ей. Всё выравнивание описано через оси, а не через «горизонталь/вертикаль»: <code>justify-content</code> работает вдоль главной оси, <code>align-items</code> — вдоль поперечной. Если сменить <code>flex-direction</code> на <code>column</code>, они меняются ролями.</p>
+<h3 id="pf-container">Свойства контейнера</h3>
+<div class="tbl"><table>
+<thead><tr><th>Свойство</th><th>Значения</th><th>Что делает</th></tr></thead>
+<tbody>
+<tr><td><code>display</code></td><td><code>flex</code>, <code>inline-flex</code></td><td>включает флексбокс для детей</td></tr>
+<tr><td><code>flex-direction</code></td><td><code>row</code> (по умолч.), <code>row-reverse</code>, <code>column</code>, <code>column-reverse</code></td><td>направление главной оси</td></tr>
+<tr><td><code>flex-wrap</code></td><td><code>nowrap</code> (по умолч.), <code>wrap</code></td><td>переносить ли элементы на новую линию</td></tr>
+<tr><td><code>justify-content</code></td><td><code>flex-start</code>, <code>center</code>, <code>flex-end</code>, <code>space-between</code>, <code>space-around</code>, <code>space-evenly</code></td><td>распределение по главной оси</td></tr>
+<tr><td><code>align-items</code></td><td><code>stretch</code> (по умолч.), <code>flex-start</code>, <code>center</code>, <code>flex-end</code>, <code>baseline</code></td><td>выравнивание по поперечной оси в каждой линии</td></tr>
+<tr><td><code>align-content</code></td><td>как у justify-content + <code>stretch</code></td><td>распределение <b>линий</b>; работает только при <code>wrap</code> и нескольких линиях</td></tr>
+<tr><td><code>gap</code></td><td><code>16px</code>, <code>8px 16px</code></td><td>промежутки между элементами (не по краям)</td></tr>
+</tbody></table></div>
+<p>Разница <code>space-*</code>: <code>between</code> — крайние прижаты к краям, равные промежутки между; <code>around</code> — у каждого элемента одинаковые поля, поэтому по краям вдвое меньше, чем между; <code>evenly</code> — все промежутки, включая края, равны.</p>
+<h3 id="pf-items">Свойства элементов</h3>
+<ul>
+<li><code>flex-grow</code> — доля свободного места, которую элемент забирает (по умолчанию 0 — не растёт).</li>
+<li><code>flex-shrink</code> — как сильно сжимается, когда места не хватает (по умолчанию 1).</li>
+<li><code>flex-basis</code> — начальный размер по главной оси до раздачи места (по умолчанию <code>auto</code> — по width или содержимому).</li>
+<li>Сокращение <code>flex</code>: <code>flex: 1</code> = <code>1 1 0%</code> (растянуться, делить место поровну); <code>flex: auto</code> = <code>1 1 auto</code>; <code>flex: none</code> = <code>0 0 auto</code> (не меняться).</li>
+<li><code>align-self</code> — своё выравнивание по поперечной оси; <code>order</code> — визуальный порядок (по умолчанию 0).</li>
+<li><code>margin-left: auto</code> у элемента забирает всё свободное место слева от него — так последний пункт меню прижимают вправо.</li>
+</ul>
+<div class="warn"><p><code>order</code> и <code>row-reverse</code> меняют только картинку. Порядок перехода по Tab и чтения скринридером остаётся как в HTML. Если порядок важен по смыслу, меняйте HTML.</p></div>
+<h3 id="pf-min-width">Элемент не сжимается</h3>
+<p>У флекс-элементов по умолчанию <code>min-width: auto</code>: элемент не сожмётся уже своего содержимого. Длинное слово, URL или блок кода распирают колонку и ломают вёрстку на телефоне. Лечится <code>min-width: 0</code> у элемента (и <code>overflow-wrap: anywhere</code> для текста).</p>
+<h3 id="pf-patterns">Типовые раскладки</h3>
+<pre><code>/* центр по обеим осям */
+.center { display: flex; justify-content: center; align-items: center; min-height: 100dvh; }
+
+/* шапка: логотип слева, меню справа */
+.header { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+
+/* подвал прижат к низу страницы */
+body { display: flex; flex-direction: column; min-height: 100dvh; }
+main { flex: 1; }
+
+/* карточки, которые переносятся */
+.cards { display: flex; flex-wrap: wrap; gap: 16px; }
+.cards &gt; * { flex: 1 1 240px; }   /* не уже 240px, растягиваются по линии */</code></pre>
+<p>Когда нужна сетка в двух измерениях (строки <i>и</i> колонки выровнены друг с другом), удобнее Grid: урок <a href="/lessons/css-grid">CSS Grid</a>.</p>
+</section>

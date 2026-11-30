@@ -1,0 +1,14 @@
+<section id="pf-display">
+<h2>Блочные и строчные элементы</h2>
+<p>Модуль начинает с блочной модели (<a href="https://developer.mozilla.org/ru/docs/Learn/CSS/Building_blocks/The_box_model">MDN</a>, <a href="https://internetingishard.netlify.app/html-and-css/css-box-model/">Interneting is Hard</a>) и разницы <a href="https://www.w3schools.com/html/html_blocks.asp">блочных и строчных элементов</a>. Сама блочная модель разобрана в уроке <a href="/lessons/css-basics#cssb-box">CSS Basics</a>, здесь — то, как элементы встают в поток.</p>
+<div class="tbl"><table>
+<thead><tr><th>display</th><th>Поведение</th><th>Примеры по умолчанию</th></tr></thead>
+<tbody>
+<tr><td><code>block</code></td><td>с новой строки, на всю ширину родителя; width, height, все margin и padding работают</td><td><code>div</code>, <code>p</code>, <code>h1</code>, <code>ul</code>, <code>section</code></td></tr>
+<tr><td><code>inline</code></td><td>в строке текста, ширина по содержимому; width и height игнорируются, вертикальные margin не работают</td><td><code>span</code>, <code>a</code>, <code>strong</code>, <code>em</code></td></tr>
+<tr><td><code>inline-block</code></td><td>в строке, как inline, но размеры и отступы работают, как у block</td><td><code>button</code>, <code>input</code> (ведут себя похоже)</td></tr>
+<tr><td><code>none</code></td><td>элемента нет: не занимает места, недоступен скринридеру</td><td><code>head</code>, <code>script</code></td></tr>
+<tr><td><code>flex</code>, <code>grid</code></td><td>сам блочный, а детей раскладывает по своим правилам</td><td>—</td></tr>
+</tbody></table></div>
+<p><code>display: none</code> убирает элемент полностью, <code>visibility: hidden</code> прячет, но место остаётся, <code>opacity: 0</code> прячет визуально, но элемент остаётся кликабельным и доступным. Между inline-block элементами появляется зазор ~4px: это пробел из HTML-кода. Одна из причин, по которой ряды элементов сейчас делают флексбоксом.</p>
+</section>

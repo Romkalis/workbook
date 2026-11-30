@@ -1,0 +1,29 @@
+<section id="pf-position">
+<h2>position</h2>
+<p>Свойство <code>position</code> выводит элемент из обычного порядка или сдвигает его. Координаты задают <code>top</code>, <code>right</code>, <code>bottom</code>, <code>left</code> (или сокращение <code>inset</code>). Статьи модуля: <a href="https://www.peterlunch.com/blog/understanding-the-css-position-property">Understanding the CSS position property</a> и <a href="https://css-tricks.com/absolute-relative-fixed-positioining-how-do-they-differ/">CSS-Tricks</a>.</p>
+<div class="tbl"><table>
+<thead><tr><th>Значение</th><th>Место в потоке</th><th>От чего отсчитываются координаты</th><th>Типичное применение</th></tr></thead>
+<tbody>
+<tr><td><code>static</code></td><td>в потоке (по умолчанию)</td><td>координаты не работают</td><td>—</td></tr>
+<tr><td><code>relative</code></td><td>остаётся в потоке, место за ним сохраняется</td><td>от своего обычного положения</td><td>опора для absolute-детей, лёгкий сдвиг</td></tr>
+<tr><td><code>absolute</code></td><td>вынут из потока, соседи его «не видят»</td><td>от ближайшего предка с <code>position</code> не <code>static</code>; если такого нет — от начального блока (первого экрана документа)</td><td>значки, бейджи, крестик закрытия, выпадающее меню</td></tr>
+<tr><td><code>fixed</code></td><td>вынут из потока</td><td>от окна браузера, не прокручивается</td><td>шапка, кнопка «наверх», модальное окно</td></tr>
+<tr><td><code>sticky</code></td><td>в потоке, пока не дошёл до порога</td><td>прилипает к краю прокручиваемого предка при <code>top: 0</code></td><td>шапка таблицы, заголовки разделов</td></tr>
+</tbody></table></div>
+<pre><code>.card { position: relative; }          /* опора */
+.card .badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;                          /* правый верхний угол карточки */
+}</code></pre>
+<figure class="dg"><div class="dg-title">Как absolute ищет точку отсчёта</div><ol class="seqlist n3" aria-hidden="true"><li class="card lit" style="--i:0">Смотрим на родителя: position не static? Тогда отсчёт от него.</li><li class="card lit" style="--i:1">Нет — поднимаемся к следующему предку и проверяем снова.</li><li class="card lit" style="--i:2">Дошли до корня — отсчёт от начального блока (первого экрана страницы).</li></ol><figcaption>Абсолютно позиционированный элемент поднимается по предкам, пока не найдёт первого с position relative, absolute, fixed или sticky. Если такого нет, координаты считаются от начального блока, и значок «улетает» в угол страницы. Поэтому родителю ставят position: relative. Точкой отсчёта также становится предок с transform или filter.</figcaption></figure>
+<h3 id="pf-sticky">Почему не работает sticky</h3>
+<ul>
+<li>не задан порог: нужен хотя бы <code>top: 0</code>;</li>
+<li>у одного из предков <code>overflow: hidden</code> или <code>auto</code> — элемент прилипает к нему, а не к окну;</li>
+<li>родитель по высоте равен самому элементу — прилипать некуда: sticky работает только в пределах родителя.</li>
+</ul>
+<h3 id="pf-zindex">z-index и контекст наложения</h3>
+<p>Если элементы перекрываются, сверху оказывается тот, у кого <code>z-index</code> больше; при равенстве — тот, что позже в HTML. <code>z-index</code> работает у позиционированных элементов (не <code>static</code>), а также у flex- и grid-элементов.</p>
+<p>Ловушка — <b>контекст наложения</b>. Элемент с <code>position</code> и <code>z-index</code>, с <code>opacity</code> меньше 1, с <code>transform</code> создаёт свою «стопку», и дети сравниваются по z-index только внутри неё. Модалка с <code>z-index: 9999</code> внутри шапки с <code>z-index: 1</code> не перекроет блок с <code>z-index: 2</code> снаружи шапки. Решение — выносить модальные окна в конец <code>body</code> или использовать <code>&lt;dialog&gt;</code>, который рисуется в верхнем слое.</p>
+</section>
