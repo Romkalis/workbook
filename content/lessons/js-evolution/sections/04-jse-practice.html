@@ -1,0 +1,81 @@
+<section id="jse-practice">
+<h2>Задачи для тренировки</h2>
+<p>Все ответы проверены в Node.js 22.</p>
+<article class="task" id="jse-t-destr" data-task="js-evolution/jse-t-destr">
+<h4>Задача 1. Разбор ответа сервера <span class="lvl">★☆☆ разминка</span></h4>
+<p>Из <code>const res = { data: { user: { name: "Аня", tags: ["admin", "dev"] } }, status: 200 }</code> одной строкой достаньте <code>name</code>, первый тег в переменную <code>mainTag</code> и <code>status</code>.</p>
+<p class="why"><b>Зачем:</b> вложенная деструктуризация — ежедневный приём при работе с API.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const { data: { user: { name, tags: [mainTag] } }, status } = res;</code></pre>
+<p>Деструктуризация вкладывается так же, как сама структура данных: объект в объекте, массив внутри. Переменных <code>data</code>, <code>user</code> и <code>tags</code> не появится — это только «путь». Если <code>user</code> может отсутствовать, нужен запасной объект: <code>user: { name } = {}</code>, иначе будет <code>TypeError</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jse-t-merge" data-task="js-evolution/jse-t-merge">
+<h4>Задача 2. Настройки по умолчанию <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите <code>withDefaults(options)</code>, которая возвращает <code>{ theme: "light", size: 14, ...переданное }</code>. Что вернёт <code>withDefaults({ size: undefined })</code>? Как сделать, чтобы <code>undefined</code> не затирал значение по умолчанию?</p>
+<p class="why"><b>Зачем:</b> слияние настроек через spread встречается в каждой библиотеке, и случай с undefined ловит многих.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const DEFAULTS = { theme: "light", size: 14 };
+const withDefaults = (options = {}) =&gt; ({ ...DEFAULTS, ...options });
+
+withDefaults({ size: undefined }); // { theme: "light", size: undefined }</code></pre>
+<p>Spread копирует свойство, даже если его значение <code>undefined</code>. Если нужно иначе, сначала уберите такие ключи: <code>Object.fromEntries(Object.entries(options).filter(([, v]) =&gt; v !== undefined))</code>. Деструктуризация с умолчаниями (<code>{ size = 14 }</code>) ведёт себя наоборот: срабатывает именно на <code>undefined</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jse-t-unique" data-task="js-evolution/jse-t-unique">
+<h4>Задача 3. Уникальные значения <span class="lvl">★☆☆ разминка</span></h4>
+<p>Верните уникальные слова из строки <code>"to be or not to be"</code> в порядке первого появления.</p>
+<p class="why"><b>Зачем:</b> Set — самый короткий путь к уникальности.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>[...new Set("to be or not to be".split(" "))]; // ["to", "be", "or", "not"]</code></pre>
+<p><code>Set</code> сохраняет порядок вставки, а повторные <code>add</code> игнорирует. Spread превращает множество обратно в массив. Для массива объектов этот приём не сработает: одинаковые по содержимому объекты — разные ссылки. Там уникальность ищут по ключу через <code>Map</code>: <code>[...new Map(users.map((u) =&gt; [u.id, u])).values()]</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jse-t-count" data-task="js-evolution/jse-t-count">
+<h4>Задача 4. Частота символов <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите <code>countChars(str)</code>, возвращающую <code>Map</code> «символ → сколько раз встретился». Почему <code>Map</code>, а не объект?</p>
+<p class="why"><b>Зачем:</b> подсчёт частот — основа многих алгоритмических задач (анаграммы, самый частый элемент).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function countChars(str) {
+  const counts = new Map();
+  for (const ch of str) {
+    counts.set(ch, (counts.get(ch) ?? 0) + 1);
+  }
+  return counts;
+}
+countChars("hello"); // Map { "h" =&gt; 1, "e" =&gt; 1, "l" =&gt; 2, "o" =&gt; 1 }</code></pre>
+<p>С объектом сработает почти так же, но есть ловушки: строка <code>"constructor"</code> или <code>"__proto__"</code> как ключ, числовые ключи, которые сортируются. У <code>Map</code> есть <code>size</code> и предсказуемый порядок. <code>for...of</code> по строке перебирает символы правильно даже для эмодзи, в отличие от цикла по индексам.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jse-t-semver" data-task="js-evolution/jse-t-semver">
+<h4>Задача 5. Какая версия установится <span class="lvl">★★☆ практика</span></h4>
+<p>В package.json записано <code>"lib": "^2.3.1"</code>. В реестре есть версии 2.3.0, 2.3.5, 2.9.0, 3.0.0. Какую поставит свежий <code>npm install</code> без lock-файла? А если запись <code>~2.3.1</code>? <code>^0.3.1</code> при версиях 0.3.4 и 0.4.0?</p>
+<p class="why"><b>Зачем:</b> непонимание диапазонов приводит к «у меня работает, а на CI нет».</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>^2.3.1</code> → <b>2.9.0</b>: самая новая в пределах мажорной 2, не ниже 2.3.1. <code>~2.3.1</code> → <b>2.3.5</b>: только патчи. <code>^0.3.1</code> → <b>0.3.4</b>: для версий 0.x знак <code>^</code> разрешает только патчи. Если есть package-lock.json, <code>npm ci</code> поставит ровно ту версию, что записана в нём, — поэтому lock-файл коммитят.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jse-t-deps" data-task="js-evolution/jse-t-deps">
+<h4>Задача 6. dependencies или devDependencies <span class="lvl">★★☆ практика</span></h4>
+<p>Куда поставить: React, ESLint, Jest, Vite, date-fns, Prettier, TypeScript (во фронтенд-приложении, которое собирается сборщиком)?</p>
+<p class="why"><b>Зачем:</b> разделение зависимостей — один из вопросов теста, и от него зависит размер установки на сервере.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>dependencies</code>: React и date-fns — их код попадает в итоговое приложение. <code>devDependencies</code>: ESLint, Jest, Vite, Prettier, TypeScript — они нужны только при разработке и сборке. Тонкость: для фронтенда, который собирается в статические файлы, деление во многом условное — в браузер всё равно попадает только собранный бандл. Строго оно важно для библиотек (пользователь библиотеки получит только её <code>dependencies</code>) и для серверных приложений, где ставят <code>npm ci --omit=dev</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jse-t-max" data-task="js-evolution/jse-t-max">
+<h4>Задача 7. Spread большого массива <span class="lvl">★★★ с подвохом</span></h4>
+<p>Почему <code>Math.max(...arr)</code> может упасть на массиве из миллиона элементов и чем его заменить? Что вернёт <code>Math.max(...[])</code>?</p>
+<p class="why"><b>Зачем:</b> spread в вызове функции превращает элементы в аргументы, а их число ограничено.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Каждый элемент становится отдельным аргументом, а у движка есть предел числа аргументов и размера стека: на очень больших массивах будет <code>RangeError: Maximum call stack size exceeded</code> (граница зависит от движка, у V8 — порядка сотен тысяч). Надёжно — <code>arr.reduce((m, v) =&gt; (v &gt; m ? v : m), -Infinity)</code> или обычный цикл. <code>Math.max(...[])</code> — это <code>Math.max()</code> без аргументов, и он возвращает <code>-Infinity</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>

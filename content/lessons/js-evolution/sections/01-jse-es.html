@@ -1,0 +1,37 @@
+<section id="jse-es">
+<h2>ECMAScript и ES2015</h2>
+<p>JavaScript развивается по стандарту <b>ECMAScript</b> (сокращённо ES). Его пишет комитет TC39: в нём представители браузеров и компаний. Каждое новое предложение проходит стадии от 0 до 4 и попадает в стандарт на стадии 4. С 2015 года стандарт выходит каждый год и называется по году: ES2015, ES2016… ES2025.</p>
+<p><b>ES2015</b> (его же называют ES6) — самое большое обновление языка. В нём появились <code>let</code> и <code>const</code>, стрелочные функции, классы, модули, шаблонные строки, промисы, деструктуризация, spread и rest, <code>Map</code>, <code>Set</code> и <code>Symbol</code>. Обзор всех нововведений — в книге модуля <a href="https://github.com/metagrover/ES6-for-humans">ES6 for Humans</a>. Модули разобраны в уроке <a href="/lessons/modules-in-js">Модули в JavaScript</a>, классы — в <a href="/lessons/classes-prototypes">Classes &amp; Prototypes</a>, промисы — в <a href="/lessons/core-js-promises">core-js-promises</a>.</p>
+<div class="note"><p>Модуль рекомендует видеокурс по ES6–ES8 и ссылается на опрос <a href="https://stateofjs.com/">State of JS</a>. Курс 2017 года уже не покрывает многое из того, что появилось позже: <code>?.</code> и <code>??</code> (ES2020), <code>Object.hasOwn</code> и <code>.at()</code> (ES2022), <code>toSorted</code> (ES2023), <code>Map.groupBy</code> (ES2024), методы множеств <code>union</code> и <code>intersection</code> (ES2025). Всё это уже работает в Node.js 22 и современных браузерах.</p></div>
+<h3 id="jse-spread">Spread и rest</h3>
+<p>Три точки <code>...</code> делают две противоположные вещи (статья модуля: <a href="https://learn.javascript.ru/rest-parameters-spread">«Остаточные параметры и оператор расширения»</a>):</p>
+<ul>
+<li><b>spread</b> (расширение) «раскладывает» массив или объект на элементы там, где ожидается список: <code>Math.max(...[3, 9, 2])</code> → <code>9</code>, <code>[...a, ...b]</code> — склейка массивов, <code>[...'héllo']</code> — массив символов;</li>
+<li><b>rest</b> (остаток) «собирает» оставшиеся элементы в массив: <code>(...nums) =&gt; ...</code> — все аргументы функции массивом.</li>
+</ul>
+<pre><code>const sum = (...nums) =&gt; nums.reduce((s, v) =&gt; s + v, 0);
+sum(1, 2, 3); // 6
+
+const copy = [...list];            // новый массив
+const merged = { ...defaults, ...options }; // новый объект</code></pre>
+<p>Для объектов spread копирует собственные перечисляемые свойства. Порядок важен: при одинаковых ключах побеждает последний. <code>{ ...{ a: 1, b: 2 }, b: 3 }</code> — <code>{ a: 1, b: 3 }</code>, а <code>{ b: 3, ...{ a: 1, b: 2 } }</code> — <code>{ b: 2, a: 1 }</code>. Так задают настройки по умолчанию: сначала <code>defaults</code>, потом то, что передал пользователь. <code>{ ...null }</code> безопасно даёт <code>{}</code>.</p>
+<div class="warn"><p>Spread копирует только верхний уровень (поверхностная копия). Вложенные объекты остаются общими. Глубокая копия — <code>structuredClone</code>, подробно в уроке <a href="/lessons/core-js-objects">core-js-objects</a>.</p></div>
+<h3 id="jse-destructuring">Деструктуризация</h3>
+<p><b>Деструктуризация</b> — синтаксис, который достаёт значения из массива или объекта в отдельные переменные (<a href="https://learn.javascript.ru/destructuring-assignment">«Деструктурирующее присваивание»</a>).</p>
+<pre><code>const [a, , b = 5, ...rest] = [1, 2, undefined, 4, 5];
+// a = 1, второй элемент пропущен, b = 5 (значение по умолчанию сработало для undefined), rest = [4, 5]
+
+let x = 1, y = 2;
+[x, y] = [y, x]; // обмен без временной переменной
+
+const { name: userName, age = 18, address: { city } = {}, ...other } =
+  { name: 'Аня', role: 'dev', address: { city: 'Минск' }, id: 1 };
+// userName = 'Аня', age = 18, city = 'Минск', other = { role: 'dev', id: 1 }</code></pre>
+<p>Массив разбирается по позициям, объект — по именам ключей. <code>name: userName</code> переименовывает, <code>= 18</code> задаёт значение по умолчанию (только для <code>undefined</code>, не для <code>null</code>). Деструктуризация в параметрах функции — удобный способ принимать настройки:</p>
+<pre><code>function connect({ host = 'localhost', port = 80 } = {}) { /* ... */ }
+connect();              // работает благодаря = {}
+connect({ port: 8080 });</code></pre>
+<p>Деструктурировать <code>null</code> или <code>undefined</code> нельзя: <code>const { q } = null</code> бросает <code>TypeError</code>. Именно поэтому в параметре выше стоит <code>= {}</code>.</p>
+<h3 id="jse-includes">includes</h3>
+<p><a href="https://developer.mozilla.org/ru/docs/Web/JavaScript/Reference/Global_Objects/Array/includes"><code>Array.prototype.includes</code></a> (ES2016) отвечает на вопрос «есть ли элемент», возвращая <code>true</code>/<code>false</code>. Раньше писали <code>indexOf(x) !== -1</code>. Разница не только в читаемости: <code>includes</code> находит <code>NaN</code>, а <code>indexOf</code> — нет. Сравнение строгое: <code>[1, 2].includes('1')</code> — <code>false</code>.</p>
+</section>

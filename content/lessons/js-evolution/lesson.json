@@ -1,0 +1,10 @@
+{
+  "slug": "js-evolution",
+  "title": "JS Evolution — современный JavaScript и npm",
+  "stage": 1,
+  "order": 0.8,
+  "kicker": "RS School · Stage 1 · [St1] JS Evolution",
+  "heading": "Что принёс ES2015: spread, деструктуризация, Map, Set, Symbol — и как устроены npm и package.json",
+  "lead": "Как JavaScript развивается по стандарту ECMAScript и что изменилось в ES2015. Spread и rest для массивов и объектов, деструктуризация с значениями по умолчанию, includes, коллекции Map и Set, символы. Вторая половина — npm: пакеты, package.json, установка и удаление, семантическое версионирование и ^ с ~, package-lock.json и скрипты. Все примеры запущены в Node.js 22.",
+  "chips": ["~3 часа", "4 раздела + источники", "7 задач с решениями", "10 вопросов с объяснениями"]
+}

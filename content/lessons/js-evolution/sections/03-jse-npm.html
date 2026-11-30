@@ -1,0 +1,59 @@
+<section id="jse-npm">
+<h2>npm и package.json</h2>
+<p><b>Пакет</b> — папка с кодом и файлом <code>package.json</code>, который можно установить в проект. <b>npm</b> (Node Package Manager) — три вещи сразу: реестр пакетов <a href="https://www.npmjs.com/">npmjs.com</a>, сайт и консольная программа, которая ставится вместе с Node.js. Документация модуля: <a href="https://docs.npmjs.com/about-npm">About npm</a>.</p>
+<h3 id="jse-package-json">package.json</h3>
+<p>Файл в корне проекта с его описанием. Создаётся командой <code>npm init</code> (с вопросами) или <code>npm init -y</code> (со значениями по умолчанию). Основные поля:</p>
+<pre><code>{
+  "name": "my-app",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "jest",
+    "lint": "eslint ."
+  },
+  "dependencies": { "zustand": "^5.0.0" },
+  "devDependencies": { "eslint": "^9.0.0" }
+}</code></pre>
+<ul>
+<li><code>dependencies</code> — то, что нужно коду при работе (библиотеки, фреймворк);</li>
+<li><code>devDependencies</code> — то, что нужно только при разработке (линтер, тесты, сборщик);</li>
+<li><code>"type": "module"</code> включает в Node.js синтаксис <code>import</code>/<code>export</code> для файлов <code>.js</code>.</li>
+</ul>
+<h3 id="jse-install">Установка, обновление, удаление</h3>
+<div class="tbl"><table>
+<thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
+<tbody>
+<tr><td><code>npm install</code> (<code>npm i</code>)</td><td>ставит всё из package.json в папку <code>node_modules</code></td></tr>
+<tr><td><code>npm i lodash</code></td><td>ставит пакет и записывает его в <code>dependencies</code></td></tr>
+<tr><td><code>npm i -D eslint</code></td><td>то же в <code>devDependencies</code></td></tr>
+<tr><td><code>npm i -g pkg</code></td><td>глобальная установка (команда доступна во всей системе); список — <code>npm ls -g --depth=0</code></td></tr>
+<tr><td><code>npm outdated</code> / <code>npm update</code></td><td>показать устаревшие / обновить в пределах диапазонов из package.json</td></tr>
+<tr><td><code>npm uninstall lodash</code></td><td>удалить пакет и запись о нём</td></tr>
+<tr><td><code>npm ci</code></td><td>чистая установка строго по package-lock.json — для CI</td></tr>
+<tr><td><code>npx pkg</code></td><td>запустить команду пакета, не устанавливая его глобально</td></tr>
+</tbody></table></div>
+<p>Папку <code>node_modules</code> в git не кладут (она в <code>.gitignore</code>): её всегда можно восстановить командой <code>npm install</code>.</p>
+<h3 id="jse-semver">Семантическое версионирование</h3>
+<p>Версия пакета — три числа <b>MAJOR.MINOR.PATCH</b> (<a href="https://docs.npmjs.com/about-semantic-versioning">semver</a>):</p>
+<ul>
+<li><b>PATCH</b> (1.2.<b>3</b>) — исправления ошибок, ничего не ломают;</li>
+<li><b>MINOR</b> (1.<b>2</b>.3) — новые возможности с обратной совместимостью;</li>
+<li><b>MAJOR</b> (<b>1</b>.2.3) — несовместимые изменения, код может сломаться.</li>
+</ul>
+<p>В package.json пишут не точную версию, а диапазон:</p>
+<div class="tbl"><table>
+<thead><tr><th>Запись</th><th>Что разрешено</th><th>Пример (проверено пакетом semver)</th></tr></thead>
+<tbody>
+<tr><td><code>1.2.3</code></td><td>только эта версия</td><td>—</td></tr>
+<tr><td><code>~1.2.3</code></td><td>только патчи</td><td>1.2.9 — да, 1.3.0 — нет</td></tr>
+<tr><td><code>^1.2.3</code></td><td>минорные и патчи (по умолчанию в <code>npm i</code>)</td><td>1.9.0 — да, 2.0.0 и 1.2.2 — нет</td></tr>
+<tr><td><code>^0.2.3</code></td><td>для версий 0.x — только патчи</td><td>0.2.9 — да, 0.3.0 — нет</td></tr>
+</tbody></table></div>
+<p>Последняя строка — частая неожиданность: пока у пакета мажорная версия 0, он считается нестабильным, и <code>^</code> не пускает даже минорные обновления.</p>
+<h3 id="jse-lock">package-lock.json</h3>
+<p>Диапазон в package.json означает, что у двух разработчиков могут установиться разные версии. <a href="https://docs.npmjs.com/cli/v10/configuring-npm/package-lock-json">package-lock.json</a> фиксирует точное дерево: какая версия каждого пакета (и пакетов, от которых он зависит) была установлена. Его <b>коммитят</b> в репозиторий: так у всех и на сервере CI стоят одинаковые версии. Руками его не редактируют.</p>
+<h3 id="jse-scripts">Скрипты</h3>
+<p>Поле <code>scripts</code> — именованные команды проекта (<a href="https://docs.npmjs.com/cli/v8/using-npm/scripts">npm scripts</a>). Запуск: <code>npm run build</code>. Для <code>start</code> и <code>test</code> слово <code>run</code> можно опустить: <code>npm test</code>. Внутри скриптов доступны команды пакетов из <code>node_modules/.bin</code> без указания пути — поэтому можно писать просто <code>"lint": "eslint ."</code>. Скрипты с приставкой <code>pre</code> и <code>post</code> запускаются автоматически: <code>prebuild</code> перед <code>build</code>. Так же устроен хук <code>prepare</code>, через который ставится Husky (урок <a href="/lessons/linters-formatters">Линтеры, форматтеры и Husky</a>).</p>
+</section>
