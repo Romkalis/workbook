@@ -1,0 +1,10 @@
+{
+  "slug": "cv-project",
+  "title": "CV Project — резюме в Markdown, HTML и CSS",
+  "stage": 1,
+  "order": 0.2,
+  "kicker": "RS School · CV#1 Markdown & Git · CV#2 HTML, CSS & Git Basics · CV#3 Cross-Check",
+  "heading": "Проект CV: репозиторий rsschool-cv, ветки, Markdown-резюме, вёрстка и кросс-чек",
+  "lead": "Все три части задания CV по шагам. Что писать в резюме по рекомендациям EPAM HR. CV#1: репозиторий rsschool-cv, ветка gh-pages, cv.md и pull request, которые проверяет автотест. CV#2: ветка rsschool-cv-html, валидный HTML-шаблон с lang. CV#3: вёрстка по критериям кросс-чека — семантика, адаптивность до 320px, бургер-меню, пример кода, проекты и видеорезюме — и как проверять работы других.",
+  "chips": ["~18 часов на три части", "4 раздела + источники", "6 задач с решениями", "10 вопросов с объяснениями"]
+}
