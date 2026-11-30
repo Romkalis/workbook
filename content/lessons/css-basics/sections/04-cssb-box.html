@@ -1,0 +1,17 @@
+<section id="cssb-box">
+<h2>Блочная модель</h2>
+<p>Каждый элемент — прямоугольник из четырёх слоёв (<a href="https://developer.mozilla.org/ru/docs/Learn/CSS/Building_blocks/The_box_model">MDN: блочная модель</a>):</p>
+<figure class="dg"><div class="dg-title">Слои блока изнутри наружу</div><ol class="seqlist" aria-hidden="true"><li class="card lit" style="--i:0">content — содержимое, размеры width и height</li><li class="card lit" style="--i:1">padding — внутренний отступ, на нём виден фон</li><li class="card lit" style="--i:2">border — рамка</li><li class="card lit" style="--i:3">margin — внешний отступ, всегда прозрачный</li></ol><figcaption>Блок состоит из содержимого, внутреннего отступа, рамки и внешнего отступа. Фон элемента закрашивает содержимое и padding (по умолчанию и под рамкой), а margin всегда прозрачен и только отодвигает соседей.</figcaption></figure>
+<h3 id="cssb-box-sizing">box-sizing</h3>
+<p>По умолчанию (<code>box-sizing: content-box</code>) <code>width</code> задаёт ширину только содержимого, а padding и border прибавляются сверху. Блок <code>width: 200px; padding: 20px; border: 5px solid</code> на экране займёт 250px. С <code>box-sizing: border-box</code> width включает padding и border — 200px так 200px. Почти все проекты начинаются с правила:</p>
+<pre><code>*, *::before, *::after { box-sizing: border-box; }</code></pre>
+<h3 id="cssb-margin">Отступы и схлопывание</h3>
+<ul>
+<li>Сокращения: <code>margin: 10px</code> (все четыре), <code>10px 20px</code> (верх-низ, лево-право), <code>10px 20px 30px</code> (верх, лево-право, низ), <code>10px 20px 30px 40px</code> (по часовой стрелке от верха).</li>
+<li><code>margin: 0 auto</code> центрирует блок с заданной шириной по горизонтали. Так центрируют контейнер страницы — это пункт критериев CV.</li>
+<li><b>Схлопывание</b>: вертикальные margin соседних блочных элементов не складываются, берётся больший. <code>p { margin: 20px 0 }</code> между двумя абзацами даёт 20px, а не 40px. То же бывает между родителем и первым ребёнком, если между ними нет padding или border. Горизонтальные отступы и отступы flex- и grid-элементов не схлопываются.</li>
+<li>У строчных элементов (<code>span</code>, <code>a</code>) вертикальные margin не работают, а padding не раздвигает строки. Им нужен <code>display: inline-block</code> или <code>block</code>.</li>
+</ul>
+<h3 id="cssb-overflow">Переполнение</h3>
+<p>Если содержимое не помещается, свойство <code>overflow</code> решает, что делать: <code>visible</code> (вылезти наружу, по умолчанию), <code>hidden</code> (обрезать), <code>auto</code> (полоса прокрутки, если нужно). Широкие таблицы и блоки кода оборачивают в контейнер с <code>overflow-x: auto</code> — так на телефоне не появляется горизонтальная прокрутка у всей страницы.</p>
+</section>

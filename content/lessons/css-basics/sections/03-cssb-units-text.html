@@ -1,0 +1,39 @@
+<section id="cssb-values">
+<h2>Единицы, текст, фон</h2>
+<h3 id="cssb-units">Единицы измерения</h3>
+<div class="tbl"><table>
+<thead><tr><th>Единица</th><th>Относительно чего</th><th>Где удобна</th></tr></thead>
+<tbody>
+<tr><td><code>px</code></td><td>абсолютная (CSS-пиксель, не физический)</td><td>рамки, тени</td></tr>
+<tr><td><code>%</code></td><td>родителя (для ширины — ширины родителя)</td><td>резиновые колонки</td></tr>
+<tr><td><code>em</code></td><td>размера шрифта самого элемента (для <code>font-size</code> — родителя)</td><td>отступы, пропорциональные тексту кнопки</td></tr>
+<tr><td><code>rem</code></td><td>размера шрифта корня <code>&lt;html&gt;</code> (по умолчанию 16px)</td><td>размеры шрифтов и отступов по всему сайту</td></tr>
+<tr><td><code>vw</code>, <code>vh</code></td><td>1% ширины / высоты окна</td><td>полноэкранные блоки</td></tr>
+<tr><td><code>dvh</code></td><td>1% видимой высоты с учётом панелей браузера на телефоне</td><td>экраны на мобильных</td></tr>
+<tr><td><code>ch</code></td><td>ширина символа «0»</td><td>ширина колонки текста: <code>max-width: 70ch</code></td></tr>
+</tbody></table></div>
+<p>Почему шрифты задают в <code>rem</code>: если пользователь увеличил размер шрифта в настройках браузера, всё в <code>rem</code> вырастет пропорционально, а <code>px</code> останется прежним. <code>em</code> накапливается при вложенности: <code>font-size: 1.2em</code> внутри такого же блока даёт 1,44 от исходного.</p>
+<h3 id="cssb-text">Текст и шрифты</h3>
+<pre><code>body {
+  font-family: "Inter", Arial, sans-serif; /* список запасных шрифтов */
+  font-size: 1rem;
+  line-height: 1.5;      /* без единиц: множитель от размера шрифта */
+  color: #1f2937;
+}
+h1 { font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+a { text-decoration: none; }
+.lead { font-style: italic; text-align: center; }</code></pre>
+<p>Список в <code>font-family</code> — запасные варианты: если первого шрифта нет, берётся следующий. Последним всегда пишут общее семейство (<code>serif</code>, <code>sans-serif</code>, <code>monospace</code>). Свой шрифт подключают через <code>@font-face</code> или сервис вроде Google Fonts. <code>line-height</code> пишут без единиц: тогда множитель наследуется и пересчитывается для каждого размера шрифта.</p>
+<p>Цвета: именованные (<code>navy</code>), HEX (<code>#1f2937</code>, короткая форма <code>#fff</code>), <code>rgb(31 41 55 / 0.8)</code> с прозрачностью, <code>hsl(220 26% 14%)</code> — удобно менять светлость.</p>
+<h3 id="cssb-bg">Фон и картинки</h3>
+<pre><code>.hero {
+  background-color: #0f172a;
+  background-image: url("../img/hero.jpg");
+  background-size: cover;      /* заполнить блок, обрезав лишнее; contain — вписать целиком */
+  background-position: center;
+  background-repeat: no-repeat;
+  /* или одной строкой: background: #0f172a url("../img/hero.jpg") center / cover no-repeat; */
+}
+.gradient { background: linear-gradient(90deg, #6366f1, #ec4899); }</code></pre>
+<p>Путь в <code>url()</code> считается от <b>CSS-файла</b>, а не от HTML-страницы. Картинка в фоне — для оформления; содержательные изображения (фото автора, скриншоты проектов) ставят тегом <code>&lt;img&gt;</code> с <code>alt</code>, иначе их не увидит скринридер.</p>
+</section>

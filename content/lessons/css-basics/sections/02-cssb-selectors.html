@@ -1,0 +1,46 @@
+<section id="cssb-selectors">
+<h2>Селекторы, специфичность, каскад, наследование</h2>
+<h3 id="cssb-sel-kinds">Виды селекторов</h3>
+<div class="tbl"><table>
+<thead><tr><th>Селектор</th><th>Что выбирает</th></tr></thead>
+<tbody>
+<tr><td><code>*</code></td><td>все элементы</td></tr>
+<tr><td><code>p</code></td><td>по тегу</td></tr>
+<tr><td><code>.card</code></td><td>по классу</td></tr>
+<tr><td><code>#main</code></td><td>по id</td></tr>
+<tr><td><code>[type="email"]</code>, <code>[href^="https"]</code></td><td>по атрибуту (<code>^=</code> начинается с, <code>$=</code> заканчивается на, <code>*=</code> содержит)</td></tr>
+<tr><td><code>a:hover</code>, <code>input:focus</code>, <code>li:first-child</code>, <code>li:nth-child(2n)</code>, <code>:not(.x)</code></td><td>псевдоклассы — состояние или положение</td></tr>
+<tr><td><code>p::first-line</code>, <code>.btn::before</code></td><td>псевдоэлементы — часть элемента или сгенерированное содержимое</td></tr>
+<tr><td><code>nav a</code></td><td>потомок на любой глубине</td></tr>
+<tr><td><code>ul &gt; li</code></td><td>прямой ребёнок</td></tr>
+<tr><td><code>h2 + p</code></td><td>соседний элемент сразу после</td></tr>
+<tr><td><code>h2 ~ p</code></td><td>все следующие соседи</td></tr>
+<tr><td><code>h1, h2</code></td><td>группа: правило для обоих</td></tr>
+<tr><td><code>a.btn</code></td><td>одновременно тег <code>a</code> и класс <code>btn</code> (без пробела!)</td></tr>
+</tbody></table></div>
+<p>Пробел в селекторе — комбинатор «потомок». <code>a.btn</code> — ссылка с классом btn, а <code>a .btn</code> — элемент с классом btn внутри ссылки.</p>
+<h3 id="cssb-specificity">Специфичность</h3>
+<p>Если несколько правил задают одно свойство одному элементу, побеждает правило с большей <b>специфичностью</b> (<a href="https://developer.mozilla.org/ru/docs/Web/CSS/Specificity">MDN</a>). Её считают тройкой чисел (A, B, C):</p>
+<ul>
+<li><b>A</b> — число id;</li>
+<li><b>B</b> — число классов, атрибутов и псевдоклассов;</li>
+<li><b>C</b> — число тегов и псевдоэлементов.</li>
+</ul>
+<p>Сравнивают слева направо: один id сильнее любого количества классов. <code>*</code> и комбинаторы не считаются. <code>:not()</code>, <code>:is()</code> и <code>:has()</code> сами не считаются, но добавляют специфичность самого сильного аргумента; <code>:where()</code> всегда даёт 0.</p>
+<div class="tbl"><table>
+<thead><tr><th>Селектор</th><th>(A, B, C)</th></tr></thead>
+<tbody>
+<tr><td><code>p</code></td><td>(0, 0, 1)</td></tr>
+<tr><td><code>nav ul li a</code></td><td>(0, 0, 4)</td></tr>
+<tr><td><code>.menu a</code></td><td>(0, 1, 1)</td></tr>
+<tr><td><code>a:hover</code></td><td>(0, 1, 1)</td></tr>
+<tr><td><code>input[type="text"]</code></td><td>(0, 1, 1)</td></tr>
+<tr><td><code>.menu .item.active</code></td><td>(0, 3, 0)</td></tr>
+<tr><td><code>#header .logo</code></td><td>(1, 1, 0)</td></tr>
+</tbody></table></div>
+<p>Атрибут <code>style</code> сильнее любых селекторов. <code>!important</code> перебивает всё, включая <code>style</code>: им пользуются только в крайнем случае, иначе начинается «война important».</p>
+<h3 id="cssb-cascade">Каскад</h3>
+<p>Порядок решения, какое значение применить: сначала важность и источник (<code>!important</code>, стили автора против стилей браузера по умолчанию), потом специфичность, а при равной специфичности — <b>порядок</b>: побеждает правило, написанное позже. Отсюда совет держать специфичность низкой и ровной (в идеале — один класс), тогда порядок в файле предсказуемо решает всё.</p>
+<h3 id="cssb-inherit">Наследование</h3>
+<p>Часть свойств наследуется от родителя: в основном свойства текста — <code>color</code>, <code>font-*</code>, <code>line-height</code>, <code>text-align</code>, <code>visibility</code>, <code>cursor</code>. Размеры, отступы, рамки, фон не наследуются. Поэтому <code>body { font-family: ...; color: ... }</code> задаёт шрифт всей странице, а <code>border</code> на <code>body</code> — только ему. Значения <code>inherit</code>, <code>initial</code> и <code>unset</code> управляют этим вручную. Унаследованное значение слабее любого правила, которое выбирает элемент напрямую, даже <code>*</code>.</p>
+</section>

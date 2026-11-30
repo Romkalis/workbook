@@ -1,0 +1,86 @@
+<section id="cssb-practice">
+<h2>Задачи для тренировки</h2>
+<p>Проверяйте решения в DevTools: вкладка Elements → Styles показывает, какие правила применились и какие перечёркнуты, а Computed — итоговые значения и блочную модель.</p>
+<article class="task" id="cssb-t-spec" data-task="css-basics/cssb-t-spec">
+<h4>Задача 1. Какой цвет <span class="lvl">★★☆ практика</span></h4>
+<pre><code>&lt;nav id="top"&gt;&lt;a class="link active" href="#"&gt;Главная&lt;/a&gt;&lt;/nav&gt;</code></pre><pre><code>#top a { color: red; }
+.link.active { color: green; }
+nav a.link { color: blue; }
+a { color: black !important; }</code></pre><p>Какого цвета ссылка? А если убрать последнее правило?</p>
+<p class="why"><b>Зачем:</b> подсчёт специфичности — обязательная часть теста по CSS.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Чёрная: <code>!important</code> перебивает любую специфичность. Без него считаем: <code>#top a</code> — (1, 0, 1), <code>.link.active</code> — (0, 2, 0), <code>nav a.link</code> — (0, 1, 2). Побеждает id: ссылка <b>красная</b>. Количество классов не может перебить один id.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cssb-t-order" data-task="css-basics/cssb-t-order">
+<h4>Задача 2. Равная специфичность <span class="lvl">★☆☆ разминка</span></h4>
+<pre><code>.btn { background: blue; }
+.primary { background: green; }</code></pre><p>Какой фон у <code>&lt;button class="primary btn"&gt;</code>? Зависит ли он от порядка классов в атрибуте?</p>
+<p class="why"><b>Зачем:</b> порядок в CSS-файле и порядок в атрибуте class путают постоянно.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Зелёный. Специфичность одинаковая (0, 1, 0), побеждает правило, которое написано в CSS <b>позже</b>. Порядок классов в атрибуте <code>class</code> не значит ничего: <code>class="btn primary"</code> даст тот же результат.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cssb-t-box" data-task="css-basics/cssb-t-box">
+<h4>Задача 3. Ширина блока <span class="lvl">★★☆ практика</span></h4>
+<p><code>.box { width: 300px; padding: 20px; border: 2px solid; margin: 10px; }</code>. Какую ширину займёт блок на экране (без margin) при <code>content-box</code> и при <code>border-box</code>? Какая ширина содержимого во втором случае?</p>
+<p class="why"><b>Зачем:</b> из-за content-box вёрстка «не влезает» на несколько пикселей.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>content-box</code>: 300 + 20·2 + 2·2 = <b>344px</b>. <code>border-box</code>: ровно <b>300px</b>, а содержимому остаётся 300 − 40 − 4 = <b>256px</b>. margin в ширину блока не входит ни в одном случае, но отодвигает соседей ещё на 10px с каждой стороны.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cssb-t-collapse" data-task="css-basics/cssb-t-collapse">
+<h4>Задача 4. Куда делся отступ <span class="lvl">★★★ с подвохом</span></h4>
+<pre><code>h2 { margin-bottom: 30px; }
+p  { margin-top: 20px; }
+.card { background: #eee; }
+.card h3 { margin-top: 24px; }</code></pre><p>Какое расстояние между <code>h2</code> и следующим за ним <code>p</code>? Почему отступ <code>h3</code>, первого ребёнка <code>.card</code>, оказывается снаружи серого фона?</p>
+<p class="why"><b>Зачем:</b> схлопывание margin — самая неочевидная часть блочной модели.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Между <code>h2</code> и <code>p</code> — <b>30px</b>: вертикальные отступы соседей схлопываются, берётся больший. Отступ <code>h3</code> «проваливается» через родителя: у <code>.card</code> нет ни padding, ни border сверху, поэтому margin ребёнка схлопывается с margin родителя и оказывается снаружи. Лечится <code>padding-top</code> у <code>.card</code>, <code>display: flow-root</code> или раскладкой <code>display: flex</code>/<code>grid</code> у родителя.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cssb-t-em" data-task="css-basics/cssb-t-em">
+<h4>Задача 5. em и rem <span class="lvl">★★☆ практика</span></h4>
+<pre><code>html { font-size: 16px; }
+.a { font-size: 1.25em; }
+.a .a { font-size: 1.25em; }
+.b { font-size: 1.25rem; }</code></pre><p>Какой размер шрифта у вложенного <code>.a</code> внутри <code>.a</code> и у <code>.b</code> внутри них?</p>
+<p class="why"><b>Зачем:</b> накопление em — частая причина «почему текст такой огромный».</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Внешний <code>.a</code>: 16 · 1,25 = 20px. Вложенный: 20 · 1,25 = <b>25px</b> — em для <code>font-size</code> считается от родителя. <code>.b</code> — <b>20px</b> где угодно: rem всегда от корня. Поэтому размеры шрифтов удобнее задавать в rem.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cssb-t-center" data-task="css-basics/cssb-t-center">
+<h4>Задача 6. Центрирование контейнера <span class="lvl">★☆☆ разминка</span></h4>
+<p>Сделайте контейнер страницы шириной не больше 960px, по центру, с отступами 16px по бокам на узких экранах и фоном шапки во всю ширину окна.</p>
+<p class="why"><b>Зачем:</b> это прямой пункт критериев CV: контент по центру, фон во всю ширину.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>&lt;header class="header"&gt;
+  &lt;div class="container"&gt;...&lt;/div&gt;
+&lt;/header&gt;</code></pre>
+<pre><code>.header { background: #0f172a; }       /* фон на всю ширину */
+.container {
+  max-width: 960px;
+  margin: 0 auto;                       /* центр */
+  padding: 0 16px;                      /* отступы на телефоне */
+}</code></pre>
+<p><code>max-width</code> вместо <code>width</code> — чтобы на экране уже 960px блок сжимался, а не вызывал горизонтальную прокрутку. Фон задаётся внешнему элементу на всю ширину, а содержимое ограничивается внутренним контейнером.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cssb-t-inherit" data-task="css-basics/cssb-t-inherit">
+<h4>Задача 7. Наследуется или нет <span class="lvl">★★☆ практика</span></h4>
+<p><code>.card { color: gray; border: 1px solid; padding: 10px; font-family: serif; }</code>. Что из этого получит <code>&lt;p&gt;</code> внутри <code>.card</code>? Почему у ссылки внутри цвет не серый?</p>
+<p class="why"><b>Зачем:</b> понимание наследования избавляет от копирования одних и тех же свойств.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>p</code> получит <code>color</code> и <code>font-family</code> — свойства текста наследуются. <code>border</code> и <code>padding</code> — нет. У ссылки цвет задан стилями браузера по умолчанию (<code>a:link { color: ... }</code>), а правило, напрямую выбирающее элемент, всегда сильнее унаследованного значения. Чтобы ссылка брала цвет родителя: <code>a { color: inherit; }</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>
