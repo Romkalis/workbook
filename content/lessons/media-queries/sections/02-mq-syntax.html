@@ -1,0 +1,33 @@
+<section id="mq-syntax">
+<h2>Синтаксис медиазапросов</h2>
+<p>Справочник модуля — <a href="https://css-tricks.com/a-complete-guide-to-css-media-queries/">A Complete Guide to CSS Media Queries</a>.</p>
+<pre><code>@media screen and (min-width: 768px) and (orientation: landscape) {
+  /* правила применяются, только если условие истинно */
+}</code></pre>
+<h3 id="mq-types">Типы и характеристики</h3>
+<ul>
+<li><b>Типы устройств</b>: <code>all</code> (по умолчанию), <code>screen</code>, <code>print</code> (печать — спрятать меню и кнопки). Старые <code>handheld</code>, <code>tv</code> устарели.</li>
+<li><b>Размеры</b>: <code>width</code>, <code>min-width</code>, <code>max-width</code>, <code>height</code>, <code>aspect-ratio</code>, <code>orientation: portrait | landscape</code>.</li>
+<li><b>Ввод</b>: <code>hover: hover | none</code> (есть ли наведение), <code>pointer: fine | coarse</code> (мышь или палец). Полезнее, чем гадать по ширине, телефон ли это.</li>
+<li><b>Предпочтения</b>: <code>prefers-color-scheme: dark</code>, <code>prefers-reduced-motion: reduce</code>, <code>prefers-contrast</code>.</li>
+<li><b>Плотность пикселей</b>: <code>resolution: 2dppx</code> (ретина).</li>
+</ul>
+<h3 id="mq-operators">Логические операторы</h3>
+<div class="tbl"><table>
+<thead><tr><th>Запись</th><th>Смысл</th></tr></thead>
+<tbody>
+<tr><td><code>(a) and (b)</code></td><td>оба условия</td></tr>
+<tr><td><code>(a), (b)</code> или <code>(a) or (b)</code></td><td>хотя бы одно (запятая — список запросов)</td></tr>
+<tr><td><code>not screen and (color)</code></td><td>отрицание всего запроса целиком</td></tr>
+<tr><td><code>only screen</code></td><td>прятал стили от очень старых браузеров; сейчас не нужен</td></tr>
+</tbody></table></div>
+<h3 id="mq-range">Синтаксис диапазонов</h3>
+<p>Современная запись (Media Queries Level 4, во всех основных браузерах с 2023 года, из общих знаний) читается как математика:</p>
+<pre><code>@media (width &gt;= 768px) { ... }                /* = min-width: 768px */
+@media (width &lt; 768px) { ... }                 /* строго меньше */
+@media (480px &lt;= width &lt; 1024px) { ... }</code></pre>
+<p>Он решает старую проблему «щели»: при <code>max-width: 767px</code> и <code>min-width: 768px</code> на ширине 767.5px (бывает при масштабе) не срабатывает ни один. С <code>&lt;</code> и <code>&gt;=</code> щели нет.</p>
+<h3 id="mq-breakpoints">Контрольные точки</h3>
+<p><b>Контрольная точка</b> (breakpoint) — ширина, на которой меняется раскладка. Модуль даёт таблицу <a href="https://css-tricks.com/snippets/css/media-queries-for-standard-devices/">медиазапросов для стандартных устройств</a>, но она привязана к конкретным моделям iPhone и iPad прошлых лет и давно устарела. Сейчас точки ставят <b>по содержимому</b>: сужайте окно, и где вёрстка начинает ломаться (строки слишком длинные, колонки слишком узкие), там и нужна точка. Ориентиры вроде 480 / 768 / 1024 / 1280px нормальны, но не обязательны.</p>
+<p>Медиазапросы не повышают специфичность: правило внутри <code>@media</code> перебивает правило снаружи только если написано <b>позже</b>. Поэтому медиазапросы ставят после базовых стилей.</p>
+</section>

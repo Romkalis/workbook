@@ -1,0 +1,82 @@
+<section id="mq-practice">
+<h2>Задачи для тренировки</h2>
+<article class="task" id="mq-t-viewport" data-task="media-queries/mq-t-viewport">
+<h4>Задача 1. Мелкий сайт <span class="lvl">★☆☆ разминка</span></h4>
+<p>Медиазапрос <code>@media (max-width: 600px)</code> на компьютере в узком окне работает, а на телефоне страница выглядит уменьшенной десктопной версией. Что забыли?</p>
+<p class="why"><b>Зачем:</b> без viewport мобильная вёрстка не работает вовсе.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Метатег <code>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</code>. Без него телефон рисует страницу шириной ~980px, и условие <code>max-width: 600px</code> ложно.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="mq-t-order" data-task="media-queries/mq-t-order">
+<h4>Задача 2. Медиазапрос не работает <span class="lvl">★★☆ практика</span></h4>
+<pre><code>@media (max-width: 768px) { .menu { display: none; } }
+.menu { display: flex; }</code></pre><p>На телефоне меню видно. Почему?</p>
+<p class="why"><b>Зачем:</b> медиазапрос не добавляет специфичности, и порядок решает всё.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Специфичность одинаковая, побеждает правило ниже по файлу — <code>display: flex</code>. Медиазапросы ставят после базовых стилей. Исправление: поменять блоки местами.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="mq-t-mobile" data-task="media-queries/mq-t-mobile">
+<h4>Задача 3. Перепишите в mobile first <span class="lvl">★★☆ практика</span></h4>
+<pre><code>.grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 1023px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 599px)  { .grid { grid-template-columns: 1fr; } }</code></pre>
+<p class="why"><b>Зачем:</b> mobile first — подход, который ждут на собеседовании и в кросс-чеке.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>.grid { display: grid; }   /* одна колонка по умолчанию */
+@media (width &gt;= 600px)  { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (width &gt;= 1024px) { .grid { grid-template-columns: repeat(3, 1fr); } }</code></pre>
+<p>Базовое правило описывает телефон, каждый запрос только добавляет. Ещё короче — без запросов: <code>grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr))</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="mq-t-scroll" data-task="media-queries/mq-t-scroll">
+<h4>Задача 4. Горизонтальная прокрутка <span class="lvl">★★★ с подвохом</span></h4>
+<p>На 320px у страницы появилась горизонтальная прокрутка. В коде есть: <code>.hero { width: 100vw; }</code>, таблица цен из 5 колонок, ссылка <code>https://github.com/very-long-user-name/rsschool-cv</code> в тексте. Найдите и исправьте все три причины.</p>
+<p class="why"><b>Зачем:</b> отсутствие горизонтальной прокрутки на 320px — пункт критериев CV.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<ol><li><code>100vw</code> включает ширину полосы прокрутки и на компьютере шире страницы. Заменить на <code>width: 100%</code> (блочному элементу ширина не нужна вовсе).</li><li>Таблицу обернуть: <code>&lt;div class="table-wrap"&gt;</code> с <code>overflow-x: auto</code> — прокручиваться будет только она.</li><li>Длинному URL разрешить перенос: <code>overflow-wrap: anywhere</code> для текста.</li></ol><p>Проверка: <code>document.documentElement.scrollWidth === innerWidth</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="mq-t-clamp" data-task="media-queries/mq-t-clamp">
+<h4>Задача 5. Плавный заголовок <span class="lvl">★★☆ практика</span></h4>
+<p>Заголовок должен быть 28px на телефоне 320px, 56px на экране от 1280px и плавно расти между ними. Одной строкой.</p>
+<p class="why"><b>Зачем:</b> clamp заменяет каскад из нескольких медиазапросов.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Нужна прямая через точки (320, 28) и (1280, 56): наклон 28 / 960 ≈ 2.917vw на 100vw, то есть 0.02917 · ширина. Сдвиг: 28 − 0.02917 · 320 ≈ 18.67px.</p>
+<pre><code>h1 { font-size: clamp(28px, 18.67px + 2.917vw, 56px); }</code></pre>
+<p>Проверка: на 320px 18.67 + 9.33 = 28; на 1280px 18.67 + 37.33 = 56. В реальном проекте минимум и максимум пишут в rem (1.75rem и 3.5rem), чтобы уважать настройки шрифта.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="mq-t-hover" data-task="media-queries/mq-t-hover">
+<h4>Задача 6. Подсказка по наведению <span class="lvl">★★☆ практика</span></h4>
+<p>Кнопки показывают подсказку на <code>:hover</code>. На телефоне подсказка «залипает» после касания. Как показывать её только на устройствах с мышью?</p>
+<p class="why"><b>Зачем:</b> наведение на сенсорных экранах эмулируется и ведёт себя странно.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>@media (hover: hover) and (pointer: fine) {
+  .btn:hover .tooltip { opacity: 1; }
+}</code></pre>
+<p>Проверяется способ ввода, а не ширина экрана: планшет с мышью получит подсказки, узкое окно на ноутбуке — тоже. Важную информацию в одну подсказку по наведению не прячут: на телефоне её не увидят.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="mq-t-motion" data-task="media-queries/mq-t-motion">
+<h4>Задача 7. Уважать настройки <span class="lvl">★☆☆ разминка</span></h4>
+<p>На сайте плавная прокрутка по якорям и анимированный фон. Как отключить их для тех, кто включил в системе «уменьшить движение»?</p>
+<p class="why"><b>Зачем:</b> prefers-reduced-motion — требование доступности, и оно же есть в правилах этого учебника.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .bg { animation: none; }
+}</code></pre>
+<p>Для части людей (вестибулярные расстройства) движение на экране вызывает головокружение. Медиазапрос читает системную настройку.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>

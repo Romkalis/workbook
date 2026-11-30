@@ -1,0 +1,39 @@
+<section id="mq-flexible">
+<h2>Гибкие размеры, картинки и контейнерные запросы</h2>
+<h3 id="mq-fluid">Резиновые размеры</h3>
+<ul>
+<li>Ширины — в <code>%</code>, <code>fr</code>, с ограничением <code>max-width</code>, а не фиксированным <code>width</code>.</li>
+<li>Шрифты — в <code>rem</code>, чтобы уважать настройки пользователя.</li>
+<li><code>clamp(мин, желаемое, макс)</code> — плавный размер без медиазапросов: <code>font-size: clamp(1.5rem, 4vw + 1rem, 3rem)</code>. Заголовок растёт вместе с окном, но не меньше 1.5rem и не больше 3rem.</li>
+<li><code>min()</code> и <code>max()</code>: <code>width: min(100%, 960px)</code> — то же, что <code>width: 100%; max-width: 960px</code>.</li>
+<li>Высота экрана на телефоне — <code>dvh</code>, а не <code>vh</code>: <code>100vh</code> не учитывает выезжающую адресную строку.</li>
+</ul>
+<h3 id="mq-images">Адаптивные изображения</h3>
+<pre><code>img { max-width: 100%; height: auto; }   /* картинка не шире контейнера */
+
+&lt;img src="photo-800.jpg"
+     srcset="photo-400.jpg 400w, photo-800.jpg 800w, photo-1600.jpg 1600w"
+     sizes="(width &lt; 768px) 100vw, 50vw"
+     alt="..."&gt;
+
+&lt;picture&gt;
+  &lt;source media="(width &lt; 600px)" srcset="hero-square.jpg"&gt;
+  &lt;source type="image/avif" srcset="hero.avif"&gt;
+  &lt;img src="hero.jpg" alt="..."&gt;
+&lt;/picture&gt;</code></pre>
+<p><code>srcset</code> с <code>w</code> — список одной и той же картинки в разных размерах; <code>sizes</code> подсказывает, какую ширину картинка займёт; браузер сам выбирает файл с учётом плотности экрана. Телефон не качает 1600px. <code>picture</code> нужен, когда на разных экранах нужна <i>другая</i> картинка (кадрирование) или другой формат.</p>
+<h3 id="mq-container">Контейнерные запросы</h3>
+<p>Медиазапрос спрашивает про окно, но карточка может стоять и в узкой боковой колонке широкого экрана. <b>Контейнерные запросы</b> (из общих знаний, поддержка с 2023 года) спрашивают про размер родителя:</p>
+<pre><code>.sidebar, .main { container-type: inline-size; }
+.card { display: grid; }
+@container (width &gt;= 400px) {
+  .card { grid-template-columns: 120px 1fr; }   /* картинка слева, если карточке хватает места */
+}</code></pre>
+<h3 id="mq-check">Как проверить</h3>
+<ul>
+<li>DevTools → режим устройства (Ctrl+Shift+M / Cmd+Shift+M): выбрать модель или тянуть ширину вручную. Начинать с 320px — это минимум и в критериях CV.</li>
+<li>Главная ошибка — горизонтальная прокрутка у всей страницы. В консоли: <code>document.documentElement.scrollWidth &gt; innerWidth</code>. Найти виновника: <code>[...document.querySelectorAll('*')].filter(el =&gt; el.getBoundingClientRect().right &gt; innerWidth)</code>.</li>
+<li>Частые виновники: фиксированный <code>width</code>, длинные слова и URL, широкие таблицы и <code>pre</code> без <code>overflow-x: auto</code>, <code>100vw</code> (включает ширину полосы прокрутки), картинки без <code>max-width</code>.</li>
+<li>Проверять на настоящем телефоне — эмуляция не покажет реальный размер пальца и панели браузера.</li>
+</ul>
+</section>
