@@ -1,0 +1,115 @@
+<section id="sass-practice">
+<h2>Задачи для тренировки</h2>
+<p>Проверить, во что компилируется код, можно в онлайн-песочнице <a href="https://sass-lang.com/playground/">Sass Playground</a> на официальном сайте.</p>
+<article class="task" id="sass-t-compile" data-task="css-sass/sass-t-compile">
+<h4>Задача 1. Во что скомпилируется <span class="lvl">★☆☆ разминка</span></h4>
+<pre><code>.menu {
+  li { display: inline-block; }
+  a {
+    color: blue;
+    &amp;:hover { color: red; }
+    :hover { color: green; }
+  }
+}</code></pre>
+<p class="why"><b>Зачем:</b> & и пробел — самая частая ошибка вложенности.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>.menu li { display: inline-block; }
+.menu a { color: blue; }
+.menu a:hover { color: red; }
+.menu a :hover { color: green; }</code></pre>
+<p>Последнее правило без <code>&amp;</code> получилось с пробелом: «наведённый потомок ссылки», а не наведённая ссылка. Почти всегда это ошибка.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="sass-t-vars" data-task="css-sass/sass-t-vars">
+<h4>Задача 2. Тёмная тема <span class="lvl">★★☆ практика</span></h4>
+<p>В проекте <code>$bg: #fff; body { background: $bg; }</code>. Тёмную тему решили сделать через <code>@media (prefers-color-scheme: dark) { $bg: #111; }</code>. Почему фон не поменялся? Как правильно?</p>
+<p class="why"><b>Зачем:</b> разница переменных Sass и CSS — главный вопрос по Sass.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Sass-переменная заменяется на значение при компиляции. Присваивание внутри <code>@media</code> — это локальная переменная этого блока, она нигде не используется, и в CSS не попадает ничего. Для переключения в браузере нужны CSS-переменные:</p>
+<pre><code>:root { --bg: #{$light-bg}; }
+@media (prefers-color-scheme: dark) { :root { --bg: #{$dark-bg}; } }
+body { background: var(--bg); }</code></pre>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="sass-t-mixin" data-task="css-sass/sass-t-mixin">
+<h4>Задача 3. Миксин для кнопок <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите миксин <code>button($bg, $color: white)</code>: фон, цвет текста, отступы 8px 16px, без рамки, скругление 6px, при наведении фон темнее на 10%. Сделайте <code>.btn-primary</code> и <code>.btn-danger</code>.</p>
+<p class="why"><b>Зачем:</b> миксины с параметрами — основной способ переиспользования в Sass.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>@use "sass:color";
+
+@mixin button($bg, $color: white) {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: $bg;
+  color: $color;
+  &amp;:hover { background: color.adjust($bg, $lightness: -10%); }
+}
+
+.btn-primary { @include button(#6366f1); }
+.btn-danger  { @include button(#dc2626); }</code></pre>
+<p><code>&amp;</code> внутри миксина ссылается на селектор, куда миксин подключили. В результате у каждой кнопки свои правила и своё <code>:hover</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="sass-t-import" data-task="css-sass/sass-t-import">
+<h4>Задача 4. С @import на @use <span class="lvl">★★☆ практика</span></h4>
+<pre><code>// main.scss
+@import "variables";
+@import "buttons";
+// _buttons.scss — пользуется $primary без импорта</code></pre><p>Переведите на модули. Почему <code>_buttons.scss</code> перестанет компилироваться после замены только в main.scss?</p>
+<p class="why"><b>Зачем:</b> @import устарел, и миграцию на @use рано или поздно делает каждый проект.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// _buttons.scss
+@use "variables" as v;
+.btn { background: v.$primary; }
+
+// main.scss
+@use "buttons";</code></pre>
+<p>При <code>@import</code> переменные были глобальными, и <code>_buttons.scss</code> «случайно» видел <code>$primary</code>, импортированный раньше в main. У <code>@use</code> область — файл: каждый модуль сам подключает то, чем пользуется. Это и есть смысл перехода — явные зависимости. Для автоматической миграции есть официальный <a href="https://sass-lang.com/documentation/cli/migrator/">sass-migrator</a>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="sass-t-for" data-task="css-sass/sass-t-for">
+<h4>Задача 5. Сколько классов <span class="lvl">★☆☆ разминка</span></h4>
+<p>Сколько классов создаст <code>@for $i from 1 to 5 { .col-#{$i} { width: math.percentage(math.div($i, 5)); } }</code>? Какая ширина у последнего?</p>
+<p class="why"><b>Зачем:</b> разница to и through — классический вопрос.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Четыре: <code>.col-1</code>…<code>.col-4</code>, потому что <code>to</code> не включает 5. Последний — <code>.col-4 { width: 80%; }</code>. С <code>through</code> был бы ещё <code>.col-5</code> со 100%.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="sass-t-extend" data-task="css-sass/sass-t-extend">
+<h4>Задача 6. @extend или миксин <span class="lvl">★★★ с подвохом</span></h4>
+<pre><code>.alert { padding: 12px; }
+@media (width &gt;= 768px) {
+  .banner { @extend .alert; }
+}</code></pre><p>Что произойдёт? Как переписать?</p>
+<p class="why"><b>Зачем:</b> @extend не пересекает границы @media, и это частый сюрприз.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Ошибка компиляции: нельзя расширять селектор снаружи <code>@media</code> изнутри него, потому что Sass не может приписать <code>.banner</code> к правилу <code>.alert</code> только для широких экранов. Решение — миксин:</p>
+<pre><code>@mixin alert-box { padding: 12px; }
+.alert { @include alert-box; }
+@media (width &gt;= 768px) { .banner { @include alert-box; } }</code></pre>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="sass-t-rem" data-task="css-sass/sass-t-rem">
+<h4>Задача 7. Функция rem <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите функцию <code>rem($px)</code>, переводящую пиксели в rem при базе 16px, так чтобы <code>rem(24px)</code> давало <code>1.5rem</code>, а <code>rem(24)</code> — тоже <code>1.5rem</code>.</p>
+<p class="why"><b>Зачем:</b> единицы измерения в Sass — значения с типами, и деление их сокращает.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>@use "sass:math";
+
+@function rem($px, $base: 16px) {
+  @if math.is-unitless($px) { $px: $px * 1px; }
+  @return math.div($px, $base) * 1rem;
+}</code></pre>
+<p><code>24px / 16px</code> даёт безразмерное <code>1.5</code> — единицы сокращаются, как в физике, и умножение на <code>1rem</code> придаёт нужную. Без проверки <code>is-unitless</code> вызов <code>rem(24)</code> дал бы <code>24 / 16px</code> = <code>1.5px⁻¹</code>, и умножение на rem дало бы ошибку несовместимых единиц.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>

@@ -1,0 +1,46 @@
+<section id="sass-basics">
+<h2>Переменные, вложенность, модули</h2>
+<h3 id="sass-vars">Переменные</h3>
+<pre><code>$primary: #6366f1;
+$radius: 8px;
+$font-stack: "Inter", Arial, sans-serif;
+
+.btn {
+  background: $primary;
+  border-radius: $radius;
+  font-family: $font-stack;
+}</code></pre>
+<p>Чем <code>$primary</code> отличается от CSS-переменной <code>--primary</code>: Sass-переменная существует только при компиляции, в итоговом CSS остаётся просто <code>#6366f1</code>. Её нельзя поменять из JavaScript или медиазапросом во время работы страницы. CSS-переменная живёт в браузере, наследуется и меняется на лету — на этом построены тёмные темы. Часто их совмещают: <code>:root { --primary: #{$primary}; }</code> (интерполяция <code>#{}</code> вставляет значение Sass в CSS).</p>
+<p>Область видимости: переменная внутри блока <code>{}</code> локальна. <code>!default</code> задаёт значение, только если переменная ещё не задана — так библиотеки дают переопределить свои настройки.</p>
+<h3 id="sass-nesting">Вложенность и &amp;</h3>
+<pre><code>.card {
+  padding: 16px;
+
+  &amp;__title { font-size: 1.25rem; }   // .card__title (БЭМ)
+  &amp;:hover { box-shadow: 0 2px 8px rgb(0 0 0 / .2); }   // .card:hover
+  &amp;.is-active { border-color: $primary; }               // .card.is-active
+  .dark &amp; { background: #111; }                         // .dark .card
+
+  p { margin: 0; }                       // .card p
+}</code></pre>
+<p><code>&amp;</code> — ссылка на родительский селектор. Без него <code>:hover</code> внутри дал бы <code>.card :hover</code> с пробелом — «любой наведённый потомок». Правило: не вкладывать глубже 3 уровней. Глубокая вложенность <code>.page .content .list .item a</code> даёт длинные селекторы с высокой специфичностью, которые трудно перебить (урок <a href="/lessons/css-basics#cssb-specificity">CSS Basics</a>).</p>
+<h3 id="sass-modules">Модули: @use и @forward</h3>
+<p>Стили делят на файлы-<b>партиалы</b> — их имя начинается с подчёркивания (<code>_variables.scss</code>), и отдельно они не компилируются.</p>
+<pre><code>// _variables.scss
+$primary: #6366f1;
+
+// _buttons.scss
+@use "variables";            // .scss и _ писать не нужно
+.btn { background: variables.$primary; }
+
+// или с коротким именем
+@use "variables" as v;
+.link { color: v.$primary; }
+
+// main.scss — точка входа
+@use "buttons";</code></pre>
+<p><code>@use</code> подключает файл как <b>модуль</b>: его переменные и миксины доступны через пространство имён (<code>variables.$primary</code>), а сам CSS модуля попадает в результат один раз, сколько бы файлов его ни подключали. <code>@forward</code> пересылает содержимое модуля дальше — так собирают один файл <code>_index.scss</code> со всеми настройками.</p>
+<div class="warn"><p>Старый <code>@import</code> объявлен устаревшим в Dart Sass 1.80 (2024 год) и будет удалён в Dart Sass 3.0 (по документации Sass). Он сваливал все переменные в одну глобальную кучу и вставлял CSS повторно при каждом импорте. В видео модуля и старых статьях используется <code>@import</code> — в новом коде пишите <code>@use</code>. Не путать с CSS-шным <code>@import url(...)</code>.</p></div>
+<h3 id="sass-comments">Комментарии</h3>
+<p><code>// строчный</code> в CSS не попадает. <code>/* блочный */</code> остаётся в CSS (кроме сжатого режима). <code>/*! ... */</code> остаётся даже в сжатом — для лицензий.</p>
+</section>
