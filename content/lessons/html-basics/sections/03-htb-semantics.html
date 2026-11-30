@@ -1,0 +1,30 @@
+<section id="htb-semantics">
+<h2>Семантика и формы</h2>
+<p><b>Семантическая</b> разметка — когда тег выбирают по смыслу содержимого, а не по виду. <code>&lt;div&gt;</code> и <code>&lt;span&gt;</code> ничего не значат: это «коробки» для оформления. Семантические теги сообщают браузеру, поисковику и скринридеру, что это за часть страницы.</p>
+<figure class="dg"><div class="dg-title">Типичная структура страницы</div><ol class="seqlist n5" aria-hidden="true"><li class="card lit" style="--i:0">header — шапка: логотип, nav с главным меню</li><li class="card lit" style="--i:1">main — основное содержимое, один на странице</li><li class="card lit" style="--i:2">article / section — самостоятельная статья / тематический раздел с заголовком</li><li class="card lit" style="--i:3">aside — побочное: врезки, реклама, связанные ссылки</li><li class="card lit" style="--i:4">footer — подвал: контакты, копирайт, ссылки</li></ol><figcaption>Пять крупных областей страницы сверху вниз: шапка с навигацией, основное содержимое со статьями и разделами, боковая колонка с побочной информацией и подвал. Скринридеры позволяют перескакивать между этими областями одной клавишей.</figcaption></figure>
+<div class="tbl"><table>
+<thead><tr><th>Тег</th><th>Когда</th></tr></thead>
+<tbody>
+<tr><td><code>header</code></td><td>вводная часть страницы или раздела: логотип, заголовок, навигация. Может быть и внутри <code>article</code></td></tr>
+<tr><td><code>nav</code></td><td>основные навигационные ссылки (не каждая группа ссылок)</td></tr>
+<tr><td><code>main</code></td><td>уникальное содержимое страницы; один видимый <code>main</code></td></tr>
+<tr><td><code>article</code></td><td>самостоятельный кусок, который можно вынести на другой сайт: пост, карточка товара, комментарий</td></tr>
+<tr><td><code>section</code></td><td>тематический раздел с собственным заголовком</td></tr>
+<tr><td><code>aside</code></td><td>косвенно связанное содержимое</td></tr>
+<tr><td><code>footer</code></td><td>завершающая часть страницы или раздела</td></tr>
+<tr><td><code>figure</code> + <code>figcaption</code></td><td>иллюстрация, схема, код с подписью</td></tr>
+<tr><td><code>time</code>, <code>address</code></td><td>дата (<code>&lt;time datetime="2026-11-30"&gt;</code>), контакты автора</td></tr>
+</tbody></table></div>
+<p>Зачем это нужно, если без семантики страница выглядит так же:</p>
+<ul>
+<li><b>Доступность.</b> Скринридер объявляет области и позволяет прыгать по ним и по заголовкам. Если всё в <code>div</code>, незрячий пользователь слушает страницу подряд.</li>
+<li><b>Поиск.</b> Поисковые системы лучше понимают, где основное содержимое, а где меню и реклама.</li>
+<li><b>Код.</b> <code>&lt;nav&gt;</code> читается быстрее, чем <code>&lt;div class="nav-wrapper-2"&gt;</code>.</li>
+<li><b>Встроенное поведение.</b> <code>&lt;button&gt;</code> из коробки фокусируется с клавиатуры и нажимается Enter и пробелом; <code>&lt;div onclick&gt;</code> — нет.</li>
+</ul>
+<p>Автотест и кросс-чек CV дают баллы как раз за разные семантические теги и заголовки: урок <a href="/lessons/cv-project">CV Project</a>.</p>
+<h3 id="htb-block-inline">Блочные и строчные</h3>
+<p>По умолчанию одни элементы <b>блочные</b> (занимают всю ширину и начинаются с новой строки: <code>div</code>, <code>p</code>, <code>h1</code>, <code>ul</code>, <code>section</code>), другие <b>строчные</b> (идут в потоке текста: <code>a</code>, <code>span</code>, <code>strong</code>, <code>img</code>, <code>code</code>). Это поведение задаёт CSS-свойство <code>display</code>, и его можно поменять. Подробно — урок <a href="/lessons/positioning-flex">CSS Positioning &amp; Flexbox</a>.</p>
+<h3 id="htb-forms">Формы в двух словах</h3>
+<p>Форма собирает данные пользователя: <code>&lt;form&gt;</code> с полями <code>&lt;input&gt;</code>, <code>&lt;textarea&gt;</code>, <code>&lt;select&gt;</code> и кнопкой <code>&lt;button&gt;</code>. Каждому полю нужна подпись <code>&lt;label for="id"&gt;</code>. Подробно — типы полей, валидация, события — в уроке <a href="/lessons/html-form">HTML Form</a>.</p>
+</section>

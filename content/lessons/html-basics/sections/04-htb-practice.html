@@ -1,0 +1,116 @@
+<section id="htb-practice">
+<h2>Задачи для тренировки</h2>
+<p>Проверяйте свою разметку <a href="https://validator.w3.org/#validate_by_input">валидатором W3C</a> (вкладка «Validate by Direct Input»).</p>
+<article class="task" id="htb-t-bugs" data-task="html-basics/htb-t-bugs">
+<h4>Задача 1. Найдите ошибки <span class="lvl">★☆☆ разминка</span></h4>
+<pre><code>&lt;ul&gt;
+  &lt;li&gt;HTML&lt;/li&gt;
+  &lt;ul&gt;&lt;li&gt;Теги&lt;/li&gt;&lt;/ul&gt;
+  &lt;p&gt;CSS&lt;/p&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;b&gt;Важно&lt;/p&gt;&lt;/b&gt;
+&lt;img src="me.jpg"&gt;</code></pre>
+<p class="why"><b>Зачем:</b> такие ошибки ловит валидатор, а на автотесте CV каждая стоит баллов.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<ol><li>Вложенный <code>ul</code> стоит прямо в <code>ul</code> — его нужно положить внутрь <code>&lt;li&gt;HTML ...&lt;/li&gt;</code>.</li><li><code>p</code> не может быть прямым ребёнком <code>ul</code> — только <code>li</code>.</li><li>Теги закрыты крест-накрест: правильно <code>&lt;p&gt;&lt;b&gt;Важно&lt;/b&gt;&lt;/p&gt;</code>.</li><li>У <code>img</code> нет <code>alt</code>.</li></ol>
+<pre><code>&lt;ul&gt;
+  &lt;li&gt;HTML
+    &lt;ul&gt;&lt;li&gt;Теги&lt;/li&gt;&lt;/ul&gt;
+  &lt;/li&gt;
+  &lt;li&gt;CSS&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;b&gt;Важно&lt;/b&gt;&lt;/p&gt;
+&lt;img src="me.jpg" alt="Фото автора"&gt;</code></pre>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="htb-t-paths" data-task="html-basics/htb-t-paths">
+<h4>Задача 2. Пути к файлам <span class="lvl">★★☆ практика</span></h4>
+<p>Структура проекта:</p><pre><code>site/
+  index.html
+  pages/about.html
+  img/logo.png</code></pre><p>Какой <code>src</code> у логотипа в <code>index.html</code> и в <code>pages/about.html</code>? Какая ссылка из <code>about.html</code> на главную?</p>
+<p class="why"><b>Зачем:</b> неправильные относительные пути — самая частая причина «на компьютере картинка есть, на GitHub Pages нет».</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>В <code>index.html</code>: <code>img/logo.png</code>. В <code>pages/about.html</code>: <code>../img/logo.png</code> — сначала подняться из <code>pages</code>. Ссылка на главную из <code>about.html</code>: <code>../index.html</code>.</p><p>Путь от корня <code>/img/logo.png</code> на GitHub Pages для проекта <code>username.github.io/rsschool-cv/</code> не сработает: корень там — <code>username.github.io</code>, и браузер пойдёт за <code>username.github.io/img/logo.png</code>. Поэтому в таких проектах используют относительные пути. Ещё одна ловушка: GitHub Pages различает регистр, <code>Logo.PNG</code> и <code>logo.png</code> — разные файлы.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="htb-t-semantic" data-task="html-basics/htb-t-semantic">
+<h4>Задача 3. Замените div <span class="lvl">★★☆ практика</span></h4>
+<pre><code>&lt;div class="header"&gt;
+  &lt;div class="menu"&gt;&lt;a href="#about"&gt;Обо мне&lt;/a&gt; &lt;a href="#skills"&gt;Навыки&lt;/a&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="content"&gt;
+  &lt;div class="block" id="about"&gt;&lt;div class="title"&gt;Обо мне&lt;/div&gt;...&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="footer"&gt;© 2026&lt;/div&gt;</code></pre><p>Перепишите семантически.</p>
+<p class="why"><b>Зачем:</b> это прямое требование кросс-чека CV и основа доступности.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>&lt;header&gt;
+  &lt;nav&gt;
+    &lt;ul&gt;
+      &lt;li&gt;&lt;a href="#about"&gt;Обо мне&lt;/a&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href="#skills"&gt;Навыки&lt;/a&gt;&lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/nav&gt;
+&lt;/header&gt;
+&lt;main&gt;
+  &lt;section id="about"&gt;
+    &lt;h2&gt;Обо мне&lt;/h2&gt;
+    ...
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;footer&gt;© 2026&lt;/footer&gt;</code></pre>
+<p>«Заголовок», сделанный через <code>div</code>, стал настоящим <code>h2</code>: по нему теперь может перемещаться скринридер. Меню стало списком ссылок в <code>nav</code>. Классы для стилей можно оставить, семантика им не мешает.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="htb-t-table" data-task="html-basics/htb-t-table">
+<h4>Задача 4. Таблица с объединением <span class="lvl">★★☆ практика</span></h4>
+<p>Сверстайте таблицу: заголовок «Навык | Уровень», строки «HTML | средний», «CSS | средний», «JS | начальный», причём ячейка «средний» одна на две строки.</p>
+<p class="why"><b>Зачем:</b> rowspan и colspan регулярно спрашивают в тесте.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;&lt;th scope="col"&gt;Навык&lt;/th&gt;&lt;th scope="col"&gt;Уровень&lt;/th&gt;&lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;&lt;td&gt;HTML&lt;/td&gt;&lt;td rowspan="2"&gt;средний&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;CSS&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;JS&lt;/td&gt;&lt;td&gt;начальный&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;</code></pre>
+<p>Во второй строке одна ячейка: место второй занято растянутой ячейкой сверху. Если оставить там <code>td</code>, таблица «съедет» на лишнюю колонку.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="htb-t-alt" data-task="html-basics/htb-t-alt">
+<h4>Задача 5. Какой alt <span class="lvl">★★☆ практика</span></h4>
+<p>Подберите <code>alt</code>: (а) фото автора в CV; (б) иконка-лупа внутри кнопки «Найти» с текстом; (в) кнопка-иконка «корзина» без текста; (г) скриншот проекта, который ведёт на его сайт.</p>
+<p class="why"><b>Зачем:</b> alt пишут по роли картинки на странице, а не по тому, что на ней нарисовано.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>(а) <code>alt="Анна Иванова"</code> или короткое описание — это содержательная картинка. (б) <code>alt=""</code>: смысл уже передаёт текст кнопки, иначе скринридер прочитает «лупа Найти». (в) <code>alt="Удалить"</code> — описываем действие, а не рисунок «корзина». (г) Картинка — единственное содержимое ссылки, поэтому alt описывает, куда ведёт ссылка: <code>alt="Проект Museum — открыть сайт"</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="htb-t-entities" data-task="html-basics/htb-t-entities">
+<h4>Задача 6. Код в тексте <span class="lvl">★☆☆ разминка</span></h4>
+<p>Нужно показать в абзаце строку <code>&lt;img src="a.png"&gt;</code> как текст, а не как картинку. Как?</p>
+<p class="why"><b>Зачем:</b> незаэкранированные символы ломают разметку и проверку валидатором.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>&lt;p&gt;Пример: &lt;code&gt;&amp;lt;img src="a.png"&amp;gt;&lt;/code&gt;&lt;/p&gt;</code></pre>
+<p>Знаки <code>&lt;</code> и <code>&gt;</code> заменяются на <code>&amp;lt;</code> и <code>&amp;gt;</code>, тогда браузер не примет их за тег. Сам амперсанд — <code>&amp;amp;</code>. Тег <code>&lt;code&gt;</code> не экранирует ничего сам, он только обозначает «это код».</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="htb-t-headings" data-task="html-basics/htb-t-headings">
+<h4>Задача 7. Структура заголовков <span class="lvl">★★★ с подвохом</span></h4>
+<p>На странице: <code>h1</code> «Блог», <code>h3</code> «Последние посты» (выбран, потому что «шрифт поменьше»), <code>h1</code> в каждой карточке поста, <code>h5</code> «Подписаться» в подвале. Что не так?</p>
+<p class="why"><b>Зачем:</b> по заголовкам скринридер строит оглавление страницы, а поисковик — её структуру.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Уровень выбран по размеру, а не по структуре: после <code>h1</code> пропущен <code>h2</code>. Размер меняют в CSS. В карточках — много <code>h1</code>: лучше один <code>h1</code> «Блог», заголовки постов — <code>h2</code> (или <code>h3</code>, если они внутри раздела «Последние посты» с <code>h2</code>). «Подписаться» — <code>h2</code>: это новый раздел верхнего уровня. Итог: <code>h1</code> Блог → <code>h2</code> Последние посты → <code>h3</code> посты; <code>h2</code> Подписаться.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>

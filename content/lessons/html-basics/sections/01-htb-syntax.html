@@ -1,0 +1,36 @@
+<section id="htb-syntax">
+<h2>Синтаксис и структура документа</h2>
+<p><b>HTML</b> (HyperText Markup Language) — язык разметки: он не программирует, а описывает, <b>что</b> есть на странице: заголовок, абзац, ссылка, картинка. Как это выглядит, решает CSS, как ведёт себя — JavaScript. Модуль предлагает пройти интерактивный курс <a href="https://ru.code-basics.com/languages/html">Code Basics: HTML</a> и посмотреть <a href="https://youtu.be/4Zj7tRlQJao">лекцию по основам HTML и CSS</a>.</p>
+<h3 id="htb-elements">Теги, элементы, атрибуты</h3>
+<pre><code>&lt;a href="https://rs.school" target="_blank"&gt;RS School&lt;/a&gt;
+ │  └──── атрибуты ──────────────────┘ └содержимое┘ └закрывающий тег</code></pre>
+<ul>
+<li><b>Тег</b> — имя в угловых скобках: открывающий <code>&lt;a&gt;</code> и закрывающий <code>&lt;/a&gt;</code>. <b>Элемент</b> — всё вместе: теги и содержимое.</li>
+<li><b>Атрибуты</b> пишутся в открывающем теге: <code>имя="значение"</code>. Они уточняют элемент: адрес ссылки, путь к картинке, идентификатор. Атрибуты <code>id</code> (уникальный на странице), <code>class</code> (группа элементов для CSS) и <code>lang</code> есть у любого элемента.</li>
+<li><b>Пустые</b> (void) элементы не имеют содержимого и закрывающего тега: <code>&lt;img&gt;</code>, <code>&lt;br&gt;</code>, <code>&lt;hr&gt;</code>, <code>&lt;input&gt;</code>, <code>&lt;meta&gt;</code>, <code>&lt;link&gt;</code>. Слеш в конце (<code>&lt;br /&gt;</code>) в HTML не нужен; валидатор W3C для него выдаёт предупреждение (это требование, например, автотеста CV).</li>
+<li>Элементы <b>вкладываются</b> друг в друга и закрываются в обратном порядке: <code>&lt;p&gt;&lt;b&gt;текст&lt;/b&gt;&lt;/p&gt;</code>, а не <code>&lt;p&gt;&lt;b&gt;текст&lt;/p&gt;&lt;/b&gt;</code>.</li>
+<li>Пробелы и переносы строк в коде схлопываются в один пробел. Новую строку в тексте делает <code>&lt;br&gt;</code> или новый блок, а не Enter в редакторе.</li>
+<li>Символы <code>&lt;</code>, <code>&gt;</code>, <code>&amp;</code> в тексте записывают <b>мнемониками</b>: <code>&amp;lt;</code>, <code>&amp;gt;</code>, <code>&amp;amp;</code>. Неразрывный пробел — <code>&amp;nbsp;</code>.</li>
+<li>Комментарий: <code>&lt;!-- текст --&gt;</code>. Его не видно на странице, но видно в исходном коде.</li>
+</ul>
+<h3 id="htb-document">Скелет документа</h3>
+<pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+  &lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+    &lt;title&gt;Моё резюме&lt;/title&gt;
+    &lt;link rel="stylesheet" href="style.css"&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;h1&gt;Анна Иванова&lt;/h1&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+<ul>
+<li><code>&lt;!DOCTYPE html&gt;</code> — говорит браузеру, что это современный HTML. Без него страница рисуется в «режиме совместимости» со старыми правилами.</li>
+<li><code>lang</code> — язык страницы: от него зависят произношение в скринридере, переносы слов и автоперевод. Без него не проходит автотест CV.</li>
+<li><code>&lt;head&gt;</code> — служебная информация, которую не видно на странице: кодировка, заголовок вкладки, подключение стилей, описание для поисковиков. <code>&lt;body&gt;</code> — всё видимое.</li>
+<li><code>meta viewport</code> нужен для мобильных: без него телефон рисует страницу шириной ~980 пикселей и уменьшает. Подробнее — урок <a href="/lessons/media-queries">Media Queries</a>.</li>
+</ul>
+<p>В VS Code этот скелет вставляется, если в пустом .html-файле набрать <code>!</code> и нажать Enter (сокращение Emmet). Проверить разметку на ошибки — <a href="https://validator.w3.org/">валидатор W3C</a>.</p>
+</section>
