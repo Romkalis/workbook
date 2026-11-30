@@ -112,20 +112,24 @@
 | core-js-strings | `core-js-strings` | готово |
 | core-js-numbers | `core-js-numbers` | готово |
 | core-js-objects | `core-js-objects` | готово |
-| [St1] JS Basics | `js-basics` | |
-| [St1] JS Types | `js-types` | |
-| [St1] JS Evolution | `js-evolution` | |
-| [St1] JS Scope & Functions | `js-scope-functions` | |
-| [St1] HTML Form | `html-form` | |
-| Test HTML Basics | `html-basics` | |
-| [St1] Test CSS Basics | `css-basics` | |
-| [St1] CSS Positioning & Flexbox | `positioning-flex` | |
-| [St1] CSS Grid | `css-grid` | |
-| [St1] Media Queries & Responsive | `media-queries` | |
-| [St1] Preprocessors. SASS | `css-sass` | |
-| [St1] Fundamentals of the Internet | `internet-fundamentals` | |
-| [St1] Git test | `git-github` | |
-| CV Project (Markdown & Git, HTML/CSS) | `cv-project` | |
-| [St1] RSS Test | `rs-school-intro` | |
+| [St1] JS Basics | `js-basics` | готово |
+| [St1] JS Types | `js-types` | готово |
+| [St1] JS Evolution | `js-evolution` | готово |
+| [St1] JS Scope & Functions | `js-scope-functions` | готово |
+| [St1] HTML Form | `html-form` | готово |
+| Test HTML Basics | `html-basics` | готово |
+| [St1] Test CSS Basics | `css-basics` | готово |
+| [St1] CSS Positioning & Flexbox | `positioning-flex` | готово |
+| [St1] CSS Grid | `css-grid` | готово |
+| [St1] Media Queries & Responsive | `media-queries` | готово |
+| [St1] Preprocessors. SASS | `css-sass` | готово |
+| [St1] Fundamentals of the Internet | `internet-fundamentals` | готово |
+| [St1] Git test | `git-github` | готово |
+| CV Project (Markdown & Git, HTML/CSS) | `cv-project` | готово |
+| [St1] RSS Test | `rs-school-intro` | готово |
 
 Сроки этих заданий прошли, поэтому порядок — по пользе для учёбы: сначала задачи А, затем JS-уроки, HTML/CSS, вводные.
+
+### Статус на 30.11.2026
+
+Все 18 новых уроков этапа 2 опубликованы. Уроки Stage 0/1 стоят в начале первого этапа (order 0.05–0.85). Осталось: сверить охват `dom-events` и `dom-basics` с README, разбить крупные уроки, проверить новые уроки в браузере на ширине 430px (в сессии 30.11 браузер был недоступен).
