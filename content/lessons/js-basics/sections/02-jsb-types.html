@@ -1,0 +1,33 @@
+<section id="jsb-types">
+<h2>Типы данных и преобразования</h2>
+<p>У каждого значения в JavaScript есть тип. Переменная тип не хранит: в одну и ту же <code>let</code> можно положить сначала число, потом строку. Такой язык называют <b>динамически типизированным</b>. Подробно — статья <a href="https://learn.javascript.ru/types">«Типы данных»</a>.</p>
+<h3 id="jsb-eight">Восемь типов</h3>
+<div class="tbl"><table>
+<thead><tr><th>Тип</th><th>Пример</th><th><code>typeof</code></th></tr></thead>
+<tbody>
+<tr><td>number — числа, целые и дробные</td><td><code>42</code>, <code>3.14</code>, <code>NaN</code>, <code>Infinity</code></td><td><code>'number'</code></td></tr>
+<tr><td>bigint — целые любой длины</td><td><code>10n</code></td><td><code>'bigint'</code></td></tr>
+<tr><td>string — строки</td><td><code>'привет'</code>, <code>`итого: ${sum}`</code></td><td><code>'string'</code></td></tr>
+<tr><td>boolean — логический</td><td><code>true</code>, <code>false</code></td><td><code>'boolean'</code></td></tr>
+<tr><td>undefined — «значение не присвоено»</td><td><code>undefined</code></td><td><code>'undefined'</code></td></tr>
+<tr><td>null — «значения нет намеренно»</td><td><code>null</code></td><td><code>'object'</code> (историческая ошибка)</td></tr>
+<tr><td>symbol — уникальный идентификатор</td><td><code>Symbol('id')</code></td><td><code>'symbol'</code></td></tr>
+<tr><td>object — всё остальное: объекты, массивы, функции, даты</td><td><code>{}</code>, <code>[]</code></td><td><code>'object'</code>, для функций <code>'function'</code></td></tr>
+</tbody></table></div>
+<p>Первые семь — <b>примитивы</b>: простые неизменяемые значения. Объект — составное значение, и переменная хранит не сам объект, а ссылку на него. Разница между примитивами и ссылками подробно разобрана в уроке <a href="/lessons/js-types">JS Types</a>.</p>
+<div class="warn"><p><code>typeof null === 'object'</code> — ошибка первой версии языка, которую не исправили ради совместимости. <code>typeof []</code> тоже <code>'object'</code>: массив проверяют через <code>Array.isArray()</code>. А <code>typeof NaN === 'number'</code>: «не число» — это особое значение числового типа.</p></div>
+<h3 id="jsb-conversion">Преобразование типов</h3>
+<p><b>Явное</b> преобразование вы пишете сами: <code>Number('42')</code>, <code>String(5)</code>, <code>Boolean(0)</code>. <b>Неявное</b> делает язык, когда оператору нужен другой тип. Справочник — <a href="https://learn.javascript.ru/type-conversions">«Преобразование типов»</a>.</p>
+<ul>
+<li><b>В строку.</b> <code>String(null)</code> → <code>'null'</code>, <code>String([1, 2])</code> → <code>'1,2'</code>.</li>
+<li><b>В число.</b> <code>Number('')</code> и <code>Number(' ')</code> → <code>0</code>, <code>Number(' 12 ')</code> → <code>12</code> (пробелы по краям отбрасываются), <code>Number('12px')</code> → <code>NaN</code>, <code>Number(null)</code> → <code>0</code>, <code>Number(undefined)</code> → <code>NaN</code>, <code>Number(true)</code> → <code>1</code>. Чтобы достать число из начала строки, есть <code>parseInt('12px')</code> → <code>12</code> и <code>parseFloat('3.14abc')</code> → <code>3.14</code>.</li>
+<li><b>В логическое.</b> Ложными (<b>falsy</b>) считаются ровно восемь значений: <code>false</code>, <code>0</code>, <code>-0</code>, <code>0n</code>, <code>''</code>, <code>null</code>, <code>undefined</code>, <code>NaN</code>. Всё остальное истинно (<b>truthy</b>), включая <code>'0'</code>, <code>' '</code>, <code>[]</code> и <code>{}</code>.</li>
+</ul>
+<pre><code>'5' + 3    // '53' — плюс со строкой склеивает
+'5' - 3    // 2    — минус всегда про числа
+'5' * '2'  // 10
+true + 1   // 2
++''        // 0    — унарный плюс = Number()
+[] + {}    // '[object Object]'</code></pre>
+<p>Правило запоминается так: бинарный <code>+</code>, если хотя бы один операнд строка, склеивает. Остальные арифметические операторы приводят оба операнда к числу.</p>
+</section>

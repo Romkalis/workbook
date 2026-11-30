@@ -1,0 +1,34 @@
+<section id="jsb-loops">
+<h2>Циклы, функции и комментарии</h2>
+<h3 id="jsb-while-for">while и for</h3>
+<p><b>Цикл</b> повторяет код, пока условие истинно. Подробно — <a href="https://learn.javascript.ru/while-for">«Циклы while и for»</a>.</p>
+<pre><code>let n = 3;
+while (n &gt; 0) { console.log(n); n--; }   // 3 2 1
+
+do { /* тело выполнится хотя бы раз */ } while (false);
+
+for (let k = 0; k &lt; 3; k++) {
+  if (k === 1) continue; // пропустить итерацию
+  console.log(k);        // 0, 2
+}</code></pre>
+<p>У <code>for</code> три части в скобках: начало (выполняется один раз), условие (проверяется перед каждой итерацией) и шаг (после каждой итерации). <code>break</code> выходит из цикла целиком, <code>continue</code> переходит к следующей итерации. Для перебора массивов есть <code>for...of</code>: <code>for (const item of list)</code>. Методы массивов (<code>map</code>, <code>filter</code>) — урок <a href="/lessons/core-js-arrays">core-js-arrays</a>.</p>
+<figure class="dg"><div class="dg-title">for (let k = 0; k &lt; 3; k++)</div><ol class="seqlist" aria-hidden="true"><li class="card lit" style="--i:0">1. Начало: let k = 0 — один раз.</li><li class="card lit" style="--i:1">2. Условие k &lt; 3: если ложно, цикл закончен.</li><li class="card lit" style="--i:2">3. Тело цикла.</li><li class="card lit" style="--i:3">4. Шаг k++ и снова к пункту 2.</li></ol><figcaption>Цикл for по шагам. Начало выполняется один раз, дальше по кругу идут проверка условия, тело и шаг. Как только условие стало ложным, цикл заканчивается, и тело больше не выполняется.</figcaption></figure>
+<h3 id="jsb-functions">Функции</h3>
+<p><b>Функция</b> — именованный кусок кода, который можно вызвать много раз с разными входными данными. Подробно — <a href="https://learn.javascript.ru/function-basics">«Функции»</a>.</p>
+<pre><code>function square(n) {      // объявление функции (Function Declaration)
+  return n * n;
+}
+const cube = function (n) { return n ** 3; }; // функциональное выражение
+const half = (n) =&gt; n / 2;                    // стрелочная функция
+
+square(3); // 9</code></pre>
+<ul>
+<li><b>Параметры</b> — имена в скобках при объявлении, <b>аргументы</b> — значения при вызове. Если аргумент не передан, параметр равен <code>undefined</code>. Значение по умолчанию: <code>function greet(name = 'гость')</code>.</li>
+<li><code>return</code> завершает функцию и отдаёт значение. Функция без <code>return</code> возвращает <code>undefined</code>.</li>
+<li>Объявление (Function Declaration) можно вызвать выше по коду, чем оно написано: оно всплывает целиком. Выражение и стрелку — нельзя: <code>cube(2)</code> до строки <code>var cube = ...</code> даст <code>TypeError: cube is not a function</code>, а с <code>const</code> — <code>ReferenceError</code>.</li>
+</ul>
+<div class="warn"><p>После <code>return</code> нельзя переносить строку. <code>return</code> и пустая строка — это <code>return;</code>: JavaScript автоматически ставит точку с запятой, и функция вернёт <code>undefined</code>. Если выражение длинное, открывайте скобку на той же строке: <code>return (</code>.</p></div>
+<p>Разница стрелочных и обычных функций, <code>this</code> и замыкания — в уроке <a href="/lessons/js-scope-functions">JS Scope &amp; Functions</a>.</p>
+<h3 id="jsb-comments">Комментарии</h3>
+<p>Однострочный <code>// ...</code> и многострочный <code>/* ... */</code>. Статья модуля <a href="https://learn.javascript.ru/comments">«Комментарии»</a> учит главному: хороший комментарий объясняет <b>почему</b> код написан так, а не <b>что</b> он делает. Если без комментария непонятно, что делает код, лучше переписать код: дать переменным понятные имена, вынести кусок в функцию с говорящим названием. Комментарий-документация к функции пишется в формате <a href="https://jsdoc.app/">JSDoc</a>: <code>/** @param {number} n */</code>.</p>
+</section>

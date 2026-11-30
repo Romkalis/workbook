@@ -1,0 +1,48 @@
+<section id="jsb-operators">
+<h2>Операторы, сравнения и условия</h2>
+<h3 id="jsb-math">Арифметика</h3>
+<p>Операторы <code>+ - * /</code>, остаток <code>%</code> и степень <code>**</code>. Справочник — <a href="https://learn.javascript.ru/operators">«Базовые операторы, математика»</a>.</p>
+<pre><code>7 % 3        // 1
+-7 % 3       // -1 — знак берётся от делимого
+2 ** 10      // 1024
+5 / 0        // Infinity, а не ошибка
+0 / 0        // NaN
+0.1 + 0.2    // 0.30000000000000004</code></pre>
+<p>Последняя строка — не баг JavaScript. Дробные числа хранятся в двоичном формате IEEE 754, и <code>0.1</code> в нём не представимо точно, как <code>1/3</code> в десятичной записи. Деньги поэтому считают в копейках целыми числами. Подробнее — урок <a href="/lessons/core-js-numbers">core-js-numbers</a>.</p>
+<p><b>Инкремент</b> <code>++</code> и <b>декремент</b> <code>--</code> меняют переменную на единицу. Префиксная форма <code>++i</code> возвращает новое значение, постфиксная <code>i++</code> — старое:</p>
+<pre><code>let i = 0;
+console.log(i++); // 0, после строки i === 1
+console.log(++i); // 2</code></pre>
+<h3 id="jsb-compare">Сравнения</h3>
+<p>Строгое равенство <code>===</code> сравнивает без преобразования типов: <code>'1' === 1</code> — <code>false</code>. Нестрогое <code>==</code> сначала приводит типы, и правила у него запутанные. Используйте <code>===</code> всегда, кроме одного идиоматичного случая: <code>x == null</code> истинно и для <code>null</code>, и для <code>undefined</code>.</p>
+<pre><code>null == undefined  // true
+null === undefined // false
+null == 0          // false
+null &gt;= 0          // true (!)
+NaN === NaN        // false — используйте Number.isNaN()
+'2' &gt; '12'         // true: строки сравниваются посимвольно, '2' &gt; '1'
+2 &gt; '12'           // false: строка приведена к числу 12</code></pre>
+<p>Почему <code>null &gt;= 0</code> истинно, а <code>null == 0</code> нет: операторы сравнения <code>&gt; &lt; &gt;= &lt;=</code> приводят <code>null</code> к числу <code>0</code>, а <code>==</code> для <code>null</code> работает по особому правилу и равен только <code>undefined</code>. Сравнивать <code>null</code> и <code>undefined</code> через <code>&gt;</code>, <code>&lt;</code> не надо.</p>
+<h3 id="jsb-logical">Логические операторы</h3>
+<p><code>||</code>, <code>&amp;&amp;</code> и <code>??</code> возвращают не <code>true</code>/<code>false</code>, а один из операндов (<a href="https://learn.javascript.ru/logical-operators">«Логические операторы»</a>):</p>
+<ul>
+<li><code>a || b</code> — первое истинное значение или последнее: <code>0 || 'a'</code> → <code>'a'</code>, <code>'' || 0 || null</code> → <code>null</code>;</li>
+<li><code>a &amp;&amp; b</code> — первое ложное значение или последнее: <code>1 &amp;&amp; 2 &amp;&amp; 3</code> → <code>3</code>, <code>1 &amp;&amp; 0 &amp;&amp; 3</code> → <code>0</code>;</li>
+<li><code>a ?? b</code> (оператор нулевого слияния) — <code>b</code>, только если <code>a</code> равно <code>null</code> или <code>undefined</code>: <code>0 ?? 'd'</code> → <code>0</code>, а <code>0 || 'd'</code> → <code>'d'</code>.</li>
+</ul>
+<p>Отсюда правило: значение по умолчанию задавайте через <code>??</code>, если <code>0</code> или пустая строка — нормальные значения (количество товаров, пустое имя).</p>
+<p>Оба оператора <b>вычисляются сокращённо</b>: если результат ясен по левому операнду, правый не вычисляется. На этом построена запись <code>isAdmin &amp;&amp; showPanel()</code>.</p>
+<h3 id="jsb-if">if, тернарный оператор и switch</h3>
+<pre><code>const age = 20;
+if (age &gt;= 18) {
+  console.log('взрослый');
+} else if (age &gt;= 14) {
+  console.log('подросток');
+} else {
+  console.log('ребёнок');
+}
+
+const label = age &gt;= 18 ? 'взрослый' : 'нет 18'; // тернарный оператор</code></pre>
+<p>Условие в <code>if</code> приводится к логическому типу, поэтому <code>if (list.length)</code> работает как «если список не пустой». Тернарный оператор <code>условие ? a : b</code> — выражение, которое возвращает значение; используйте его для выбора значения, а не вместо <code>if</code> с побочными действиями. Справочник — <a href="https://learn.javascript.ru/ifelse">«Условное ветвление»</a>.</p>
+<p><code>switch</code> сравнивает значение с вариантами через <code>===</code>. Без <code>break</code> выполнение «проваливается» в следующий <code>case</code> — это частая ошибка.</p>
+</section>

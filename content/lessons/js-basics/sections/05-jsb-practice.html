@@ -1,0 +1,94 @@
+<section id="jsb-practice">
+<h2>Задачи для тренировки</h2>
+<p>Задачи в духе практики модуля (задачи под статьями learn.javascript.ru и <a href="https://www.jschallenger.com/javascript-practice/javascript-fundamentals">JS Challenger</a>). Все ответы проверены в Node.js 22.</p>
+<article class="task" id="jsb-t-coerce" data-task="js-basics/jsb-t-coerce">
+<h4>Задача 1. Что выведет консоль <span class="lvl">★☆☆ разминка</span></h4>
+<p>Предскажите результат, не запуская код:</p>
+<pre><code>console.log("5" + 3, "5" - 3, true + 1, +"", +" 12 ", +"12px");</code></pre>
+<p class="why"><b>Зачем:</b> неявное преобразование встречается в каждом тесте по основам JS и в реальных багах с полями форм, где всё приходит строкой.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>53 2 2 0 12 NaN</code>. Плюс со строкой склеивает, минус приводит к числу. <code>true</code> становится <code>1</code>. Унарный плюс работает как <code>Number()</code>: пустая строка даёт <code>0</code>, пробелы по краям отбрасываются, а <code>"12px"</code> — не число целиком, поэтому <code>NaN</code>. Значение из <code>input.value</code> всегда строка, и <code>input.value + 1</code> даст <code>"51"</code>, а не <code>6</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jsb-t-default" data-task="js-basics/jsb-t-default">
+<h4>Задача 2. Значение по умолчанию <span class="lvl">★★☆ практика</span></h4>
+<p>Функция получает количество товара <code>qty</code>, которое может не прийти (<code>undefined</code>). Если не пришло, считаем 10. Коллега написал <code>const n = qty || 10</code>. Что не так и как исправить?</p>
+<p class="why"><b>Зачем:</b> || вместо ?? — классическая ошибка, из-за которой ноль превращается в значение по умолчанию.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>При <code>qty = 0</code> выражение <code>qty || 10</code> даёт <code>10</code>: ноль ложный. Пользователь поставил ноль товаров, а в корзине оказалось десять. Правильно <code>qty ?? 10</code>: подставляет 10 только для <code>null</code> и <code>undefined</code>. Проверено: <code>0 || 10</code> → <code>10</code>, <code>0 ?? 10</code> → <code>0</code>. Ещё вариант — параметр по умолчанию: <code>function f(qty = 10)</code>, он срабатывает только для <code>undefined</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jsb-t-chain" data-task="js-basics/jsb-t-chain">
+<h4>Задача 3. Цепочка сравнений <span class="lvl">★★★ с подвохом</span></h4>
+<p>Что вернут <code>1 &lt; 2 &lt; 3</code> и <code>3 &gt; 2 &gt; 1</code>? Почему?</p>
+<p class="why"><b>Зачем:</b> математическая запись не всегда переносится в код буквально.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>true</code> и <code>false</code>. Сравнения вычисляются слева направо. <code>3 &gt; 2</code> даёт <code>true</code>, затем <code>true &gt; 1</code>: <code>true</code> приводится к <code>1</code>, и <code>1 &gt; 1</code> ложно. Первое выражение истинно случайно: <code>true &lt; 3</code> → <code>1 &lt; 3</code>. Двойное условие пишут через <code>&amp;&amp;</code>: <code>a &lt; b &amp;&amp; b &lt; c</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jsb-t-fizz" data-task="js-basics/jsb-t-fizz">
+<h4>Задача 4. FizzBuzz <span class="lvl">★☆☆ разминка</span></h4>
+<p>Напишите <code>fizzBuzz(n)</code>, которая возвращает массив от 1 до <code>n</code>, где числа, кратные 3, заменены на <code>"Fizz"</code>, кратные 5 — на <code>"Buzz"</code>, кратные и 3, и 5 — на <code>"FizzBuzz"</code>.</p>
+<p class="why"><b>Зачем:</b> классическая задача с собеседований на цикл, остаток от деления и порядок условий.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function fizzBuzz(n) {
+  const result = [];
+  for (let i = 1; i &lt;= n; i++) {
+    if (i % 15 === 0) result.push("FizzBuzz");
+    else if (i % 3 === 0) result.push("Fizz");
+    else if (i % 5 === 0) result.push("Buzz");
+    else result.push(i);
+  }
+  return result;
+}</code></pre>
+<p>Порядок проверок важен: если сначала проверить <code>i % 3</code>, число 15 станет <code>"Fizz"</code>, и до <code>"FizzBuzz"</code> дело не дойдёт. Для <code>n = 15</code> последний элемент — <code>"FizzBuzz"</code>, проверено.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jsb-t-digits" data-task="js-basics/jsb-t-digits">
+<h4>Задача 5. Сумма цифр <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите <code>sumDigits(n)</code> для целого числа: <code>sumDigits(1234)</code> → <code>10</code>, <code>sumDigits(-907)</code> → <code>16</code>, <code>sumDigits(0)</code> → <code>0</code>. Без перевода в строку.</p>
+<p class="why"><b>Зачем:</b> цикл while с заранее неизвестным числом шагов и арифметика с % и Math.floor.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function sumDigits(n) {
+  let rest = Math.abs(n);
+  let sum = 0;
+  while (rest &gt; 0) {
+    sum += rest % 10;            // последняя цифра
+    rest = Math.floor(rest / 10); // отбросить её
+  }
+  return sum;
+}</code></pre>
+<p><code>Math.abs</code> нужен из-за знака: <code>-907 % 10</code> равно <code>-7</code>, остаток берёт знак делимого. Для нуля цикл не выполнится ни разу, и функция вернёт начальный <code>0</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jsb-t-prime" data-task="js-basics/jsb-t-prime">
+<h4>Задача 6. Простое ли число <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите <code>isPrime(n)</code>. Достаточно проверять делители до корня из <code>n</code>. Почему?</p>
+<p class="why"><b>Зачем:</b> ранний return из цикла и оптимизация перебора — частый мотив алгоритмических задач.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function isPrime(n) {
+  if (n &lt; 2) return false;
+  for (let d = 2; d * d &lt;= n; d++) {
+    if (n % d === 0) return false;
+  }
+  return true;
+}</code></pre>
+<p>Если у <code>n</code> есть делитель больше корня, то парный ему (<code>n / d</code>) меньше корня, и мы нашли бы его раньше. Условие <code>d * d &lt;= n</code> обходится без <code>Math.sqrt</code>. Для <code>[0, 1, 2, 9, 13, 25, 29]</code> результат <code>[false, false, true, false, true, false, true]</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jsb-t-min" data-task="js-basics/jsb-t-min">
+<h4>Задача 7. Минимум из строк <span class="lvl">★★★ с подвохом</span></h4>
+<p>Функция <code>const min = (a, b) =&gt; (a &lt; b ? a : b)</code>. Что вернут <code>min(2, "10")</code> и <code>min("2", "10")</code>?</p>
+<p class="why"><b>Зачем:</b> данные из полей ввода и URL приходят строками, и сравнение строк ведёт себя не как сравнение чисел.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>2</code> и <code>"10"</code>. Если хотя бы один операнд число, строка приводится к числу, и <code>2 &lt; 10</code>. Если обе строки, сравнение идёт посимвольно по кодам: <code>"2" &gt; "1"</code>, поэтому <code>"2" &gt; "10"</code>. Числа из строк приводят явно до сравнения: <code>Number(a)</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>
