@@ -1,0 +1,36 @@
+<section id="hf-events">
+<h2>События формы</h2>
+<div class="tbl"><table>
+<thead><tr><th>Событие</th><th>Когда</th></tr></thead>
+<tbody>
+<tr><td><code>input</code></td><td>при каждом изменении значения (каждая буква, вставка, ползунок)</td></tr>
+<tr><td><code>change</code></td><td>значение изменено и «зафиксировано»: для текста — при потере фокуса, для чекбокса, радио, select — сразу при выборе</td></tr>
+<tr><td><code>focus</code> / <code>blur</code></td><td>поле получило / потеряло фокус; не всплывают. Всплывающие версии — <code>focusin</code> / <code>focusout</code></td></tr>
+<tr><td><code>submit</code></td><td>на форме, при отправке кнопкой или Enter — только если встроенная валидация прошла</td></tr>
+<tr><td><code>invalid</code></td><td>на поле, которое не прошло проверку при отправке</td></tr>
+<tr><td><code>reset</code></td><td>на форме при сбросе</td></tr>
+</tbody></table></div>
+<h3 id="hf-submit">Обработка отправки в JavaScript</h3>
+<pre><code>const form = document.querySelector('#signup');
+
+form.addEventListener('submit', async (event) =&gt; {
+  event.preventDefault();              // не перезагружать страницу
+  const data = new FormData(form);     // все поля с name
+  const body = Object.fromEntries(data);
+  // body = { email: '...', password: '...' }
+
+  const response = await fetch('/api/signup', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (response.ok) form.reset();
+});</code></pre>
+<ul>
+<li>Слушают <code>submit</code> на <b>форме</b>, а не <code>click</code> на кнопке: тогда работают и Enter, и встроенная валидация.</li>
+<li><code>preventDefault()</code> отменяет стандартную отправку с перезагрузкой страницы.</li>
+<li><code>FormData</code> собирает поля так же, как браузер при обычной отправке: только с <code>name</code>, без <code>disabled</code>, чекбоксы — только отмеченные. Для полей с несколькими значениями (<code>select multiple</code>, чекбоксы с одним name) — <code>data.getAll('tags')</code>, потому что <code>Object.fromEntries</code> оставит последнее значение.</li>
+<li><code>form.elements.email</code> — доступ к полю по <code>name</code>; <code>input.value</code> всегда строка, для чисел есть <code>input.valueAsNumber</code>, для чекбокса — <code>checked</code>.</li>
+</ul>
+<p>Делегирование событий и всплытие разобраны в уроке <a href="/lessons/dom-events">DOM Events</a>, fetch — в <a href="/lessons/client-server">Client-Server</a>.</p>
+</section>
