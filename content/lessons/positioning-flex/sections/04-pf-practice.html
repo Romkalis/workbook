@@ -1,0 +1,86 @@
+<section id="pf-practice">
+<h2>Задачи для тренировки</h2>
+<p>Проверяйте решения в DevTools: у флекс-контейнера в Elements есть значок <code>flex</code>, который включает подсветку осей и промежутков.</p>
+<article class="task" id="pf-t-badge" data-task="positioning-flex/pf-t-badge">
+<h4>Задача 1. Бейдж улетел <span class="lvl">★☆☆ разминка</span></h4>
+<p>У карточки товара бейдж «−20%» с <code>position: absolute; top: 0; right: 0</code>. Он оказывается в правом верхнем углу страницы, а не карточки. Почему и как исправить?</p>
+<p class="why"><b>Зачем:</b> самая частая ошибка с absolute.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>У карточки нет <code>position</code>, и бейдж ищет точку отсчёта выше, вплоть до начального блока страницы. Исправление: <code>.card { position: relative; }</code>. Без координат <code>relative</code> ничего не сдвигает, а только делает карточку опорой.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="pf-t-center" data-task="positioning-flex/pf-t-center">
+<h4>Задача 2. Центр экрана <span class="lvl">★☆☆ разминка</span></h4>
+<p>Поставьте форму входа точно по центру экрана по горизонтали и вертикали тремя способами.</p>
+<p class="why"><b>Зачем:</b> центрирование — классический вопрос, и у каждого способа свои плюсы.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>/* 1. Flexbox на родителе */
+.page { display: flex; justify-content: center; align-items: center; min-height: 100dvh; }
+
+/* 2. Grid на родителе */
+.page { display: grid; place-items: center; min-height: 100dvh; }
+
+/* 3. Позиционирование самого элемента */
+.form { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); }</code></pre>
+<p>В третьем способе <code>top</code> и <code>left</code> ставят в центр левый верхний угол формы, а <code>translate(-50%, -50%)</code> сдвигает её на половину собственных размеров. Он выводит форму из потока, поэтому для обычной вёрстки удобнее первые два.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="pf-t-space" data-task="positioning-flex/pf-t-space">
+<h4>Задача 3. Три режима space <span class="lvl">★★☆ практика</span></h4>
+<p>Контейнер 400px, три элемента по 70px, свободно 190px. Какие промежутки получатся при <code>space-between</code>, <code>space-around</code>, <code>space-evenly</code>?</p>
+<p class="why"><b>Зачем:</b> разница трёх значений — постоянный вопрос теста.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>space-between</code>: края 0, между элементами 190 / 2 = <b>95px</b>. <code>space-around</code>: у каждого элемента по 190 / 6 ≈ 31,7px с двух сторон: края ≈ <b>31,7px</b>, между ≈ <b>63,3px</b>. <code>space-evenly</code>: четыре равных промежутка по 190 / 4 = <b>47,5px</b>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="pf-t-grow" data-task="positioning-flex/pf-t-grow">
+<h4>Задача 4. Раздача места <span class="lvl">★★☆ практика</span></h4>
+<p>Контейнер 600px, три элемента <code>flex-basis: 100px</code>, у них <code>flex-grow</code> 1, 2 и 0. Какой ширины станут элементы?</p>
+<p class="why"><b>Зачем:</b> понимание flex-grow как доли свободного места, а не итоговой ширины.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Свободно 600 − 300 = 300px. Его делят в пропорции 1 : 2 : 0, то есть 100 и 200px. Ширины: <b>200, 300, 100px</b>. Обратите внимание: второй элемент получил вдвое больше <i>добавки</i>, но не стал вдвое шире первого. Чтобы итоговые ширины были ровно 1 : 2, ставят <code>flex-basis: 0</code> — например, <code>flex: 1</code> и <code>flex: 2</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="pf-t-footer" data-task="positioning-flex/pf-t-footer">
+<h4>Задача 5. Подвал внизу <span class="lvl">★★☆ практика</span></h4>
+<p>На короткой странице подвал «висит» посередине экрана. Прижмите его к низу, не используя <code>position</code>.</p>
+<p class="why"><b>Зачем:</b> липкий подвал — стандартная раскладка любого сайта, и её проверяют в CV.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  margin: 0;
+}
+main { flex: 1; }</code></pre>
+<p><code>body</code> занимает минимум высоту экрана, <code>main</code> забирает всё свободное место, и подвал оказывается внизу. На длинной странице всё работает как обычно. <code>dvh</code> учитывает выезжающую панель браузера на телефоне; для старых браузеров можно написать сначала <code>min-height: 100vh</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="pf-t-menu" data-task="positioning-flex/pf-t-menu">
+<h4>Задача 6. Шапка <span class="lvl">★★☆ практика</span></h4>
+<p>Шапка: логотип, три пункта меню и кнопка «Войти». Логотип и меню слева, кнопка прижата вправо, всё выровнено по вертикали, промежутки 24px.</p>
+<p class="why"><b>Зачем:</b> margin: auto во флексбоксе — короткий способ, о котором многие не знают.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>.header { display: flex; align-items: center; gap: 24px; }
+.header .login { margin-left: auto; }</code></pre>
+<p>Автоматический отступ забирает всё свободное место перед кнопкой, отталкивая её вправо. <code>space-between</code> здесь не подходит: он раздвинул бы равномерно все пять элементов.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="pf-t-zindex" data-task="positioning-flex/pf-t-zindex">
+<h4>Задача 7. Меню под картинкой <span class="lvl">★★★ с подвохом</span></h4>
+<pre><code>.header { position: relative; z-index: 1; }
+.header .dropdown { position: absolute; z-index: 1000; }
+.hero { position: relative; z-index: 2; }</code></pre><p>Выпадающее меню из шапки уходит под блок <code>.hero</code>, несмотря на <code>z-index: 1000</code>. Почему?</p>
+<p class="why"><b>Зачем:</b> контекст наложения объясняет большинство «z-index не работает».</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>.header</code> с <code>position</code> и <code>z-index</code> создаёт свой контекст наложения. Внутри него меню первое, но вся шапка целиком сравнивается с <code>.hero</code>: 1 &lt; 2, и <code>.hero</code> сверху. Решение — поднять шапку: <code>.header { z-index: 3 }</code> (или убрать <code>z-index</code> у <code>.hero</code>). Повышать <code>z-index</code> меню бесполезно.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>

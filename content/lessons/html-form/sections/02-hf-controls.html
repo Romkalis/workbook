@@ -1,0 +1,42 @@
+<section id="hf-controls">
+<h2>Элементы формы</h2>
+<h3 id="hf-input-types">Типы input</h3>
+<div class="tbl"><table>
+<thead><tr><th>type</th><th>Что даёт</th></tr></thead>
+<tbody>
+<tr><td><code>text</code></td><td>строка текста, по умолчанию</td></tr>
+<tr><td><code>email</code>, <code>url</code></td><td>проверка формата и подходящая клавиатура на телефоне (с <code>@</code>, с <code>.com</code>)</td></tr>
+<tr><td><code>tel</code></td><td>цифровая клавиатура; формат не проверяется — для этого <code>pattern</code></td></tr>
+<tr><td><code>password</code></td><td>символы скрыты; менеджер паролей узнаёт поле</td></tr>
+<tr><td><code>number</code></td><td>только число, <code>min</code>, <code>max</code>, <code>step</code>, стрелки</td></tr>
+<tr><td><code>range</code></td><td>ползунок</td></tr>
+<tr><td><code>date</code>, <code>time</code>, <code>datetime-local</code></td><td>системный выбор даты и времени</td></tr>
+<tr><td><code>checkbox</code></td><td>флажок, независимый выбор; отправляется только отмеченный</td></tr>
+<tr><td><code>radio</code></td><td>один вариант из группы — группу объединяет одинаковый <code>name</code></td></tr>
+<tr><td><code>file</code></td><td>выбор файла; <code>accept="image/*"</code>, <code>multiple</code>; форме нужен <code>enctype="multipart/form-data"</code></td></tr>
+<tr><td><code>color</code>, <code>search</code>, <code>hidden</code></td><td>выбор цвета, поле поиска, скрытое значение</td></tr>
+</tbody></table></div>
+<div class="warn"><p><code>type="number"</code> не подходит для номеров телефонов, карт, индексов: ведущие нули теряются, колесо мыши меняет значение, появляются стрелки. Для «цифр, которые не число» — <code>type="text" inputmode="numeric"</code>.</p></div>
+<h3 id="hf-other">textarea, select, datalist</h3>
+<pre><code>&lt;textarea name="msg" rows="4" maxlength="500"&gt;&lt;/textarea&gt;
+
+&lt;select name="city"&gt;
+  &lt;option value=""&gt;Выберите город&lt;/option&gt;
+  &lt;optgroup label="Беларусь"&gt;
+    &lt;option value="minsk" selected&gt;Минск&lt;/option&gt;
+  &lt;/optgroup&gt;
+&lt;/select&gt;
+
+&lt;input name="lang" list="langs"&gt;
+&lt;datalist id="langs"&gt;&lt;option value="JavaScript"&gt;&lt;option value="TypeScript"&gt;&lt;/datalist&gt;</code></pre>
+<p>У <code>textarea</code> значение по умолчанию — текст между тегами, а не атрибут <code>value</code>. <code>select multiple</code> позволяет выбрать несколько вариантов. <code>datalist</code> — подсказки к обычному полю: пользователь может выбрать из списка или ввести своё.</p>
+<h3 id="hf-buttons">Кнопки</h3>
+<p>У <code>&lt;button&gt;</code> три типа: <code>submit</code> (отправить форму — <b>по умолчанию внутри формы!</b>), <code>reset</code> (вернуть значения по умолчанию, почти никогда не нужна) и <code>button</code> (ничего не делает, для своих обработчиков). Кнопка «Показать пароль» без <code>type="button"</code> будет отправлять форму — классическая ошибка.</p>
+<p>Нажатие Enter в текстовом поле тоже отправляет форму (если в ней есть кнопка submit). Это удобно, и ломать это поведение не надо.</p>
+<h3 id="hf-attrs">Полезные атрибуты</h3>
+<ul>
+<li><code>autocomplete</code> — подсказывает браузеру, что подставить: <code>email</code>, <code>name</code>, <code>tel</code>, <code>street-address</code>, <code>new-password</code>, <code>current-password</code>, <code>one-time-code</code>.</li>
+<li><code>disabled</code> — поле недоступно и <b>не отправляется</b>. <code>readonly</code> — нельзя изменить, но значение отправляется.</li>
+<li><code>autofocus</code> — фокус при загрузке (не злоупотреблять: сбивает скринридеры).</li>
+</ul>
+</section>

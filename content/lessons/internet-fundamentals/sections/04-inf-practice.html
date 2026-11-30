@@ -1,0 +1,71 @@
+<section id="inf-practice">
+<h2>Задачи для тренировки</h2>
+<article class="task" id="inf-t-dns" data-task="internet-fundamentals/inf-t-dns">
+<h4>Задача 1. Узнайте IP <span class="lvl">★☆☆ разминка</span></h4>
+<p>Узнайте IP-адрес сайта <code>rs.school</code> из терминала. Почему результат может отличаться у разных людей?</p>
+<p class="why"><b>Зачем:</b> DNS — первый шаг любого запроса, и его полезно уметь проверить.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Команда <code>nslookup rs.school</code> (есть и на Windows, и на Mac/Linux) или <code>dig rs.school</code> на Mac/Linux. Адреса могут различаться: крупные сайты стоят за CDN (сетью серверов по всему миру), и DNS возвращает ближайший к вам сервер. У сайта бывает и несколько адресов сразу.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="inf-t-url" data-task="internet-fundamentals/inf-t-url">
+<h4>Задача 2. Разберите адрес <span class="lvl">★☆☆ разминка</span></h4>
+<p>Разберите <code>https://github.com/rolling-scopes-school/tasks/blob/master/README.md?plain=1#practice</code>. Что из этого получит сервер?</p>
+<p class="why"><b>Зачем:</b> из частей URL строятся маршрутизация SPA, параметры фильтров и якоря.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Протокол <code>https</code>, домен <code>github.com</code>, порт по умолчанию 443, путь <code>/rolling-scopes-school/tasks/blob/master/README.md</code>, параметры <code>plain=1</code>, якорь <code>practice</code>. Сервер получит всё, кроме якоря: он остаётся в браузере и используется для прокрутки к элементу с <code>id="practice"</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="inf-t-tcp" data-task="internet-fundamentals/inf-t-tcp">
+<h4>Задача 3. TCP или UDP <span class="lvl">★★☆ практика</span></h4>
+<p>Что выбрать: (а) загрузка веб-страницы; (б) онлайн-игра, где 60 раз в секунду приходят координаты игроков; (в) скачивание файла; (г) видеозвонок.</p>
+<p class="why"><b>Зачем:</b> понимание, зачем протоколов несколько, вместо зубрёжки списка.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>(а) и (в) — TCP: важен каждый байт, потерянный кусок страницы или файла недопустим. (б) и (г) — UDP: если пакет с координатами опоздал, ждать его бессмысленно, уже пришли новые; пропавшие полсекунды видео лучше пропустить, чем «заморозить» звонок. Из общих знаний: HTTP/3 работает поверх QUIC, а QUIC — поверх UDP, со своими гарантиями доставки.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="inf-t-https" data-task="internet-fundamentals/inf-t-https">
+<h4>Задача 4. Что видит Wi-Fi в кафе <span class="lvl">★★☆ практика</span></h4>
+<p>Вы открыли <code>https://app.rs.school/profile</code> через общий Wi-Fi. Что о вас может узнать владелец сети, а что нет?</p>
+<p class="why"><b>Зачем:</b> границы защиты HTTPS часто переоценивают или недооценивают.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Видит: ваш IP в сети, что вы подключились к <code>app.rs.school</code> (имя сервера видно из DNS-запроса и из начала TLS-соединения), время и объём трафика. Не видит: путь <code>/profile</code>, параметры, куки, содержимое страницы и то, что вы вводите, — всё это внутри зашифрованного соединения, и подменить его он тоже не может. По HTTP было бы видно всё.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="inf-t-terminal" data-task="internet-fundamentals/inf-t-terminal">
+<h4>Задача 5. Проект из терминала <span class="lvl">★☆☆ разминка</span></h4>
+<p>Из домашней папки одной цепочкой команд: создайте папку <code>projects/cv</code>, перейдите в неё, создайте <code>index.html</code> и <code>style.css</code>, откройте папку в VS Code.</p>
+<p class="why"><b>Зачем:</b> это первое, что делают при старте любого задания.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>cd ~
+mkdir -p projects/cv
+cd projects/cv
+touch index.html style.css
+code .</code></pre>
+<p><code>-p</code> создаёт все промежуточные папки и не ругается, если они уже есть. В PowerShell: <code>mkdir projects\cv</code> (промежуточные папки создаются сами), <code>ni index.html, style.css</code>. Если команда <code>code</code> не найдена, в VS Code выполните «Shell Command: Install code command in PATH» из палитры команд.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="inf-t-where" data-task="internet-fundamentals/inf-t-where">
+<h4>Задача 6. npm не находит package.json <span class="lvl">★★☆ практика</span></h4>
+<p>Вы открыли терминал и ввели <code>npm install</code>. Ошибка: <code>ENOENT: no such file or directory, open .../package.json</code>. Что не так и как проверить?</p>
+<p class="why"><b>Зачем:</b> самая частая ошибка новичков в терминале — работа не в той папке.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Команда запущена не в папке проекта. <code>pwd</code> покажет, где вы, <code>ls</code> — есть ли рядом <code>package.json</code>. Перейдите в корень проекта через <code>cd</code> (Tab поможет дописать путь). Проще всего открывать встроенный терминал VS Code: он сразу стартует в открытой папке.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="inf-t-slow" data-task="internet-fundamentals/inf-t-slow">
+<h4>Задача 7. Сайт открывается долго <span class="lvl">★★★ с подвохом</span></h4>
+<p>Первый заход на сайт — 3 секунды, повторный — 0,5. Назовите три механизма, из-за которых второй раз быстрее.</p>
+<p class="why"><b>Зачем:</b> кэширование на каждом шаге — ключ к производительности.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>(1) DNS-ответ закэширован — не нужно снова искать IP. (2) Соединение с сервером может остаться открытым и быть переиспользовано. (3) CSS, JS и картинки лежат в кэше браузера (если сервер разрешил кэширование заголовками), и браузер их не скачивает. Проверить можно на вкладке Network в DevTools: колонка Size покажет «(disk cache)» или «(memory cache)», а галочка «Disable cache» имитирует первый заход.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>

@@ -1,0 +1,24 @@
+<section id="hf-basics">
+<h2>Как устроена форма</h2>
+<p>Форма — способ получить данные от пользователя: логин, поиск, заказ, комментарий. Модуль ведёт к разделу MDN <a href="https://developer.mozilla.org/ru/docs/Learn/Forms">Web Forms</a>, в дополнение — <a href="https://javascript.info/forms-controls">Forms and controls</a> на javascript.info, курс <a href="https://web.dev/learn/forms/">Learn Forms</a> и <a href="https://www.youtube.com/watch?v=PhRVJC0kBGE">вебинар RS School о формах</a>.</p>
+<pre><code>&lt;form action="/subscribe" method="post"&gt;
+  &lt;label for="email"&gt;Email&lt;/label&gt;
+  &lt;input id="email" name="email" type="email" required autocomplete="email"&gt;
+
+  &lt;button type="submit"&gt;Подписаться&lt;/button&gt;
+&lt;/form&gt;</code></pre>
+<ul>
+<li><code>action</code> — адрес, куда уйдут данные. Без него — на текущий адрес страницы.</li>
+<li><code>method</code> — <code>get</code> (по умолчанию: данные идут в адресную строку, <code>?email=a%40b.by</code>, подходит для поиска и фильтров) или <code>post</code> (данные в теле запроса — для всего, что меняет данные на сервере). Подробнее о методах — урок <a href="/lessons/client-server">Client-Server</a>.</li>
+<li><code>name</code> — ключ, под которым значение уйдёт на сервер. Поле <b>без <code>name</code> не отправляется вообще</b>. <code>id</code> — для связи с label и для CSS/JS, на отправку не влияет.</li>
+</ul>
+<h3 id="hf-label">label</h3>
+<p>У каждого поля должна быть подпись <code>&lt;label&gt;</code>. Связать можно двумя способами: <code>for</code> с <code>id</code> поля (как выше) или вложением: <code>&lt;label&gt;Email &lt;input type="email" name="email"&gt;&lt;/label&gt;</code>. Что это даёт:</p>
+<ul>
+<li>скринридер читает подпись, когда поле в фокусе;</li>
+<li>клик по подписи ставит фокус в поле или переключает чекбокс — попасть пальцем на телефоне проще.</li>
+</ul>
+<p><code>placeholder</code> подписью <b>не</b> является: он исчезает при вводе, часто слишком бледный и не всегда зачитывается. Он годится для примера формата: <code>placeholder="name@example.com"</code>.</p>
+<h3 id="hf-group">fieldset и legend</h3>
+<p>Связанные поля группируют <code>&lt;fieldset&gt;</code> с заголовком <code>&lt;legend&gt;</code>. Особенно важно для групп радиокнопок: без legend скринридер прочитает «Курьер, радиокнопка», но не скажет, что это выбор способа доставки. <code>&lt;fieldset disabled&gt;</code> отключает все поля внутри сразу.</p>
+</section>

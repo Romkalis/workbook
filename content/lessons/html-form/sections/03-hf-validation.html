@@ -1,0 +1,41 @@
+<section id="hf-validation">
+<h2>Валидация</h2>
+<p><b>Валидация</b> — проверка, что введены правильные данные. Её делают на двух уровнях: в браузере (быстрая подсказка пользователю) и <b>обязательно</b> на сервере. Проверку в браузере легко обойти: отключить JavaScript, убрать атрибут в DevTools, отправить запрос напрямую. Так что клиентская валидация — про удобство, а не про безопасность (подробнее — урок <a href="/lessons/web-security">Web Security</a>). Статья модуля — <a href="https://developer.mozilla.org/ru/docs/Learn/Forms/Form_validation">Form data validation</a>.</p>
+<h3 id="hf-builtin">Встроенная проверка атрибутами</h3>
+<pre><code>&lt;input name="login" required minlength="3" maxlength="20" pattern="[a-z0-9_]+"
+       title="Латинские строчные буквы, цифры и _"&gt;
+&lt;input name="age" type="number" min="14" max="120" step="1"&gt;
+&lt;input name="site" type="url"&gt;</code></pre>
+<ul>
+<li><code>required</code> — поле обязательно;</li>
+<li><code>minlength</code>/<code>maxlength</code> — длина текста; <code>maxlength</code> просто не даёт ввести больше;</li>
+<li><code>min</code>/<code>max</code>/<code>step</code> — для чисел и дат;</li>
+<li><code>pattern</code> — регулярное выражение, которому должно соответствовать <b>всё</b> значение (якоря <code>^</code> и <code>$</code> подразумеваются). Пустое необязательное поле <code>pattern</code> не проверяет;</li>
+<li><code>type="email"</code>/<code>"url"</code> — проверка формата.</li>
+</ul>
+<p>При отправке браузер проверяет все поля, показывает сообщение у первого неверного и форму не отправляет. Атрибут <code>novalidate</code> на форме отключает встроенные подсказки — когда вы показываете ошибки сами, но хотите пользоваться API проверки.</p>
+<h3 id="hf-css">Стилизация состояний</h3>
+<pre><code>input:invalid { border-color: crimson; }        /* сразу, даже пустое при загрузке */
+input:user-invalid { border-color: crimson; }   /* только после того, как пользователь взаимодействовал */
+input:valid { border-color: seagreen; }
+input:required + .hint::after { content: " *"; }
+input:focus-visible { outline: 2px solid; }</code></pre>
+<p><code>:invalid</code> срабатывает сразу при загрузке, и пустая форма встречает пользователя красными рамками. <code>:user-invalid</code> (поддерживается всеми основными браузерами с 2023 года, из общих знаний) включается только после ввода или попытки отправки — для показа ошибок обычно нужен он.</p>
+<h3 id="hf-api">Constraint Validation API</h3>
+<p>Из JavaScript у каждого поля есть:</p>
+<ul>
+<li><code>input.validity</code> — объект с флагами причин: <code>valueMissing</code>, <code>typeMismatch</code>, <code>patternMismatch</code>, <code>tooShort</code>, <code>rangeUnderflow</code>, <code>customError</code>… и итоговым <code>valid</code>;</li>
+<li><code>input.validationMessage</code> — текст ошибки браузера;</li>
+<li><code>input.checkValidity()</code> — проверить; <code>form.reportValidity()</code> — проверить и показать подсказки;</li>
+<li><code>input.setCustomValidity('текст')</code> — своя ошибка. Пока строка не пустая, поле считается неверным; <code>setCustomValidity('')</code> снимает ошибку.</li>
+</ul>
+<pre><code>const pass = form.elements.password;
+const repeat = form.elements.repeat;
+
+repeat.addEventListener('input', () =&gt; {
+  repeat.setCustomValidity(
+    repeat.value === pass.value ? '' : 'Пароли не совпадают',
+  );
+});</code></pre>
+<p>Частая ошибка — поставить <code>setCustomValidity('...')</code> и забыть очищать: поле навсегда останется неверным, и форма не отправится.</p>
+</section>

@@ -1,0 +1,62 @@
+<section id="cv-crosscheck">
+<h2>CV#3: вёрстка и кросс-чек</h2>
+<p>Третья часть — сверстать CV. Работа ведётся в ветке <code>cv-html-css</code> от <code>rsschool-cv-html</code>. Порядок: сделать вёрстку, оценить себя по критериям, смержить PR из <code>cv-html-css</code> в <code>gh-pages</code> (это деплой), затем открыть PR из <code>cv-html-css</code> в <code>main</code> с названием задания — его <b>не мержат</b>, по нему проверяющие ищут самооценку. В RS App → Cross-Check: Submit сдаётся <b>ссылка на деплой</b>. Требования для Stage 1 — <a href="https://github.com/rolling-scopes-school/tasks/blob/master/tasks/cv/cv-stage1.md">cv-stage1.md</a>.</p>
+<h3 id="cv-criteria">Критерии (максимум 150, пунктов на 160)</h3>
+<div class="tbl"><table>
+<thead><tr><th>Пункт</th><th>Баллы</th><th>Как выполнить</th></tr></thead>
+<tbody>
+<tr><td>Валидная вёрстка</td><td>10</td><td><a href="https://validator.w3.org/">validator.w3.org</a>: «No errors or warnings to show»</td></tr>
+<tr><td>Семантика</td><td>до 20</td><td>по 2 балла за каждый уникальный семантический тег (<code>header</code>, <code>nav</code>, <code>main</code>, <code>section</code>, <code>article</code>, <code>aside</code>, <code>figure</code>, <code>figcaption</code>, <code>footer</code>) и уровень заголовка; <code>h1</code> один</td></tr>
+<tr><td>CSS-стили</td><td>до 10</td><td>1 балл за каждый стилизованный элемент</td></tr>
+<tr><td>Контент в центрированном блоке</td><td>10</td><td>контейнер с <code>max-width</code> и <code>margin: 0 auto</code>; фон — во всю ширину</td></tr>
+<tr><td>Адаптивность</td><td>10</td><td>до 320px нет горизонтальной прокрутки, содержимое не теряется</td></tr>
+<tr><td>Адаптивное бургер-меню</td><td>10</td><td>пункты ведут на разделы, плавная прокрутка по якорям</td></tr>
+<tr><td>Фото с alt</td><td>10</td><td>пропорции не искажены (<code>object-fit</code> или <code>height: auto</code>)</td></tr>
+<tr><td>Контакты и навыки списками</td><td>10</td><td><code>ul &gt; li</code></td></tr>
+<tr><td>Все разделы CV</td><td>10</td><td>контакты, о себе, навыки, образование, английский</td></tr>
+<tr><td>Пример кода с подсветкой</td><td>10</td><td>текстом в <code>pre &gt; code</code>, подсветка — например, highlight.js</td></tr>
+<tr><td>Проекты картинками-ссылками</td><td>10</td><td>открываются в новой вкладке; название, описание, технологии</td></tr>
+<tr><td>CV на английском</td><td>10</td><td>—</td></tr>
+<tr><td>Требования к PR</td><td>10</td><td>ссылка на задание, скриншот, ссылка на деплой, самооценка по пунктам</td></tr>
+<tr><td>Видеорезюме</td><td>10</td><td>на английском, 3–5 минут, встроено видео (iframe), в описании YouTube — ссылка на транскрипцию</td></tr>
+<tr><td>Дизайн</td><td>10</td><td>не хуже примеров из задания (субъективно)</td></tr>
+</tbody></table></div>
+<p>Задание просит вывести самооценку в консоль браузера (<code>console.log</code>) по пунктам. В футер нужно добавить ссылку на ваш GitHub, год и логотип курса со ссылкой: пункт не оценивается, но без ссылки на GitHub проверяющий не найдёт ваш PR.</p>
+<h3 id="cv-burger">Бургер-меню и плавная прокрутка</h3>
+<pre><code>&lt;header class="header"&gt;
+  &lt;button class="burger" type="button" aria-expanded="false" aria-controls="menu"
+          aria-label="Open menu"&gt;☰&lt;/button&gt;
+  &lt;nav id="menu" class="menu"&gt;
+    &lt;ul&gt;
+      &lt;li&gt;&lt;a href="#about"&gt;About&lt;/a&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href="#skills"&gt;Skills&lt;/a&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href="#projects"&gt;Projects&lt;/a&gt;&lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/nav&gt;
+&lt;/header&gt;</code></pre>
+<pre><code>html { scroll-behavior: smooth; }               /* плавная прокрутка по якорям */
+section { scroll-margin-top: 64px; }            /* чтобы фиксированная шапка не перекрывала заголовок */
+.burger { display: none; }
+@media (width &lt; 768px) {
+  .burger { display: block; }
+  .menu { display: none; }
+  .menu.is-open { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }</code></pre>
+<pre><code>const burger = document.querySelector('.burger');
+const menu = document.querySelector('#menu');
+
+burger.addEventListener('click', () =&gt; {
+  const open = menu.classList.toggle('is-open');
+  burger.setAttribute('aria-expanded', String(open));
+});
+menu.addEventListener('click', (e) =&gt; {          // закрыть после выбора пункта
+  if (e.target.closest('a')) {
+    menu.classList.remove('is-open');
+    burger.setAttribute('aria-expanded', 'false');
+  }
+});</code></pre>
+<p>Кнопка — настоящий <code>&lt;button&gt;</code>: работает с клавиатуры. <code>aria-expanded</code> сообщает скринридеру, открыто ли меню. Плавная прокрутка не требует JavaScript.</p>
+<h3 id="cv-check-others">Как проверять чужие работы</h3>
+<p>Кросс-чек стартует после дедлайна (по заданию — утром во вторник) и длится до четверга 23:59 UTC. Работы на проверку — в RS App → Cross-Check: Review, форма с пунктами — в <a href="https://rolling-scopes-school.github.io/checklist/">чек-листе</a>. Чтобы получить баллы за своё задание, нужно проверить все выданные вам работы. Проверяйте по критериям, а не по вкусу: за каждый снятый балл пишите, что именно не так и как это увидеть. Порядок проведения — <a href="https://rs.school/ru/docs/cross-check-flow">cross-check flow</a>.</p>
+</section>

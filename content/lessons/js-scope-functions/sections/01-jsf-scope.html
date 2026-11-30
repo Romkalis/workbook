@@ -1,0 +1,32 @@
+<section id="jsf-scope">
+<h2>Области видимости</h2>
+<p><b>Область видимости</b> (scope) — часть программы, где переменная доступна по имени. Модуль ведёт к статье freeCodeCamp <a href="https://www.freecodecamp.org/news/scope-and-closures-in-javascript/">Scope and Closures</a>; по-русски то же есть в главе <a href="https://learn.javascript.ru/closure">«Замыкание»</a>.</p>
+<h3 id="jsf-kinds">Глобальная, функциональная, блочная</h3>
+<ul>
+<li><b>Глобальная</b> — переменные вне всех функций и блоков. Видны везде. В модулях (<code>type="module"</code>) у каждого файла своя верхняя область, и глобальной она не является.</li>
+<li><b>Функциональная</b> — всё, что объявлено внутри функции (включая <code>var</code> и параметры), видно только в ней.</li>
+<li><b>Блочная</b> — <code>let</code>, <code>const</code> и <code>class</code> видны только внутри ближайших фигурных скобок: <code>if</code>, <code>for</code>, просто <code>{ }</code>. <code>var</code> блоки игнорирует.</li>
+</ul>
+<p>Области вкладываются друг в друга. Изнутри видно всё снаружи, снаружи внутрь — нет. Если имя не найдено в текущей области, движок ищет его во внешней, потом ещё выше, до глобальной. Это <b>цепочка областей видимости</b>. Если имя нигде не найдено — <code>ReferenceError</code>. Переменная внутри может <b>затенить</b> (shadow) одноимённую снаружи.</p>
+<h3 id="jsf-hoisting">Всплытие и TDZ</h3>
+<p>Перед выполнением кода движок проходит по области и регистрирует все объявления (<a href="https://www.freecodecamp.org/news/what-is-hoisting-in-javascript-3/">Hoisting</a>). Поэтому говорят, что объявления «всплывают». Ведут себя они по-разному:</p>
+<div class="tbl"><table>
+<thead><tr><th>Объявление</th><th>До строки объявления</th></tr></thead>
+<tbody>
+<tr><td><code>function f() {}</code></td><td>доступна целиком, можно вызывать</td></tr>
+<tr><td><code>var x</code></td><td>существует и равна <code>undefined</code></td></tr>
+<tr><td><code>let</code>, <code>const</code>, <code>class</code></td><td>существуют, но обращение бросает <code>ReferenceError</code> — это <a href="https://www.freecodecamp.org/news/what-is-the-temporal-dead-zone/">временная мёртвая зона</a></td></tr>
+<tr><td><code>var f = () =&gt; {}</code></td><td>как <code>var</code>: <code>f</code> равна <code>undefined</code>, вызов даёт <code>TypeError: f is not a function</code></td></tr>
+</tbody></table></div>
+<p>TDZ кажется неудобством, но она ловит ошибки: использование переменной до присваивания почти всегда баг, и лучше узнать о нём сразу.</p>
+<h3 id="jsf-lexical">Лексическая (статическая) область видимости</h3>
+<p>В JavaScript область видимости <b>лексическая</b>: то, какие переменные видны функции, определяется местом, где функция <b>написана</b>, а не местом, откуда её вызвали (статья модуля <a href="https://benmyers.dev/blog/scope/#lexical-scope-versus-dynamic-scope">Lexical vs Dynamic Scope</a>).</p>
+<pre><code>const x = 'global';
+function inner() { return x; }
+function outer() {
+  const x = 'outer';
+  return inner();
+}
+outer(); // 'global'</code></pre>
+<p><code>inner</code> написана на верхнем уровне, поэтому видит глобальную <code>x</code>, хотя вызвана изнутри <code>outer</code>. При <b>динамической</b> области (она есть в Bash и старых Lisp) ответ был бы <code>'outer'</code>. В JavaScript «динамически» определяется только одно — <code>this</code>, о нём ниже.</p>
+</section>

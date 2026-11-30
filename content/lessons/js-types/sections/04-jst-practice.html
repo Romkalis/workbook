@@ -1,0 +1,82 @@
+<section id="jst-practice">
+<h2>Задачи для тренировки</h2>
+<p>Все ответы проверены в Node.js 22.</p>
+<article class="task" id="jst-t-ref" data-task="js-types/jst-t-ref">
+<h4>Задача 1. Чей массив? <span class="lvl">★☆☆ разминка</span></h4>
+<pre><code>const a = [1, 2];
+const b = a;
+b.push(3);
+const c = [...a];
+c.push(4);
+console.log(a.length, b.length, c.length, a === b, a === c);</code></pre><p>Что выведет консоль?</p>
+<p class="why"><b>Зачем:</b> ссылочная природа объектов — самая частая причина «данные поменялись сами».</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>3 3 4 true false</code>. <code>b</code> — та же ссылка, поэтому <code>push</code> в <code>b</code> меняет и <code>a</code>. Spread <code>[...a]</code> создаёт новый массив (в момент копирования в <code>a</code> уже три элемента), и он живёт отдельно. Копия поверхностная: если бы элементы были объектами, они остались бы общими.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jst-t-args" data-task="js-types/jst-t-args">
+<h4>Задача 2. Функция и объект <span class="lvl">★★☆ практика</span></h4>
+<p>Что окажется в <code>cart</code> после вызова?</p><pre><code>function reset(c) {
+  c.items.length = 0;
+  c = { items: ["new"] };
+}
+const cart = { items: ["a", "b"] };
+reset(cart);</code></pre>
+<p class="why"><b>Зачем:</b> понимание передачи «копии ссылки» нужно, чтобы не портить чужие данные в функциях.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>{ items: [] }</code>. Первая строка меняет массив по ссылке, которая общая с <code>cart</code>, — массив опустел. Вторая строка только перенаправляет локальный параметр <code>c</code> на новый объект, <code>cart</code> снаружи это не трогает.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jst-t-type" data-task="js-types/jst-t-type">
+<h4>Задача 3. Точный тип <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите <code>getType(x)</code>, которая возвращает <code>"null"</code>, <code>"array"</code>, <code>"date"</code> и обычные названия <code>typeof</code> для остального.</p>
+<p class="why"><b>Зачем:</b> typeof сам по себе не различает null, массивы и объекты, а такая проверка нужна в валидации данных.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function getType(x) {
+  if (x === null) return "null";
+  if (Array.isArray(x)) return "array";
+  if (x instanceof Date) return "date";
+  return typeof x;
+}</code></pre>
+<p>Вариант для любых встроенных типов: <code>Object.prototype.toString.call(x).slice(8, -1).toLowerCase()</code> — он даёт <code>"null"</code>, <code>"array"</code>, <code>"date"</code>, <code>"map"</code>, <code>"regexp"</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jst-t-nan" data-task="js-types/jst-t-nan">
+<h4>Задача 4. Проверка на NaN <span class="lvl">★★★ с подвохом</span></h4>
+<p>Что вернут <code>isNaN("abc")</code>, <code>Number.isNaN("abc")</code>, <code>[NaN].includes(NaN)</code>, <code>[NaN].indexOf(NaN)</code>?</p>
+<p class="why"><b>Зачем:</b> NaN — единственное значение, не равное самому себе, и разные методы обходят это по-разному.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>true</code>, <code>false</code>, <code>true</code>, <code>-1</code>. Глобальный <code>isNaN</code> сначала превращает строку в число, получает <code>NaN</code> и отвечает «да». <code>Number.isNaN</code> не преобразует: строка — не <code>NaN</code>. <code>includes</code> сравнивает по алгоритму SameValueZero, который считает <code>NaN</code> равным <code>NaN</code>, а <code>indexOf</code> — через <code>===</code> и не находит.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jst-t-big" data-task="js-types/jst-t-big">
+<h4>Задача 5. Факториал 25 <span class="lvl">★★☆ практика</span></h4>
+<p>Посчитайте 25! точно. Почему обычный <code>number</code> не подходит?</p>
+<p class="why"><b>Зачем:</b> BigInt — единственный встроенный способ точно считать большие целые.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function factorial(n) {
+  let r = 1n;
+  for (let i = 2n; i &lt;= BigInt(n); i++) r *= i;
+  return r;
+}
+factorial(25); // 15511210043330985984000000n</code></pre>
+<p>25! ≈ 1,55·10<sup>25</sup>, далеко за <code>MAX_SAFE_INTEGER</code> (≈ 9·10<sup>15</sup>). В <code>number</code> получится <code>1.5511210043330986e+25</code>: младшие цифры потеряны. Обратите внимание, что счётчик тоже BigInt (<code>2n</code>): смешивать типы нельзя.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jst-t-wrap" data-task="js-types/jst-t-wrap">
+<h4>Задача 6. Свойство у строки <span class="lvl">★★★ с подвохом</span></h4>
+<pre><code>const s = "hello";
+s.count = 1;
+console.log(s.count);</code></pre><p>Что выведет код без строгого режима? А в строгом?</p>
+<p class="why"><b>Зачем:</b> объекты-обёртки объясняют, почему у примитивов есть методы, но нет своих свойств.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Без строгого режима — <code>undefined</code>: свойство записывается во временную обёртку, которая тут же выбрасывается, а при чтении создаётся новая, пустая. В строгом режиме запись бросит <code>TypeError: Cannot create property &#39;count&#39; on string &#39;hello&#39;</code>. Это ещё одна причина писать в модулях: там строгий режим включён всегда, и такие ошибки видны сразу.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>

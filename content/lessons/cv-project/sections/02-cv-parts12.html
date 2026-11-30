@@ -1,0 +1,39 @@
+<section id="cv-parts12">
+<h2>CV#1 и CV#2: Markdown и заготовка HTML</h2>
+<h3 id="cv-md">CV#1. Markdown &amp; Git (автотест, ~2 часа)</h3>
+<p>Требования — <a href="https://github.com/rolling-scopes-school/tasks/blob/master/tasks/cv/git-markdown.md">git-markdown.md</a>.</p>
+<ol>
+<li>Создать на GitHub репозиторий <code>rsschool-cv</code>. В ветке <code>main</code> должен быть <b>только</b> <code>README.md</code>.</li>
+<li>От <code>main</code> создать ветку <code>gh-pages</code>.</li>
+<li>В <code>gh-pages</code> — файл <code>cv.md</code> с резюме в Markdown и не меньше <b>трёх</b> коммитов с правильными префиксами.</li>
+<li>В <code>README.md</code> ветки <code>gh-pages</code> добавить ссылку <code>https://GITHUB-USERNAME.github.io/rsschool-cv/cv</code>.</li>
+<li>Создать pull request из <code>gh-pages</code> в <code>main</code> с названием <code>Markdown &amp; Git</code> и описанием по схеме. <b>Не мержить.</b></li>
+<li>Сдать в RS App → Auto-Test → выбрать задание → Submit. Сабмитить можно сколько угодно раз до дедлайна, засчитывается последний.</li>
+</ol>
+<pre><code>git clone git@github.com:USERNAME/rsschool-cv.git
+cd rsschool-cv
+git switch -c gh-pages
+# создать cv.md
+git add cv.md
+git commit -m "init: add cv.md"
+git commit -am "feat: add skills section"     # после правок
+git commit -am "docs: add link to deploy in README"
+git push -u origin gh-pages</code></pre>
+<p>Бот проверяет префиксы коммитов, их количество, название PR и заполненность пунктов описания. Если автотест пишет «Temporary Github Error. Cannot get commits», ничего исправлять не надо — сдайте позже: это лимит запросов GitHub.</p>
+<h3 id="cv-html">CV#2. HTML, CSS &amp; Git Basics (автотест, ~1 час)</h3>
+<p>Требования — <a href="https://github.com/rolling-scopes-school/tasks/blob/master/tasks/cv/html-css-git.md">html-css-git.md</a>.</p>
+<ol>
+<li>От <code>gh-pages</code> создать ветку <code>rsschool-cv-html</code>.</li>
+<li>Добавить <code>index.html</code> и <code>style.css</code> — пустой шаблон или минимальное содержимое; вёрстка будет в следующей части.</li>
+<li>В <code>README.md</code> этой ветки — ссылка <code>https://GITHUB-USERNAME.github.io/rsschool-cv/</code>.</li>
+<li>PR из <code>rsschool-cv-html</code> в <code>gh-pages</code> с названием <code>HTML, CSS &amp; Git Basics</code>, описание по схеме — и <b>этот PR мержится</b>.</li>
+</ol>
+<p>HTML проверяется валидатором. Что чаще всего ломает автотест:</p>
+<ul>
+<li>нет атрибута <code>lang</code> у <code>&lt;html&gt;</code> (в шаблоне W3Schools, на который ссылается задание, его нет — задание само об этом предупреждает);</li>
+<li>пробелы в конце строк;</li>
+<li>слеш у пустых тегов: <code>&lt;br /&gt;</code>, <code>&lt;meta ... /&gt;</code>;</li>
+<li>неэкранированные <code>&lt;</code>, <code>&gt;</code>, <code>&amp;</code> в тексте (урок <a href="/lessons/html-basics#htb-elements">HTML Basics</a>).</li>
+</ul>
+<p>Шаблон в VS Code — <code>!</code> и Enter в пустом файле; затем поменяйте <code>lang="en"</code> по языку CV и удалите лишнее.</p>
+</section>

@@ -1,0 +1,95 @@
+<section id="hf-practice">
+<h2>Задачи для тренировки</h2>
+<p>Проверяйте решения в браузере с открытыми DevTools. Вкладка Network покажет, что ушло на сервер.</p>
+<article class="task" id="hf-t-missing" data-task="html-form/hf-t-missing">
+<h4>Задача 1. Пустые данные <span class="lvl">★☆☆ разминка</span></h4>
+<pre><code>&lt;form action="/search"&gt;
+  &lt;input id="q" type="search"&gt;
+  &lt;button&gt;Найти&lt;/button&gt;
+&lt;/form&gt;</code></pre><p>Пользователь ввёл «css» и нажал «Найти». Адрес стал <code>/search?</code> — без запроса. Почему?</p>
+<p class="why"><b>Зачем:</b> поле без name — самая частая причина «форма отправляет пустоту».</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>У поля нет <code>name</code>, а отправляются только поля с <code>name</code>. <code>id</code> для отправки не используется. Исправление: <code>&lt;input id="q" name="q" type="search"&gt;</code> → <code>/search?q=css</code>. Заодно не хватает подписи: <code>&lt;label for="q"&gt;Поиск&lt;/label&gt;</code> (её можно скрыть визуально, но оставить для скринридера).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="hf-t-button" data-task="html-form/hf-t-button">
+<h4>Задача 2. Кнопка-предатель <span class="lvl">★☆☆ разминка</span></h4>
+<p>В форме входа есть кнопка-глазик <code>&lt;button onclick="togglePassword()"&gt;👁&lt;/button&gt;</code>. Каждый клик по ней отправляет форму. Почему?</p>
+<p class="why"><b>Зачем:</b> тип кнопки по умолчанию внутри формы — submit.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Кнопка без <code>type</code> внутри формы — <code>type="submit"</code>. Исправление: <code>&lt;button type="button" aria-label="Показать пароль"&gt;</code>. <code>aria-label</code> нужен, потому что эмодзи не объясняет действие скринридеру.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="hf-t-radio" data-task="html-form/hf-t-radio">
+<h4>Задача 3. Радиокнопки <span class="lvl">★★☆ практика</span></h4>
+<p>Сверстайте выбор доставки: «Курьер», «Самовывоз», «Почта», по умолчанию — самовывоз, обязательно к выбору. Чтобы скринридер понимал вопрос.</p>
+<p class="why"><b>Зачем:</b> группа радиокнопок проверяет понимание name, label, fieldset одновременно.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>&lt;fieldset&gt;
+  &lt;legend&gt;Способ доставки&lt;/legend&gt;
+  &lt;label&gt;&lt;input type="radio" name="delivery" value="courier" required&gt; Курьер&lt;/label&gt;
+  &lt;label&gt;&lt;input type="radio" name="delivery" value="pickup" checked&gt; Самовывоз&lt;/label&gt;
+  &lt;label&gt;&lt;input type="radio" name="delivery" value="post"&gt; Почта&lt;/label&gt;
+&lt;/fieldset&gt;</code></pre>
+<p>Одинаковый <code>name</code> делает кнопки одной группой: выбрать можно только одну. <code>value</code> уходит на сервер (без него отправится <code>"on"</code>). <code>required</code> достаточно на одной кнопке группы. <code>legend</code> скринридер прочитает вместе с вариантом.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="hf-t-pattern" data-task="html-form/hf-t-pattern">
+<h4>Задача 4. Поле индекса <span class="lvl">★★☆ практика</span></h4>
+<p>Нужно поле белорусского почтового индекса: ровно 6 цифр, на телефоне — цифровая клавиатура, ведущие нули не терять. Какие атрибуты?</p>
+<p class="why"><b>Зачем:</b> выбор между type=number и pattern — частый вопрос теста.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>&lt;label for="zip"&gt;Индекс&lt;/label&gt;
+&lt;input id="zip" name="zip" type="text" inputmode="numeric"
+       pattern="[0-9]{6}" maxlength="6" autocomplete="postal-code" required&gt;</code></pre>
+<p><code>type="number"</code> не подходит: индекс — не число, с ним не считают, а ведущие нули потеряются. <code>inputmode="numeric"</code> даёт цифровую клавиатуру, <code>pattern</code> проверяет формат (весь ввод целиком), <code>maxlength</code> не даёт ввести седьмую цифру.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="hf-t-confirm" data-task="html-form/hf-t-confirm">
+<h4>Задача 5. Совпадение паролей <span class="lvl">★★☆ практика</span></h4>
+<p>В форме два поля: <code>password</code> и <code>repeat</code>. Сделайте, чтобы форма не отправлялась при несовпадении, и браузер показывал сообщение «Пароли не совпадают». Учтите, что пользователь может поменять первое поле после второго.</p>
+<p class="why"><b>Зачем:</b> setCustomValidity — главный инструмент своих правил поверх встроенной проверки.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const { password, repeat } = form.elements;
+
+function checkMatch() {
+  repeat.setCustomValidity(
+    repeat.value === password.value ? "" : "Пароли не совпадают",
+  );
+}
+password.addEventListener("input", checkMatch);
+repeat.addEventListener("input", checkMatch);</code></pre>
+<p>Проверка вешается на оба поля, иначе после изменения первого поля ошибка «застрянет» или не появится. Пустая строка снимает ошибку — без этого форма никогда не отправится. Сервер всё равно должен проверить пароль сам.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="hf-t-formdata" data-task="html-form/hf-t-formdata">
+<h4>Задача 6. Что соберёт FormData <span class="lvl">★★★ с подвохом</span></h4>
+<pre><code>&lt;form id="f"&gt;
+  &lt;input name="name" value="Аня"&gt;
+  &lt;input name="email" value="a@b.by" disabled&gt;
+  &lt;input name="news" type="checkbox"&gt;
+  &lt;input name="tag" type="checkbox" value="js" checked&gt;
+  &lt;input name="tag" type="checkbox" value="css" checked&gt;
+  &lt;input id="note" value="без имени"&gt;
+&lt;/form&gt;</code></pre><p>Что вернёт <code>Object.fromEntries(new FormData(f))</code>? Как получить все теги?</p>
+<p class="why"><b>Зачем:</b> FormData повторяет правила обычной отправки, и о них легко забыть.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>{ name: "Аня", tag: "css" }</code>. <code>email</code> отключён и не отправляется. Неотмеченный <code>news</code> не попадает вовсе (не <code>false</code>, а отсутствует). Поле без <code>name</code> пропущено. Два <code>tag</code> — две записи, а <code>Object.fromEntries</code> оставил последнюю. Все значения: <code>new FormData(f).getAll("tag")</code> → <code>["js", "css"]</code>. Если поле нельзя менять, но отправить нужно, вместо <code>disabled</code> ставят <code>readonly</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="hf-t-events" data-task="html-form/hf-t-events">
+<h4>Задача 7. input или change <span class="lvl">★★☆ практика</span></h4>
+<p>Нужно: (а) показывать счётчик символов под textarea; (б) отправить запрос, когда пользователь выбрал город в select; (в) проверить логин на занятость, когда пользователь ушёл из поля. Какие события?</p>
+<p class="why"><b>Зачем:</b> события input и change путают чаще всего.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>(а) <code>input</code> — срабатывает на каждый символ. (б) <code>change</code> — для select он происходит сразу при выборе (подойдёт и <code>input</code>). (в) <code>change</code> или <code>blur</code> — для текстового поля <code>change</code> приходит при потере фокуса, и только если значение изменилось, поэтому лишних запросов не будет. Если проверять во время набора, обработчик <code>input</code> оборачивают в <code>debounce</code>, чтобы не слать запрос на каждую букву.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>

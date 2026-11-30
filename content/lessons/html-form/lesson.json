@@ -1,0 +1,10 @@
+{
+  "slug": "html-form",
+  "title": "HTML Form — формы и валидация",
+  "stage": 1,
+  "order": 0.4,
+  "kicker": "RS School · Stage 1 · [St1] HTML Form",
+  "heading": "HTML-формы: поля, подписи, встроенная валидация и события",
+  "lead": "Как устроена форма и что происходит при отправке: action, method, name. Типы input, textarea, select, кнопки, label, fieldset и legend. Встроенная валидация атрибутами required, pattern, min, max, minlength и её стилизация через :invalid и :user-invalid. Constraint Validation API, свои сообщения об ошибках, события submit, input, change, focus и blur, FormData и отправка через fetch.",
+  "chips": ["~4 часа", "4 раздела + источники", "7 задач с решениями", "10 вопросов с объяснениями"]
+}

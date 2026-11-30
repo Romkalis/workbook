@@ -1,0 +1,20 @@
+<section id="jst-rare">
+<h2>BigInt и Symbol</h2>
+<h3 id="jst-bigint">BigInt</h3>
+<p>Тип <code>number</code> точно хранит целые числа только до <code>Number.MAX_SAFE_INTEGER</code> = 9 007 199 254 740 991 (2<sup>53</sup> − 1). Дальше начинаются потери: <code>2 ** 53 === 2 ** 53 + 1</code> — <code>true</code>. Для больших целых есть <a href="https://learn.javascript.ru/bigint">BigInt</a>: число с буквой <code>n</code> в конце, <code>2n ** 64n</code> — 18446744073709551616n.</p>
+<ul>
+<li>Смешивать BigInt и number в арифметике нельзя: <code>1n + 1</code> — <code>TypeError</code>. Нужно явно: <code>1n + BigInt(1)</code>.</li>
+<li>Сравнивать можно: <code>1n == 1</code> — <code>true</code>, <code>1n === 1</code> — <code>false</code> (разные типы).</li>
+<li>Деление целочисленное: <code>7n / 2n</code> — <code>3n</code>.</li>
+</ul>
+<p>Где встречается: идентификаторы из баз данных и API (например, id в Twitter API длиннее 2<sup>53</sup>, их отдают строкой как раз поэтому), криптография, точные вычисления.</p>
+<h3 id="jst-symbol">Symbol</h3>
+<p><a href="https://learn.javascript.ru/symbol">Символ</a> — уникальное значение, которое используют как ключ свойства. <code>Symbol('id') === Symbol('id')</code> — <code>false</code>: описание в скобках нужно только для отладки. Свойства с ключом-символом не видны в <code>Object.keys</code>, <code>for...in</code> и <code>JSON.stringify</code>, поэтому символ подходит, чтобы добавить «служебное» свойство чужому объекту без риска конфликта имён.</p>
+<pre><code>const id = Symbol('id');
+const user = { name: 'Аня', [id]: 42 };
+Object.keys(user);       // ['name']
+JSON.stringify(user);    // '{"name":"Аня"}'
+user[id];                // 42</code></pre>
+<p>Ещё есть глобальный реестр: <code>Symbol.for('k') === Symbol.for('k')</code> — <code>true</code>. И <b>известные символы</b> вроде <code>Symbol.iterator</code>: через них объект сообщает языку, как с ним работать. Например, наличие метода <code>[Symbol.iterator]</code> делает объект перебираемым в <code>for...of</code>. Подробнее о символах — в уроке <a href="/lessons/js-evolution">JS Evolution</a>.</p>
+<p>Символ не приводится к строке неявно: <code>`${Symbol('a')}`</code> бросает <code>TypeError</code>, а <code>String(Symbol('a'))</code> даёт <code>'Symbol(a)'</code>.</p>
+</section>

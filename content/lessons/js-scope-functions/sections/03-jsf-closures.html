@@ -1,0 +1,54 @@
+<section id="jsf-closures">
+<h2>Замыкания и таймеры</h2>
+<h3 id="jsf-closure">Замыкание</h3>
+<p><b>Замыкание</b> (closure) — функция вместе с переменными внешней области, где она была создана. Функция «помнит» их и после того, как внешняя функция завершилась (<a href="https://benmyers.dev/blog/scope/#closures">статья модуля</a>, <a href="https://developer.mozilla.org/ru/docs/Web/JavaScript/Guide/Closures">MDN</a>).</p>
+<pre><code>function createCounter() {
+  let count = 0; // недоступна снаружи
+  return {
+    inc: () =&gt; ++count,
+    get: () =&gt; count,
+  };
+}
+const c = createCounter();
+c.inc(); c.inc();
+c.get();               // 2
+createCounter().get(); // 0 — у каждого вызова своя count</code></pre>
+<figure class="dg"><div class="dg-title">createCounter() и замыкание</div><ol class="seqlist n3" aria-hidden="true"><li class="card lit" style="--i:0">Вызов createCounter создаёт новое окружение с count = 0.</li><li class="card lit" style="--i:1">Функции inc и get создаются внутри и получают ссылку на это окружение.</li><li class="card lit" style="--i:2">createCounter завершилась, но окружение живёт, пока на него ссылаются inc и get.</li></ol><figcaption>Каждый вызов внешней функции создаёт новое окружение переменных. Внутренние функции хранят ссылку на него, поэтому переменная count не исчезает после выхода из createCounter и недоступна никому, кроме inc и get.</figcaption></figure>
+<p>Зачем: приватное состояние (как выше), фабрики функций (<code>makeMultiplier(2)</code>), кэширование, обработчики событий, которые помнят свои данные. Цена: пока замыкание живо, живут и его переменные — забытый обработчик может держать в памяти большой объект.</p>
+<h3 id="jsf-loop">Замыкания в цикле</h3>
+<p>Классическая задача с собеседований (<a href="https://www.freecodecamp.org/news/thrown-for-a-loop-understanding-for-loops-and-timeouts-in-javascript-558d8255d8a4">статья модуля</a>):</p>
+<pre><code>for (var i = 0; i &lt; 3; i++) setTimeout(() =&gt; console.log(i), 0); // 3 3 3
+for (let j = 0; j &lt; 3; j++) setTimeout(() =&gt; console.log(j), 0); // 0 1 2</code></pre>
+<p>Колбэки <code>setTimeout</code> выполняются после окончания цикла. С <code>var</code> переменная <code>i</code> одна на всю функцию, и к моменту вызова она уже равна 3. С <code>let</code> на каждой итерации создаётся новая привязка <code>j</code>, и каждый колбэк замыкает свою. До ES2015 проблему решали функцией, вызванной сразу (IIFE): <code>(function (k) { setTimeout(() =&gt; console.log(k)); })(i)</code>.</p>
+<h3 id="jsf-chaining">Цепочки вызовов</h3>
+<p>Если метод возвращает <code>this</code>, вызовы можно цеплять (<a href="https://www.geeksforgeeks.org/method-chaining-in-javascript/">Method chaining</a>): так устроены jQuery, построители запросов, <code>Map.prototype.set</code>.</p>
+<pre><code>const calc = {
+  value: 0,
+  add(n) { this.value += n; return this; },
+  mul(n) { this.value *= n; return this; },
+};
+calc.add(2).mul(5).add(1).value; // 11</code></pre>
+<p>Методы массивов <code>arr.filter().map()</code> — тоже цепочка, но каждый возвращает новый массив, а не <code>this</code>.</p>
+<h3 id="jsf-decorator">Декораторы</h3>
+<p><b>Декоратор</b> — функция, которая принимает функцию и возвращает новую с дополнительным поведением, не меняя исходную (<a href="https://learn.javascript.ru/call-apply-decorators">«Декораторы и переадресация вызова»</a>). Пример — кэширование:</p>
+<pre><code>function cached(fn) {
+  const cache = new Map();
+  return function (n) {
+    if (!cache.has(n)) cache.set(n, fn.call(this, n));
+    return cache.get(n);
+  };
+}
+const slowSquare = (n) =&gt; { /* долгие вычисления */ return n * n; };
+const fastSquare = cached(slowSquare);
+fastSquare(4); fastSquare(4); // считается один раз</code></pre>
+<p><code>fn.call(this, n)</code> переадресует контекст: если декорированную функцию вызовут как метод, исходная получит правильный <code>this</code>. Похожие декораторы — <code>debounce</code> и <code>throttle</code> из урока <a href="/lessons/core-js-functions">core-js-functions</a>.</p>
+<h3 id="jsf-timers">setTimeout и setInterval</h3>
+<p>Планирование вызова (<a href="https://learn.javascript.ru/settimeout-setinterval">«Планирование»</a>):</p>
+<ul>
+<li><code>setTimeout(fn, ms, ...args)</code> — вызвать один раз не раньше чем через <code>ms</code> миллисекунд. Возвращает id, отмена — <code>clearTimeout(id)</code>.</li>
+<li><code>setInterval(fn, ms)</code> — вызывать повторно с интервалом, отмена — <code>clearInterval(id)</code>.</li>
+<li>Задержка — минимальная, а не точная. Даже <code>setTimeout(fn, 0)</code> выполнится только после всего синхронного кода. Почему — урок <a href="/lessons/eventloop-animation">Event Loop &amp; Animation</a>.</li>
+<li>Частая ошибка: <code>setTimeout(fn(), 1000)</code> — функция вызывается сразу, а в таймер передаётся её результат. Нужно <code>setTimeout(fn, 1000)</code>.</li>
+<li>Вложенный <code>setTimeout</code>, который в конце планирует сам себя, гарантирует паузу <i>между</i> вызовами; <code>setInterval</code> отсчитывает от начала вызовов, и долгий колбэк «съедает» паузу.</li>
+</ul>
+</section>

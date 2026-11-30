@@ -1,0 +1,65 @@
+<section id="sass-reuse">
+<h2>Миксины, наследование, функции, логика</h2>
+<h3 id="sass-mixins">Миксины</h3>
+<p><b>Миксин</b> — именованный кусок стилей с параметрами, который вставляется туда, где его подключили.</p>
+<pre><code>@mixin flex-center($direction: row) {
+  display: flex;
+  flex-direction: $direction;
+  justify-content: center;
+  align-items: center;
+}
+
+@mixin respond($min) {
+  @media (width &gt;= $min) { @content; }   // @content — блок, переданный при вызове
+}
+
+.hero {
+  @include flex-center(column);
+  padding: 16px;
+  @include respond(768px) { padding: 48px; }
+}</code></pre>
+<p>Компилируется в обычные свойства внутри <code>.hero</code> и отдельный <code>@media</code> с <code>.hero { padding: 48px }</code>. Медиазапрос можно писать прямо внутри правила и без миксина — Sass сам «вынесет» его наружу. Это держит все стили компонента рядом.</p>
+<h3 id="sass-extend">@extend и плейсхолдеры</h3>
+<pre><code>%message {                 // плейсхолдер: сам в CSS не попадает
+  padding: 12px;
+  border: 1px solid;
+}
+.success { @extend %message; border-color: green; }
+.error   { @extend %message; border-color: red; }
+
+/* результат */
+.success, .error { padding: 12px; border: 1px solid; }
+.success { border-color: green; }
+.error { border-color: red; }</code></pre>
+<p>Разница с миксином: <code>@include</code> копирует свойства в каждое место, <code>@extend</code> дописывает селектор к общему правилу. <code>@extend</code> даёт меньше CSS, но склеивает селекторы из разных мест файла, что неожиданно меняет порядок каскада. Не работает внутри <code>@media</code> для правил снаружи. Многие команды (и <a href="https://sass-guidelin.es/">Sass Guidelines</a>, из общих знаний) советуют обходиться миксинами, а <code>@extend</code> применять только с плейсхолдерами.</p>
+<h3 id="sass-functions">Функции и математика</h3>
+<pre><code>@use "sass:math";
+@use "sass:color";
+
+@function rem($px, $base: 16px) {
+  @return math.div($px, $base) * 1rem;
+}
+
+.title {
+  font-size: rem(24px);                              // 1.5rem
+  width: math.percentage(math.div(1, 3));            // 33.3333333333%
+  background: color.adjust($primary, $lightness: -10%);
+}</code></pre>
+<p>Деление через <code>/</code> в Sass устарело (косая черта в CSS значит другое, как в <code>grid-area: 1 / 2</code>), используют <code>math.div</code>. Встроенные модули: <code>sass:math</code>, <code>sass:color</code>, <code>sass:string</code>, <code>sass:list</code>, <code>sass:map</code>. Старые глобальные функции вроде <code>darken()</code> ещё работают, но тоже объявлены устаревшими.</p>
+<h3 id="sass-logic">Условия, циклы, карты</h3>
+<pre><code>$breakpoints: (sm: 480px, md: 768px, lg: 1024px);   // карта (map)
+
+@each $name, $size in $breakpoints {
+  .container-#{$name} { max-width: $size; }
+}
+
+@for $i from 1 through 4 {
+  .mt-#{$i} { margin-top: $i * 4px; }               // .mt-1 … .mt-4
+}
+
+@mixin theme($dark: false) {
+  @if $dark { background: #111; color: #eee; }
+  @else { background: #fff; color: #111; }
+}</code></pre>
+<p><code>through</code> включает последнее значение, <code>to</code> — нет: <code>@for $i from 1 to 4</code> даст 1, 2, 3. Циклы генерируют наборы утилитарных классов и цветовые палитры. Генерировать сотни классов, которые не используются, не стоит: CSS-файл раздувается.</p>
+</section>

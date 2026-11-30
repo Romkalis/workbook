@@ -1,0 +1,54 @@
+<section id="htb-content">
+<h2>Текст, ссылки, списки, таблицы, картинки</h2>
+<h3 id="htb-text">Текст</h3>
+<ul>
+<li><code>&lt;h1&gt;</code>…<code>&lt;h6&gt;</code> — заголовки шести уровней. Уровень означает место в структуре, а не размер шрифта: размер меняют в CSS. <code>h1</code> обычно один на странице, уровни не пропускают (после <code>h2</code> идёт <code>h3</code>, а не <code>h5</code>).</li>
+<li><code>&lt;p&gt;</code> — абзац. <code>&lt;br&gt;</code> — перенос строки внутри абзаца (в стихах, адресах), а не для отступов.</li>
+<li><code>&lt;strong&gt;</code> — важное, <code>&lt;em&gt;</code> — смысловое ударение. <code>&lt;b&gt;</code> и <code>&lt;i&gt;</code> выделяют визуально без дополнительного смысла (термин, название).</li>
+<li><code>&lt;blockquote&gt;</code> — цитата-блок, <code>&lt;q&gt;</code> — цитата в строке, <code>&lt;code&gt;</code> — код, <code>&lt;pre&gt;</code> — текст с сохранёнными пробелами и переносами.</li>
+</ul>
+<h3 id="htb-links">Ссылки и пути</h3>
+<pre><code>&lt;a href="https://developer.mozilla.org"&gt;MDN&lt;/a&gt;        &lt;!-- абсолютный адрес --&gt;
+&lt;a href="about.html"&gt;Обо мне&lt;/a&gt;                     &lt;!-- файл в той же папке --&gt;
+&lt;a href="../index.html"&gt;На главную&lt;/a&gt;               &lt;!-- на папку выше --&gt;
+&lt;a href="/img/logo.svg"&gt;Лого&lt;/a&gt;                     &lt;!-- от корня сайта --&gt;
+&lt;a href="#contacts"&gt;Контакты&lt;/a&gt;                     &lt;!-- якорь: элемент с id="contacts" --&gt;
+&lt;a href="mailto:me@example.com"&gt;Написать&lt;/a&gt;
+&lt;a href="tel:+375291234567"&gt;Позвонить&lt;/a&gt;
+&lt;a href="cv.pdf" download&gt;Скачать CV&lt;/a&gt;
+&lt;a href="https://github.com" target="_blank" rel="noopener"&gt;GitHub&lt;/a&gt;</code></pre>
+<p><code>target="_blank"</code> открывает ссылку в новой вкладке. <code>rel="noopener"</code> запрещает новой странице управлять исходной через <code>window.opener</code>; современные браузеры уже делают так по умолчанию, но атрибут не повредит. Текст ссылки должен говорить, куда она ведёт: «Скачать CV», а не «нажмите здесь» — скринридеры умеют зачитывать список всех ссылок страницы.</p>
+<h3 id="htb-lists">Списки</h3>
+<ul>
+<li><code>&lt;ul&gt;</code> — маркированный (порядок не важен), <code>&lt;ol&gt;</code> — нумерованный (атрибуты <code>start</code>, <code>reversed</code>, <code>type</code>). Пункты — <code>&lt;li&gt;</code>, и только они могут быть прямыми детьми <code>ul</code>/<code>ol</code>.</li>
+<li>Вложенный список кладут <b>внутрь</b> <code>&lt;li&gt;</code>, а не между пунктами.</li>
+<li><code>&lt;dl&gt;</code> — список определений: термин <code>&lt;dt&gt;</code> и описание <code>&lt;dd&gt;</code>.</li>
+</ul>
+<p>Меню навигации — тоже список ссылок: <code>&lt;nav&gt;&lt;ul&gt;&lt;li&gt;&lt;a&gt;</code>. Скринридер сообщит «список, 5 элементов», и человек сразу поймёт объём.</p>
+<h3 id="htb-tables">Таблицы</h3>
+<pre><code>&lt;table&gt;
+  &lt;caption&gt;Расписание&lt;/caption&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;&lt;th scope="col"&gt;День&lt;/th&gt;&lt;th scope="col"&gt;Тема&lt;/th&gt;&lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;&lt;td&gt;Пн&lt;/td&gt;&lt;td&gt;HTML&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;Вт&lt;/td&gt;&lt;td rowspan="2"&gt;CSS&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;Ср&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;</code></pre>
+<p><code>tr</code> — строка, <code>th</code> — ячейка-заголовок, <code>td</code> — ячейка данных. <code>colspan</code> и <code>rowspan</code> объединяют ячейки по горизонтали и вертикали. Таблицы — для табличных данных. Вёрстка страницы таблицами осталась в 2000-х: для раскладки есть Flexbox и Grid.</p>
+<h3 id="htb-images">Изображения</h3>
+<pre><code>&lt;img src="photo.jpg" alt="Анна у доски с кодом" width="320" height="320"&gt;
+
+&lt;figure&gt;
+  &lt;img src="chart.png" alt="Рост посещаемости с 100 до 400 в месяц"&gt;
+  &lt;figcaption&gt;Посещаемость за 2025 год&lt;/figcaption&gt;
+&lt;/figure&gt;</code></pre>
+<ul>
+<li><code>alt</code> — текст вместо картинки: его читает скринридер, его видно, если картинка не загрузилась, его индексируют поисковики. Для чисто декоративной картинки — пустой <code>alt=""</code>, тогда скринридер её пропустит. Без атрибута <code>alt</code> вовсе разметка невалидна.</li>
+<li><code>width</code> и <code>height</code> браузер использует, чтобы заранее зарезервировать место, и страница не «прыгает» при загрузке.</li>
+<li>Форматы: JPEG — фото, PNG — графика с прозрачностью, SVG — векторные иконки и логотипы, WebP и AVIF — современные, весят меньше. Подробнее — курс <a href="https://web.dev/learn/images/">Learn Images</a> из доп. материалов модуля.</li>
+<li><code>loading="lazy"</code> откладывает загрузку картинок ниже первого экрана.</li>
+</ul>
+</section>

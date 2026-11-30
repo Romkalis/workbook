@@ -1,0 +1,33 @@
+<section id="inf-tools">
+<h2>VS Code и терминал</h2>
+<p>Модуль включает <a href="https://www.youtube.com/watch?v=nd2VYxOsOwY">вебинар по установке и настройке браузеров и VS Code</a>, <a href="https://code.visualstudio.com/docs/getstarted/tips-and-tricks">советы по VS Code</a> и статьи о базовых командах терминала.</p>
+<h3 id="inf-vscode">VS Code</h3>
+<p><b>Visual Studio Code</b> — бесплатный редактор кода от Microsoft. Что стоит настроить с самого начала:</p>
+<ul>
+<li><b>Палитра команд</b> — Ctrl+Shift+P (Cmd+Shift+P на Mac): любая команда по названию. Быстро открыть файл — Ctrl+P.</li>
+<li><b>Автосохранение</b> (File → Auto Save) и <b>форматирование при сохранении</b> (<code>"editor.formatOnSave": true</code>).</li>
+<li><b>Emmet</b> встроен: <code>!</code> + Tab — скелет HTML, <code>ul&gt;li*3</code> + Tab — список из трёх пунктов.</li>
+<li><b>Встроенный терминал</b> — Ctrl+` (обратная кавычка): открывается сразу в папке проекта.</li>
+<li><b>Мультикурсор</b>: Alt+клик (Option+клик), Ctrl+D (Cmd+D) — выделить следующее такое же слово.</li>
+<li>Открывать нужно <b>папку проекта</b> (File → Open Folder), а не отдельный файл: тогда работают поиск по проекту, git и настройки проекта.</li>
+</ul>
+<p>Полезные расширения: <b>Prettier</b> (форматирование), <b>ESLint</b> (поиск ошибок, урок <a href="/lessons/linters-formatters">Линтеры и форматтеры</a>), <b>Live Server</b> или Live Preview (страница обновляется при сохранении), <b>Code Spell Checker</b>, <b>GitLens</b>. Ставить десятки расширений «на всякий случай» не нужно: они замедляют редактор и конфликтуют друг с другом.</p>
+<h3 id="inf-terminal">Терминал</h3>
+<p><b>Терминал</b> (командная строка, консоль) — программа, где компьютером управляют текстовыми командами. Без него не обойтись: git, npm, сборщики и тесты запускаются отсюда. На Mac и Linux командная оболочка — zsh или bash, на Windows — PowerShell (а также Git Bash, который ставится с git и понимает команды как в Linux).</p>
+<div class="tbl"><table>
+<thead><tr><th>Действие</th><th>macOS / Linux / Git Bash</th><th>Windows (cmd / PowerShell)</th></tr></thead>
+<tbody>
+<tr><td>Где я</td><td><code>pwd</code></td><td><code>cd</code> / <code>pwd</code></td></tr>
+<tr><td>Список файлов</td><td><code>ls</code>, <code>ls -la</code> (со скрытыми)</td><td><code>dir</code> / <code>ls</code></td></tr>
+<tr><td>Перейти в папку</td><td><code>cd projects</code>, выше — <code>cd ..</code>, домой — <code>cd ~</code></td><td><code>cd projects</code>, <code>cd ..</code></td></tr>
+<tr><td>Создать папку</td><td><code>mkdir my-app</code></td><td><code>mkdir my-app</code></td></tr>
+<tr><td>Создать файл</td><td><code>touch index.html</code></td><td><code>type nul &gt; index.html</code> / <code>ni index.html</code></td></tr>
+<tr><td>Удалить файл / папку</td><td><code>rm file</code>, <code>rm -r folder</code></td><td><code>del file</code>, <code>rmdir /s folder</code> / <code>rm -r folder</code></td></tr>
+<tr><td>Копировать, переместить</td><td><code>cp a b</code>, <code>mv a b</code></td><td><code>copy</code>, <code>move</code> / <code>cp</code>, <code>mv</code></td></tr>
+<tr><td>Показать файл</td><td><code>cat file</code></td><td><code>type file</code> / <code>cat file</code></td></tr>
+<tr><td>Очистить экран</td><td><code>clear</code> (Ctrl+L)</td><td><code>cls</code> / <code>clear</code></td></tr>
+<tr><td>Открыть папку в VS Code</td><td colspan="2"><code>code .</code> (точка — текущая папка)</td></tr>
+</tbody></table></div>
+<p>Приёмы, которые экономят часы: <b>Tab</b> дописывает имена файлов и папок; <b>стрелка вверх</b> — предыдущая команда; <b>Ctrl+C</b> — прервать запущенную программу (например, остановить dev-сервер); имена с пробелами берут в кавычки: <code>cd "My Projects"</code>.</p>
+<div class="warn"><p><code>rm</code> в терминале удаляет сразу, без корзины. <code>rm -rf</code> — без вопросов и рекурсивно. Перед такой командой проверьте <code>pwd</code>, где вы находитесь, и никогда не запускайте скопированные из интернета команды, не понимая, что они делают.</p></div>
+</section>

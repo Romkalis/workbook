@@ -1,0 +1,35 @@
+<section id="gg-branches">
+<h2>Ветки, слияние и GitHub Pages</h2>
+<h3 id="gg-branch">Ветки</h3>
+<pre><code>git branch                 # список веток, текущая отмечена *
+git switch -c feature-menu # создать ветку и перейти в неё (старое: git checkout -b)
+git switch main            # перейти в main
+git branch -d feature-menu # удалить слитую ветку</code></pre>
+<p>Ветка — просто указатель на коммит, поэтому создаётся мгновенно. Работа по новой задаче ведётся в своей ветке; <code>main</code> остаётся рабочей. Перед переключением веток незакоммиченные изменения лучше закоммитить или спрятать (<code>git stash</code>).</p>
+<h3 id="gg-merge">merge и rebase</h3>
+<p><b>merge</b> объединяет историю двух веток. Если ветки разошлись, появляется <b>коммит слияния</b> с двумя родителями:</p>
+<pre><code>git switch main
+git merge feat
+
+*   8780b6f Merge branch 'feat'
+|\
+| * af2457a feat: add b
+* | c0d4838 feat: add c
+|/
+* 1e62d1c init: add a</code></pre>
+<p>(Вывод настоящий — из тестового репозитория.) Если в main за это время ничего не появилось, git просто передвинет указатель вперёд — это <b>fast-forward</b>, без коммита слияния.</p>
+<p><b>rebase</b> «переносит» коммиты ветки поверх другой: <code>git switch feat2 &amp;&amp; git rebase main</code>. История получается прямой, без коммитов слияния, но у перенесённых коммитов меняются хеши. Отсюда правило: <b>не делайте rebase веток, которые уже отправлены и которыми пользуются другие</b> — у них останется старая история. Подробно merge, rebase, cherry-pick и отмена изменений — в уроке <a href="/lessons/git-recap">Git: углубляемся</a>.</p>
+<h3 id="gg-conflict">Конфликты</h3>
+<p>Если обе ветки поменяли одни и те же строки, git не знает, какой вариант верный, и останавливается с конфликтом. В файле появляются маркеры:</p>
+<pre><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+&lt;h1&gt;Anna Ivanova&lt;/h1&gt;
+=======
+&lt;h1&gt;Anna Ivanova — Frontend Developer&lt;/h1&gt;
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; feat</code></pre>
+<p>Нужно оставить правильный вариант (или объединить), удалить маркеры, затем <code>git add файл</code> и <code>git commit</code> (для rebase — <code>git rebase --continue</code>). VS Code подсвечивает конфликты и предлагает кнопки «Accept Current / Incoming / Both». Передумали — <code>git merge --abort</code>.</p>
+<h3 id="gg-pr">Pull request</h3>
+<p><b>Pull request</b> (PR) — предложение влить ветку в другую на GitHub: с описанием, обсуждением и ревью кода. В RS School PR — основной способ сдать задание: у него есть название, описание по шаблону школы и ссылка на деплой. Подробно о ревью — урок <a href="/lessons/code-review">Code Review</a>.</p>
+<h3 id="gg-pages">GitHub Pages</h3>
+<p><b>GitHub Pages</b> бесплатно публикует статический сайт (HTML, CSS, JS) прямо из репозитория (<a href="https://developer.mozilla.org/ru/docs/Learn/Common_questions/Tools_and_setup/Using_GitHub_pages">MDN</a>, <a href="https://pages.github.com/">документация</a>). В настройках репозитория: Settings → Pages → Source: Deploy from a branch → выбрать ветку (в RS School — <code>gh-pages</code>) и папку. Через минуту сайт доступен по адресу <code>https://USERNAME.github.io/REPO/</code>. Главной страницей становится <code>index.html</code>, а если его нет — <code>README.md</code>. Ссылку на развёрнутую версию видно в блоке Deployments справа на странице репозитория.</p>
+<p>Частые проблемы: пути от корня (<code>/img/a.png</code>) ведут на <code>USERNAME.github.io/img</code>, а не в ваш проект, — используйте относительные; регистр в именах файлов важен; после push обновление может занять минуту-две.</p>
+</section>

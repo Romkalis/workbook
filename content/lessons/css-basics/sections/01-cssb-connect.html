@@ -1,0 +1,15 @@
+<section id="cssb-connect">
+<h2>Подключение и синтаксис</h2>
+<p><b>CSS</b> (Cascading Style Sheets, каскадные таблицы стилей) описывает, как выглядят HTML-элементы. Модуль предлагает интерактивный курс <a href="https://ru.code-basics.com/languages/css">Code Basics: CSS</a>, а в дополнение — <a href="https://webref.ru/course/css-basics">«Основы CSS»</a> и игру на селекторы <a href="https://flukeout.github.io/">CSS Diner</a>.</p>
+<pre><code>h1 {                 /* селектор: к чему применить */
+  color: navy;       /* объявление: свойство: значение; */
+  font-size: 32px;
+}</code></pre>
+<h3 id="cssb-ways">Три способа подключить</h3>
+<ol>
+<li><b>Внешний файл</b> — <code>&lt;link rel="stylesheet" href="style.css"&gt;</code> в <code>&lt;head&gt;</code>. Основной способ: один файл на много страниц, браузер его кэширует.</li>
+<li><b>Тег <code>&lt;style&gt;</code></b> в <code>&lt;head&gt;</code> — стили для одной страницы.</li>
+<li><b>Атрибут <code>style</code></b>: <code>&lt;p style="color: red"&gt;</code>. Перебивает почти всё и плохо поддерживается — используется в основном из JavaScript.</li>
+</ol>
+<p>Ещё есть <code>@import url("other.css")</code> внутри CSS, но он загружает файлы последовательно и замедляет страницу.</p>
+</section>

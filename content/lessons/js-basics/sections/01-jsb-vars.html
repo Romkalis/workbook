@@ -1,0 +1,26 @@
+<section id="jsb-vars">
+<h2>Переменные</h2>
+<p><b>Переменная</b> — именованная «коробка» для значения. Программа кладёт туда число, строку или объект, а потом обращается к значению по имени. Подробно тема разобрана в статье <a href="https://learn.javascript.ru/variables">«Переменные»</a> на learn.javascript.ru (в модуле дана <a href="https://javascript.info/variables">английская версия</a>).</p>
+<pre><code>let count = 0;        // можно переприсвоить
+const max = 10;       // переприсвоить нельзя
+count = count + 1;    // 1
+max = 11;             // TypeError: Assignment to constant variable.</code></pre>
+<h3 id="jsb-let-const">let, const и var</h3>
+<p>В современном коде объявляют переменные через <code>const</code>, а <code>let</code> берут, только если значение действительно будет меняться (счётчик, накопитель). Так читатель сразу видит, какие значения «живые».</p>
+<p><code>const</code> запрещает именно <b>переприсваивание</b>, а не изменение содержимого. Если в константе лежит объект или массив, его свойства менять можно: <code>const a = []; a.push(1)</code> работает.</p>
+<p><code>var</code> — старый способ из времён до 2015 года. Он отличается тремя вещами, и все три ведут к ошибкам:</p>
+<ul>
+<li>видимость ограничена функцией, а не блоком <code>{ }</code>: переменная из <code>if</code> или <code>for</code> «вытекает» наружу;</li>
+<li>до строки объявления переменная уже существует и равна <code>undefined</code> (это <b>всплытие</b>, по-английски hoisting);</li>
+<li>можно объявить одну и ту же переменную дважды, и никто не предупредит.</li>
+</ul>
+<pre><code>console.log(v); // undefined — var «всплыла»
+var v = 2;
+
+console.log(x); // ReferenceError
+let x = 1;</code></pre>
+<p>С <code>let</code> и <code>const</code> обращение до объявления бросает <code>ReferenceError</code>. Участок от начала блока до строки объявления называется <b>временной мёртвой зоной</b> (temporal dead zone, TDZ). Подробнее про области видимости — в уроке <a href="/lessons/js-scope-functions">JS Scope &amp; Functions</a>.</p>
+<h3 id="jsb-names">Имена</h3>
+<p>Имя может содержать буквы, цифры, <code>$</code> и <code>_</code>, но не начинаться с цифры. Регистр важен: <code>user</code> и <code>User</code> — разные переменные. Зарезервированные слова (<code>let</code>, <code>class</code>, <code>return</code>…) занимать нельзя. Принято писать в стиле <code>camelCase</code>: <code>userName</code>, <code>isVisible</code>. Константы, известные до запуска программы, иногда пишут <code>UPPER_SNAKE_CASE</code>: <code>const MAX_SIZE = 100</code>.</p>
+<p>Хорошее имя объясняет, что лежит внутри: <code>cartTotal</code> лучше, чем <code>data</code> или <code>x</code>. Подробнее про имена — урок <a href="/lessons/clean-code">Clean Code</a>.</p>
+</section>

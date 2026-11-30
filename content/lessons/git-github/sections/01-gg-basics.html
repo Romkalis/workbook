@@ -1,0 +1,20 @@
+<section id="gg-basics">
+<h2>Git, GitHub и три зоны</h2>
+<p><b>Система контроля версий</b> хранит историю изменений файлов: можно посмотреть, кто, когда и зачем что-то поменял, вернуться к старой версии, работать над разными задачами параллельно и объединять работу нескольких людей. <b>Git</b> — самая распространённая такая система; она работает на вашем компьютере. <b>GitHub</b> — сайт, где хранят git-репозитории, и площадка для совместной работы: pull request, ревью, задачи, GitHub Pages. Модуль ведёт к <a href="https://www.youtube.com/watch?v=SWYqp7iY_Tc">видео по теории</a>, <a href="https://youtu.be/Dlr_E7WfA08">воркшопу</a> и книге <a href="https://git-scm.com/book/ru/v2">Pro Git</a> (есть на русском).</p>
+<h3 id="gg-terms">Термины</h3>
+<dl class="gloss">
+<dt>Репозиторий</dt><dd>папка проекта с историей. История лежит в скрытой папке <code>.git</code>.</dd>
+<dt>Локальный репозиторий</dt><dd>копия на вашем компьютере.</dd>
+<dt>Удалённый (remote)</dt><dd>копия на сервере, например на GitHub. Основной удалённый репозиторий по соглашению называется <code>origin</code>.</dd>
+<dt>Коммит</dt><dd>снимок состояния проекта с сообщением, автором и датой. У каждого коммита уникальный хеш вроде <code>8780b6f</code>.</dd>
+<dt>Ветка</dt><dd>подвижный указатель на коммит, отдельная линия разработки.</dd>
+</dl>
+<h3 id="gg-areas">Три зоны</h3>
+<figure class="dg"><div class="dg-title">Путь изменения в историю</div><ol class="seqlist n3" aria-hidden="true"><li class="card lit" style="--i:0">Рабочая папка (working directory): вы правите файлы</li><li class="card lit" style="--i:1">git add → индекс (staging area): что войдёт в следующий коммит</li><li class="card lit" style="--i:2">git commit → история репозитория; git push — отправить на GitHub</li></ol><figcaption>Изменения проходят три зоны. В рабочей папке вы редактируете файлы. Командой add отбираете в индекс то, что войдёт в коммит. Командой commit сохраняете снимок в локальную историю. На GitHub он попадёт только после push.</figcaption></figure>
+<p>Зачем промежуточный индекс: можно поправить пять файлов, а закоммитить сначала два, относящиеся к одной задаче, а остальные — отдельным коммитом. Так история остаётся понятной.</p>
+<h3 id="gg-setup">Первая настройка</h3>
+<pre><code>git config --global user.name "Anna Ivanova"
+git config --global user.email "anna@example.com"   # тот же email, что на GitHub
+git config --global init.defaultBranch main</code></pre>
+<p>Чтобы не вводить пароль при каждом <code>push</code>, подключают <b>SSH-ключ</b>: пара «закрытый ключ на компьютере + открытый на GitHub». Создать — <code>ssh-keygen -t ed25519 -C "anna@example.com"</code>, открытый ключ (<code>~/.ssh/id_ed25519.pub</code>) добавить в GitHub → Settings → SSH and GPG keys (<a href="https://docs.github.com/ru/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account">инструкция GitHub</a>). В ссылке на модуль описан старый тип ключа RSA — ed25519 короче и рекомендуется GitHub сейчас. Закрытый ключ никому не показывают и никуда не загружают.</p>
+</section>

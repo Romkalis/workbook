@@ -1,0 +1,16 @@
+<section id="mq-responsive">
+<h2>Адаптивный дизайн и viewport</h2>
+<p><b>Адаптивная</b> (responsive) вёрстка — одна страница, которая подстраивается под любой экран: от телефона 320px до широкого монитора. Тест «Media Queries &amp; Responsive» закрывает два модуля: <a href="https://github.com/rolling-scopes-school/tasks/tree/master/stage1/modules/media-queries">Media Queries</a> и <a href="https://github.com/rolling-scopes-school/tasks/tree/master/stage1/modules/responsive-web-design">Responsive Web Design</a>. Основы — статья MDN <a href="https://developer.mozilla.org/ru/docs/Learn/CSS/CSS_layout/Responsive_Design">Responsive Design</a> и классическая <a href="https://www.smashingmagazine.com/2011/01/guidelines-for-responsive-web-design/">статья Smashing Magazine</a> (2011 год — идеи верные, но примеры с <code>max-device-width</code> и фиксированными ширинами устарели).</p>
+<p>Три кита адаптивности, по Итану Маркотту, который придумал термин: <b>резиновая сетка</b> (размеры в долях, а не пикселях), <b>гибкие изображения</b> (<code>max-width: 100%</code>) и <b>медиазапросы</b>. Сейчас к ним добавились Flexbox и Grid, которые часто делают адаптивность вовсе без медиазапросов.</p>
+<h3 id="mq-viewport">Метатег viewport</h3>
+<pre><code>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</code></pre>
+<p>Без этой строки мобильный браузер считает, что страница сделана для компьютера: рисует её шириной около 980px и уменьшает, чтобы влезла в экран. Текст становится мелким, а медиазапросы для узких экранов не срабатывают — ведь «ширина» 980px. <code>width=device-width</code> делает ширину области просмотра равной ширине экрана в CSS-пикселях (у iPhone 16 Pro Max — 430px), <code>initial-scale=1</code> — масштаб 1:1 (<a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Viewport_meta_tag">MDN: viewport</a>).</p>
+<div class="warn"><p>Не пишите <code>user-scalable=no</code> и <code>maximum-scale=1</code>: они запрещают увеличивать страницу пальцами, и людям со слабым зрением становится нечем пользоваться. Это нарушение доступности (WCAG).</p></div>
+<h3 id="mq-mobile-first">Mobile first</h3>
+<p>Есть два подхода. <b>Desktop first</b>: пишем стили для большого экрана, а медиазапросами <code>max-width</code> упрощаем для маленьких. <b>Mobile first</b>: базовые стили — для телефона (одна колонка, обычно это и проще), а <code>min-width</code> добавляет колонки на больших экранах.</p>
+<pre><code>/* mobile first */
+.cards { display: grid; gap: 16px; }
+@media (min-width: 768px)  { .cards { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1200px) { .cards { grid-template-columns: repeat(4, 1fr); } }</code></pre>
+<p>Mobile first обычно короче: телефонная раскладка самая простая, и сверху только добавляется. И она заставляет начинать с главного содержимого.</p>
+</section>

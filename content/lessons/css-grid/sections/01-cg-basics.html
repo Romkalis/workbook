@@ -1,0 +1,34 @@
+<section id="cg-basics">
+<h2>Сетка и её термины</h2>
+<p><b>CSS Grid</b> раскладывает элементы сразу в двух измерениях — по строкам и колонкам. Flexbox работает с одной линией, Grid — с таблицей. Основные статьи модуля: <a href="https://developer.mozilla.org/ru/docs/Web/CSS/CSS_grid_layout/Basic_concepts_of_grid_layout">MDN: основные понятия Grid</a> и <a href="https://css-tricks.com/snippets/css/complete-guide-grid/">A Complete Guide to CSS Grid</a>. Потренироваться — игра <a href="https://cssgridgarden.com/#ru">Grid Garden</a>.</p>
+<dl class="gloss">
+<dt>Контейнер</dt><dd>элемент с <code>display: grid</code>. Сеткой раскладываются только его прямые дети — <b>элементы сетки</b>.</dd>
+<dt>Линии</dt><dd>границы между колонками и строками. Нумеруются с 1; отрицательные номера считают с конца: <code>-1</code> — последняя линия.</dd>
+<dt>Дорожка (track)</dt><dd>колонка или строка — пространство между двумя соседними линиями.</dd>
+<dt>Ячейка</dt><dd>пересечение одной строки и одной колонки.</dd>
+<dt>Область (area)</dt><dd>прямоугольник из нескольких ячеек.</dd>
+<dt>Промежуток (gap)</dt><dd>расстояние между дорожками.</dd>
+</dl>
+<h3 id="cg-template">Задать колонки и строки</h3>
+<pre><code>.layout {
+  display: grid;
+  grid-template-columns: 200px 1fr 1fr;  /* три колонки */
+  grid-template-rows: auto 1fr auto;     /* три строки */
+  gap: 16px;                             /* или row-gap / column-gap */
+}</code></pre>
+<ul>
+<li><b><code>fr</code></b> (fraction, доля) — часть <i>свободного</i> места после фиксированных дорожек и промежутков. <code>1fr 2fr</code> — вторая колонка получает вдвое больше.</li>
+<li><code>repeat(4, 1fr)</code> — четыре одинаковые колонки.</li>
+<li><code>minmax(200px, 1fr)</code> — не уже 200px и не шире доли свободного места.</li>
+<li><code>auto</code> — по содержимому; <code>min-content</code> / <code>max-content</code> — по самому узкому / самому широкому варианту содержимого.</li>
+</ul>
+<div class="note"><p><code>1fr</code> на самом деле означает <code>minmax(auto, 1fr)</code>: колонка не сожмётся уже своего содержимого. Длинное слово или широкая картинка могут распереть «равные» колонки. Если колонки должны быть строго равными, пишут <code>repeat(3, minmax(0, 1fr))</code>.</p></div>
+<h3 id="cg-autofit">Адаптивная сетка без медиазапросов</h3>
+<pre><code>.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}</code></pre>
+<p>Браузер сам считает, сколько колонок шириной не меньше 240px помещается, и растягивает их на всю ширину. На телефоне — одна колонка, на ноутбуке — четыре. Разница <code>auto-fill</code> и <code>auto-fit</code> видна, только когда элементов меньше, чем помещается колонок: <code>auto-fill</code> оставляет пустые колонки, и карточки сохраняют ширину; <code>auto-fit</code> схлопывает пустые колонки, и карточки растягиваются на всю ширину.</p>
+<p>Ловушка на узких экранах: если контейнер уже 240px, колонка вылезет за край. Безопасный вариант — <code>minmax(min(240px, 100%), 1fr)</code>.</p>
+</section>

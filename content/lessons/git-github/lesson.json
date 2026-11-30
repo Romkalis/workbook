@@ -1,0 +1,10 @@
+{
+  "slug": "git-github",
+  "title": "Git test — Git и GitHub с нуля",
+  "stage": 1,
+  "order": 0.15,
+  "kicker": "RS School · Stage 1 · [St1] Git test",
+  "heading": "Git и GitHub с нуля: репозиторий, три зоны, коммиты, ветки, Markdown и GitHub Pages",
+  "lead": "Зачем нужна система контроля версий и чем Git отличается от GitHub. Локальный и удалённый репозиторий, рабочая папка, индекс и история. Команды clone, status, add, commit, push, pull, log. Ветки: создание, слияние через merge и rebase, конфликты. Требования RS School к названиям коммитов, основы Markdown, SSH-ключ и публикация страницы на GitHub Pages. Все команды проверены в git 2.",
+  "chips": ["~7 часов", "4 раздела + источники", "7 задач с решениями", "10 вопросов с объяснениями"]
+}

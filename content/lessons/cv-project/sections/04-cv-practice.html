@@ -1,0 +1,116 @@
+<section id="cv-practice">
+<h2>Задачи для тренировки</h2>
+<article class="task" id="cv-t-branches" data-task="cv-project/cv-t-branches">
+<h4>Задача 1. Какие ветки и PR <span class="lvl">★☆☆ разминка</span></h4>
+<p>Перечислите ветки репозитория <code>rsschool-cv</code> после всех трёх частей и все pull request: из какой в какую ветку и мержится ли.</p>
+<p class="why"><b>Зачем:</b> путаница с ветками — главная причина нулевых баллов за автотест.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Ветки: <code>main</code> (только README), <code>gh-pages</code> (откуда публикуется сайт), <code>rsschool-cv-html</code>, <code>cv-html-css</code>. PR: (1) <code>gh-pages</code> → <code>main</code>, «Markdown &amp; Git» — не мержить; (2) <code>rsschool-cv-html</code> → <code>gh-pages</code>, «HTML, CSS &amp; Git Basics» — мержить; (3) <code>cv-html-css</code> → <code>gh-pages</code> — мержить (деплой вёрстки); (4) <code>cv-html-css</code> → <code>main</code>, «CV» — не мержить, в нём самооценка.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cv-t-validator" data-task="cv-project/cv-t-validator">
+<h4>Задача 2. Пройдите валидатор <span class="lvl">★★☆ практика</span></h4>
+<pre><code>&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8" /&gt;
+  &lt;title&gt;CV&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;Anna Ivanova&lt;/h1&gt;
+  &lt;p&gt;Skills: HTML &amp; CSS, JS &lt; 1 year&lt;/p&gt;
+  &lt;img src="photo.jpg"&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre><p>Найдите всё, что помешает автотесту и пункту «валидная вёрстка».</p>
+<p class="why"><b>Зачем:</b> без «No errors or warnings» теряются баллы и в CV#2, и в CV#3.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<ul><li>Нет <code>lang="en"</code> у <code>&lt;html&gt;</code> — обязательно для автотеста.</li><li><code>&lt;meta ... /&gt;</code> — слеш у пустого элемента даёт предупреждение (Trailing slash on void elements).</li><li><code>&amp;</code> и <code>&lt;</code> в тексте нужно записать как <code>&amp;amp;</code> и <code>&amp;lt;</code>.</li><li>У <code>img</code> нет <code>alt</code>.</li><li>Стоит добавить <code>meta viewport</code>, иначе не будет адаптивности.</li></ul>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cv-t-md" data-task="cv-project/cv-t-md">
+<h4>Задача 3. CV в Markdown <span class="lvl">★★☆ практика</span></h4>
+<p>Набросайте каркас <code>cv.md</code> со всеми разделами из рекомендаций.</p>
+<p class="why"><b>Зачем:</b> структура из CV#1 потом переходит в вёрстку CV#3.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code># Anna Ivanova
+
+## Contacts
+- Email: anna@example.com
+- GitHub: [anna-ivanova](https://github.com/anna-ivanova)
+- Discord: anna_ivanova
+
+## About Me
+Aspiring frontend developer. ...
+
+## Skills
+- HTML5, CSS3
+- JavaScript (basics)
+- Git, GitHub
+
+## Code Example
+```js
+function multiply(a, b) {
+  return a * b;
+}
+```
+
+## Projects
+- [CV](https://anna-ivanova.github.io/rsschool-cv/) — HTML, CSS
+
+## Education
+- RS School, JavaScript/Front-end course (in progress)
+
+## English
+B1. ...</code></pre>
+<p>Код — в блоке с тройными обратными кавычками и указанием языка: GitHub Pages подсветит его. <code>multiply</code> — та самая задача, которую предлагает Codewars при регистрации.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cv-t-photo" data-task="cv-project/cv-t-photo">
+<h4>Задача 4. Фото не искажено <span class="lvl">★★☆ практика</span></h4>
+<p>Фото 600×800 нужно показать квадратом 200×200 в круге без растягивания.</p>
+<p class="why"><b>Зачем:</b> искажённые пропорции фото — пункт критериев.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>.avatar {
+  width: 200px;
+  height: 200px;
+  object-fit: cover;        /* заполнить, обрезав лишнее, без растяжения */
+  object-position: top;     /* сохранить лицо, а не середину */
+  border-radius: 50%;
+}</code></pre>
+<p>Без <code>object-fit</code> картинка 3:4, втиснутая в 1:1, сплющится. <code>alt</code> обязателен: <code>alt="Anna Ivanova"</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cv-t-projects" data-task="cv-project/cv-t-projects">
+<h4>Задача 5. Карточка проекта <span class="lvl">★★☆ практика</span></h4>
+<p>Сверстайте карточку проекта: картинка-ссылка, открывается в новой вкладке, название, описание, список технологий.</p>
+<p class="why"><b>Зачем:</b> это отдельный пункт критериев, и его часто делают кнопкой вместо ссылки.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>&lt;article class="project"&gt;
+  &lt;a href="https://anna-ivanova.github.io/museum/" target="_blank" rel="noopener"&gt;
+    &lt;img src="img/museum.jpg" alt="Museum project — open site" width="400" height="250"&gt;
+  &lt;/a&gt;
+  &lt;h3&gt;Museum&lt;/h3&gt;
+  &lt;p&gt;Responsive landing page of a museum.&lt;/p&gt;
+  &lt;ul class="tech"&gt;&lt;li&gt;HTML&lt;/li&gt;&lt;li&gt;CSS&lt;/li&gt;&lt;li&gt;JS&lt;/li&gt;&lt;/ul&gt;
+&lt;/article&gt;</code></pre>
+<p><code>article</code> добавляет ещё один семантический тег. Картинка — единственное содержимое ссылки, поэтому её <code>alt</code> говорит, куда ведёт ссылка.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cv-t-320" data-task="cv-project/cv-t-320">
+<h4>Задача 6. Прокрутка на 320px <span class="lvl">★★★ с подвохом</span></h4>
+<p>На 320px появилась горизонтальная прокрутка. В CV: блок кода с длинной строкой, iframe видео с <code>width="560"</code>, длинный email в контактах. Исправьте.</p>
+<p class="why"><b>Зачем:</b> адаптивность до 320px проверяют все проверяющие, и эти три виновника встречаются почти в каждом CV.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>pre { overflow-x: auto; }                  /* код прокручивается внутри блока */
+iframe { width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.contacts a { overflow-wrap: anywhere; }   /* длинный email переносится */</code></pre>
+<p>Проверка в консоли: <code>document.documentElement.scrollWidth === innerWidth</code>. Подробнее — урок <a href="/lessons/media-queries#mq-check">Media Queries</a>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>
