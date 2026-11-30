@@ -1,0 +1,34 @@
+<section id="jst-primitives">
+<h2>Примитивы и объекты</h2>
+<p>В JavaScript восемь типов (полная таблица — в уроке <a href="/lessons/js-basics#jsb-eight">JS Basics</a>). Семь из них — <b>примитивы</b>: <code>number</code>, <code>bigint</code>, <code>string</code>, <code>boolean</code>, <code>undefined</code>, <code>null</code>, <code>symbol</code>. Восьмой — <code>object</code>, к нему относятся и массивы, и функции, и даты. Подмодуль ссылается на статью <a href="https://learn.javascript.ru/types">«Типы данных»</a> и на заметку о <a href="https://medium.com/@junshengpierre/javascript-primitive-values-object-references-361cfc1cbfb0">разнице примитивов и ссылок</a>.</p>
+<h3 id="jst-value-ref">Значение и ссылка</h3>
+<p>Переменная с примитивом хранит само значение. Переменная с объектом хранит <b>ссылку</b> — адрес объекта в памяти. Отсюда всё различие в поведении:</p>
+<pre><code>let a = 1;
+let b = a;   // скопировано значение
+b++;
+console.log(a, b); // 1 2
+
+const o = { n: 1 };
+const p = o; // скопирована ссылка, объект один
+p.n = 2;
+console.log(o.n);  // 2</code></pre>
+<figure class="dg"><div class="dg-title">const p = o: две переменные, один объект</div><ol class="seqlist n3" aria-hidden="true"><li class="card lit" style="--i:0">let b = a — в b лежит своя копия числа 1.</li><li class="card lit" style="--i:1">const p = o — в p лежит тот же адрес, что и в o.</li><li class="card lit" style="--i:2">p.n = 2 — меняется объект по адресу, и через o видно 2.</li></ol><figcaption>Присваивание примитива копирует значение, и переменные дальше живут независимо. Присваивание объекта копирует только ссылку: обе переменные указывают на один и тот же объект, и изменение через одну видно через другую.</figcaption></figure>
+<p>Сравнение тоже идёт по ссылке: <code>{} === {}</code> и <code>[1] == [1]</code> — <code>false</code>, это два разных объекта. Равны только переменные, которые указывают на один объект: <code>o === p</code> — <code>true</code>. Чтобы сравнить содержимое, сравнивают поля или используют готовые функции глубокого сравнения (как в задаче из урока <a href="/lessons/core-js-objects">core-js-objects</a>).</p>
+<h3 id="jst-args">Как передаются аргументы</h3>
+<p>В функцию всегда передаётся <b>копия того, что лежит в переменной</b>. Для примитива это копия значения, для объекта — копия ссылки. Поэтому функция может изменить свойства переданного объекта, но не может заменить сам объект у вызывающего кода:</p>
+<pre><code>function inc(x) { x++; }
+let z = 5; inc(z);          // z по-прежнему 5
+
+function rename(u) { u.name = 'B'; }
+const user = { name: 'A' };
+rename(user);               // user.name === 'B' — изменили объект
+
+function replace(u) { u = { name: 'C' }; }
+replace(user);              // user.name всё ещё 'B'</code></pre>
+<p>В последнем случае <code>u = {...}</code> перезаписывает локальную копию ссылки, а <code>user</code> снаружи продолжает указывать на старый объект.</p>
+<h3 id="jst-immutable">Примитивы неизменяемы</h3>
+<p>Изменить примитив нельзя — можно только получить новый. Строковые методы возвращают новую строку: <code>s.toUpperCase()</code> не меняет <code>s</code>. Присваивание <code>s[0] = 'H'</code> молча игнорируется, а в строгом режиме (<code>'use strict'</code>, модули, классы) бросает <code>TypeError</code>.</p>
+<h3 id="jst-wrappers">Объекты-обёртки</h3>
+<p>Откуда у примитивной строки методы, если это не объект? При обращении <code>'hi'.length</code> JavaScript на мгновение создаёт объект-обёртку <code>String</code>, берёт у него свойство и выбрасывает. Обёртки есть у <code>string</code>, <code>number</code>, <code>boolean</code>, <code>bigint</code>, <code>symbol</code>. У <code>null</code> и <code>undefined</code> их нет, поэтому <code>null.x</code> — ошибка <code>TypeError</code>.</p>
+<div class="warn"><p>Создавать обёртки вручную через <code>new String('x')</code> или <code>new Number(1)</code> не нужно: получится объект. <code>typeof new String('x')</code> — <code>'object'</code>, а <code>'x' === new String('x')</code> — <code>false</code>. Вызов без <code>new</code>, <code>String(5)</code>, — нормальное явное преобразование.</p></div>
+</section>

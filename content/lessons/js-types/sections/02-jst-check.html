@@ -1,0 +1,18 @@
+<section id="jst-check">
+<h2>Как проверить тип</h2>
+<div class="tbl"><table>
+<thead><tr><th>Что проверяем</th><th>Чем</th><th>Подвох</th></tr></thead>
+<tbody>
+<tr><td>Примитив, функция</td><td><code>typeof x === 'string'</code></td><td><code>typeof null === 'object'</code></td></tr>
+<tr><td><code>null</code></td><td><code>x === null</code></td><td>—</td></tr>
+<tr><td><code>null</code> или <code>undefined</code></td><td><code>x == null</code></td><td>единственное оправданное место для <code>==</code></td></tr>
+<tr><td>Массив</td><td><code>Array.isArray(x)</code></td><td><code>typeof []</code> даёт <code>'object'</code></td></tr>
+<tr><td>Экземпляр класса</td><td><code>x instanceof Date</code></td><td>смотрит цепочку прототипов: <code>[] instanceof Object</code> тоже <code>true</code></td></tr>
+<tr><td><code>NaN</code></td><td><code>Number.isNaN(x)</code></td><td><code>NaN === NaN</code> ложно; глобальный <code>isNaN('abc')</code> сначала приводит к числу и даёт <code>true</code></td></tr>
+<tr><td>Точное «то же самое значение»</td><td><code>Object.is(a, b)</code></td><td>отличает <code>0</code> от <code>-0</code> и считает <code>NaN</code> равным <code>NaN</code></td></tr>
+<tr><td>Любой встроенный тип</td><td><code>Object.prototype.toString.call(x)</code></td><td>возвращает строку вида <code>'[object Date]'</code>, <code>'[object Null]'</code></td></tr>
+</tbody></table></div>
+<p><code>typeof</code> не бросает ошибку даже для необъявленной переменной: <code>typeof nothingHere</code> вернёт <code>'undefined'</code>. Раньше этим проверяли, есть ли в окружении глобальная переменная (например, <code>typeof window</code> — браузер это или Node.js).</p>
+<h3 id="jst-undef-null">undefined и null</h3>
+<p>Оба значат «пусто», но по-разному. <code>undefined</code> — значение, которое язык ставит сам: объявленная без значения переменная, отсутствующее свойство, непереданный аргумент, функция без <code>return</code>. <code>null</code> программист пишет сам, чтобы сказать «здесь намеренно ничего нет»: например, <code>document.querySelector</code> возвращает <code>null</code>, если элемент не найден. Хорошая привычка — самому не присваивать <code>undefined</code>, а писать <code>null</code>.</p>
+</section>
