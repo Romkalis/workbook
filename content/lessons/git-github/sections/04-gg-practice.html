@@ -1,0 +1,73 @@
+<section id="gg-practice">
+<h2>Задачи для тренировки</h2>
+<p>Ветки удобно тренировать в интерактивном тренажёре <a href="https://learngitbranching.js.org/?locale=ru_RU">Learn Git Branching</a> из практики модуля. Ответы проверены в тестовом репозитории.</p>
+<article class="task" id="gg-t-flow" data-task="git-github/gg-t-flow">
+<h4>Задача 1. Первый репозиторий <span class="lvl">★☆☆ разминка</span></h4>
+<p>У вас папка с <code>index.html</code> и пустой репозиторий <code>rsschool-cv</code> на GitHub. Какими командами отправить туда файл первым коммитом?</p>
+<p class="why"><b>Зачем:</b> это первый шаг каждого задания RS School.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>git init
+git add index.html
+git commit -m "init: add index.html"
+git branch -M main
+git remote add origin git@github.com:USERNAME/rsschool-cv.git
+git push -u origin main</code></pre>
+<p><code>git branch -M main</code> переименовывает ветку, если git создал её как <code>master</code>. Если репозиторий на GitHub создан с README, проще начать с <code>git clone</code> и класть файлы в скачанную папку.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="gg-t-status" data-task="git-github/gg-t-status">
+<h4>Задача 2. Где мои изменения <span class="lvl">★☆☆ разминка</span></h4>
+<p>Вы поправили <code>style.css</code>, сделали <code>git commit -m "fix: colors"</code>, а git ответил <code>nothing added to commit</code>. На GitHub изменений тоже нет. Что пропущено и как это было видно заранее?</p>
+<p class="why"><b>Зачем:</b> три зоны — суть git, и именно здесь путаются в начале.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Пропущен <code>git add style.css</code>: коммит берёт только индекс. <code>git status</code> до коммита показал бы файл в разделе «Changes not staged for commit». А чтобы изменения появились на GitHub, после коммита нужен ещё <code>git push</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="gg-t-msg" data-task="git-github/gg-t-msg">
+<h4>Задача 3. Названия коммитов <span class="lvl">★☆☆ разминка</span></h4>
+<p>Исправьте под конвенцию RS School: «added menu», «Fix», «стили», «README update», «refactoring of styles and bugfix of the footer».</p>
+<p class="why"><b>Зачем:</b> автотесты CV проверяют префиксы — неверный коммит стоит баллов.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>feat: add menu</code>; <code>fix: correct footer link</code> (нужно описание, что исправлено); <code>feat: add styles</code> или <code>style: ...</code>; <code>docs: update README</code>. Последний — два разных изменения: лучше два коммита <code>refactor: simplify styles</code> и <code>fix: footer overlapping content</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="gg-t-ff" data-task="git-github/gg-t-ff">
+<h4>Задача 4. Будет ли коммит слияния <span class="lvl">★★☆ практика</span></h4>
+<p>(а) Вы создали ветку <code>feat</code> от <code>main</code>, сделали в ней два коммита, в <code>main</code> ничего не меняли, затем <code>git merge feat</code> из <code>main</code>. (б) То же, но в <code>main</code> за это время появился коммит. Как будет выглядеть история?</p>
+<p class="why"><b>Зачем:</b> разница fast-forward и настоящего слияния — частый вопрос теста.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>(а) Fast-forward: указатель <code>main</code> просто передвинется на последний коммит <code>feat</code>, история прямая, нового коммита нет. (б) Ветки разошлись: git создаст коммит слияния с двумя родителями (как в примере выше). Чтобы коммит слияния был всегда, есть <code>git merge --no-ff</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="gg-t-conflict" data-task="git-github/gg-t-conflict">
+<h4>Задача 5. Разрешите конфликт <span class="lvl">★★☆ практика</span></h4>
+<p>После <code>git merge feat</code> git сообщил <code>CONFLICT (content): Merge conflict in index.html</code>. Опишите шаги до завершения слияния.</p>
+<p class="why"><b>Зачем:</b> конфликты неизбежны в командной работе, особенно в групповом проекте.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<ol><li><code>git status</code> — список файлов с конфликтом («both modified»).</li><li>Открыть файл, найти маркеры <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code>, <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>, оставить нужный вариант, маркеры удалить.</li><li>Проверить, что страница работает.</li><li><code>git add index.html</code>, затем <code>git commit</code> (сообщение уже подготовлено).</li></ol><p>Отменить всё и вернуться к состоянию до слияния — <code>git merge --abort</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="gg-t-pages" data-task="git-github/gg-t-pages">
+<h4>Задача 6. Pages не показывает картинку <span class="lvl">★★☆ практика</span></h4>
+<p>CV на GitHub Pages открывается по <code>https://anna.github.io/rsschool-cv/</code>, но фото нет. В коде <code>&lt;img src="/img/Photo.jpg"&gt;</code>, файл в репозитории — <code>img/photo.jpg</code>. Локально всё работало. Две ошибки?</p>
+<p class="why"><b>Зачем:</b> это самая частая проблема с первым деплоем.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>(1) Путь от корня: <code>/img/...</code> ведёт на <code>anna.github.io/img/</code>, а сайт лежит в <code>/rsschool-cv/</code>. Нужен относительный путь <code>img/photo.jpg</code>. (2) Регистр: <code>Photo.jpg</code> и <code>photo.jpg</code> — разные файлы на сервере GitHub (Linux), а Windows и macOS по умолчанию регистр не различают, поэтому локально работало.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="gg-t-rebase" data-task="git-github/gg-t-rebase">
+<h4>Задача 7. rebase после push <span class="lvl">★★★ с подвохом</span></h4>
+<p>Вы отправили ветку <code>feat</code> на GitHub, сделали <code>git rebase main</code> и пытаетесь <code>git push</code>. Git отказывает: <code>rejected (non-fast-forward)</code>. Почему? Что делать, если ветка только ваша?</p>
+<p class="why"><b>Зачем:</b> rebase переписывает историю, и важно понимать последствия.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Rebase создал новые коммиты с другими хешами. История на сервере и локальная разошлись, и обычный push отказывается её перезаписывать. Если ветка только ваша (например, PR, где никто не коммитит), можно <code>git push --force-with-lease</code>: он перезапишет историю, но откажет, если на сервере появились чужие коммиты, которых вы не видели. Простой <code>--force</code> может стереть чужую работу. В <code>main</code> и общих ветках историю не переписывают.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>

@@ -1,0 +1,55 @@
+<section id="gg-commands">
+<h2>Основные команды</h2>
+<div class="tbl"><table>
+<thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
+<tbody>
+<tr><td><code>git init</code></td><td>сделать текущую папку репозиторием</td></tr>
+<tr><td><code>git clone &lt;url&gt;</code></td><td>скачать удалённый репозиторий целиком, с историей; remote <code>origin</code> настроится сам</td></tr>
+<tr><td><code>git status</code></td><td>что изменено, что в индексе, на какой ветке — запускайте постоянно</td></tr>
+<tr><td><code>git add file</code>, <code>git add .</code></td><td>добавить в индекс файл / все изменения в текущей папке</td></tr>
+<tr><td><code>git commit -m "feat: add header"</code></td><td>создать коммит из индекса</td></tr>
+<tr><td><code>git log --oneline --graph</code></td><td>история коротко, с рисунком веток</td></tr>
+<tr><td><code>git diff</code>, <code>git diff --staged</code></td><td>что изменено и ещё не в индексе / что в индексе</td></tr>
+<tr><td><code>git push</code>, <code>git push -u origin main</code></td><td>отправить коммиты; <code>-u</code> в первый раз связывает ветку с удалённой</td></tr>
+<tr><td><code>git pull</code></td><td>забрать новые коммиты с сервера и влить в текущую ветку (это <code>fetch</code> + <code>merge</code>)</td></tr>
+<tr><td><code>git remote -v</code>, <code>git remote add origin &lt;url&gt;</code></td><td>посмотреть / добавить удалённый репозиторий</td></tr>
+<tr><td><code>git restore file</code></td><td>отменить незакоммиченные изменения файла (безвозвратно)</td></tr>
+<tr><td><code>git restore --staged file</code></td><td>убрать файл из индекса, изменения остаются</td></tr>
+</tbody></table></div>
+<p>Файлы, которые никогда не должны попасть в репозиторий (<code>node_modules</code>, сборка, <code>.env</code> с паролями, <code>.DS_Store</code>), перечисляют в файле <code>.gitignore</code>.</p>
+<h3 id="gg-convention">Требования RS School к коммитам</h3>
+<p>Модуль требует прочитать <a href="https://rs.school/docs/ru/git-convention">git convention</a> школы. Она основана на <a href="https://www.conventionalcommits.org/ru/">Conventional Commits</a>: сообщение начинается с типа изменения и двоеточия.</p>
+<ul>
+<li><code>init:</code> — начало проекта;</li>
+<li><code>feat:</code> — новая функциональность;</li>
+<li><code>fix:</code> — исправление ошибки;</li>
+<li><code>refactor:</code> — переделка кода без изменения поведения;</li>
+<li><code>docs:</code> — документация;</li>
+<li>в полной конвенции есть ещё <code>style:</code>, <code>test:</code>, <code>chore:</code>.</li>
+</ul>
+<p>После типа — короткое описание в повелительном наклонении, обычно по-английски: <code>feat: add burger menu</code>, <code>fix: correct footer link</code>. Автотест CV проверяет именно префиксы и количество коммитов, так что <code>update</code> или <code>123</code> стоят баллов.</p>
+<p>Хороший коммит — одно логическое изменение. «Сделал всё за неделю» одним коммитом невозможно ни прочитать, ни откатить частично.</p>
+<h3 id="gg-markdown">Markdown</h3>
+<p><b>Markdown</b> — простая разметка текста, которую GitHub превращает в HTML: так оформлены README и описания pull request (<a href="https://docs.github.com/ru/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax">справка GitHub</a>).</p>
+<pre><code># Заголовок 1-го уровня
+## Заголовок 2-го уровня
+
+**жирный**, *курсив*, `код в строке`
+
+- пункт списка
+- ещё пункт
+
+1. нумерованный
+
+[ссылка](https://rs.school)
+![картинка](img/photo.jpg)
+
+```js
+const a = 1;   // блок кода с подсветкой
+```
+
+| Навык | Уровень |
+|-------|---------|
+| HTML  | средний |</code></pre>
+<p>Первое CV в RS School пишется именно в Markdown: урок <a href="/lessons/cv-project">CV Project</a>.</p>
+</section>
