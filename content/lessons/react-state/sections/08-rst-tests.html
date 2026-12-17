@@ -1,0 +1,93 @@
+<section id="rst-tests">
+<h2>Тесты</h2>
+<p>Стор проверяется без компонентов: вызвали действие, посмотрели состояние. Главное — сбрасывать его, иначе данные одного теста попадут в другой:</p>
+<pre><code>beforeEach(() =&gt; {
+  localStorage.clear();
+  usePlanStore.setState(usePlanStore.getInitialState(), true);
+  vi.stubGlobal('matchMedia', () =&gt; ({ matches: false }));
+});
+
+test('повторное добавление увеличивает число подходов', () =&gt; {
+  const { add } = usePlanStore.getState();
+  add(plank);
+  add(plank);
+  add(squats);
+
+  const state = usePlanStore.getState();
+  expect(Object.keys(state.items)).toHaveLength(2);
+  expect(selectTotalSets(state)).toBe(3);
+  expect(selectTotalMinutes(state)).toBe(9);
+});</code></pre>
+<p><code>getInitialState()</code> возвращает начальное состояние, а второй аргумент <code>true</code> означает «заменить целиком».</p>
+<p>Выборочную подписку тоже можно доказать тестом. <a href="https://react.dev/reference/react/Profiler"><code>Profiler</code></a> вызывает <code>onRender</code> при каждом обновлении своего поддерева:</p>
+<pre><code>test('добавление одного упражнения не рендерит карточку другого', () =&gt; {
+  const plankRender = vi.fn();
+  const squatsRender = vi.fn();
+  render(
+    &lt;&gt;
+      &lt;Profiler id="plank" onRender={plankRender}&gt;
+        &lt;ExerciseCard exercise={plank} /&gt;
+      &lt;/Profiler&gt;
+      &lt;Profiler id="squats" onRender={squatsRender}&gt;
+        &lt;ExerciseCard exercise={squats} /&gt;
+      &lt;/Profiler&gt;
+    &lt;/&gt;,
+  );
+
+  act(() =&gt; usePlanStore.getState().add(plank));
+
+  expect(plankRender).toHaveBeenCalledTimes(2);
+  expect(squatsRender).toHaveBeenCalledTimes(1);
+});</code></pre>
+<p>Тема и ошибка вне провайдера:</p>
+<pre><code>test('переключатель меняет тему документа', async () =&gt; {
+  const user = userEvent.setup();
+  renderApp();
+  expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+  await user.click(screen.getByRole('button', { name: 'Включить тёмную тему' }));
+  expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+  expect(localStorage.getItem('theme')).toBe('dark');
+});
+
+test('useTheme вне провайдера сообщает об ошибке', () =&gt; {
+  function Lonely() {
+    useTheme();
+    return null;
+  }
+  const error = vi.spyOn(console, 'error').mockImplementation(() =&gt; {});
+  expect(() =&gt; render(&lt;Lonely /&gt;)).toThrow('внутри ThemeProvider');
+  error.mockRestore();
+});</code></pre>
+<p>jsdom не умеет <code>matchMedia</code>, поэтому в <code>beforeEach</code> стоит заглушка.</p>
+<h3 id="rst-e2e">Playwright</h3>
+<pre><code>import { test, expect } from '@playwright/test';
+
+test('план живёт при переходах и перезагрузке', async ({ page }) =&gt; {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Добавить «Планка»' }).click();
+  await page.getByRole('button', { name: 'Больше: Планка' }).click();
+
+  const plan = page.getByRole('complementary', { name: 'План' });
+  await expect(plan).toContainText('Подходов: 2, минут: 4');
+
+  await page.getByRole('link', { name: 'О проекте' }).click();
+  await expect(plan).toContainText('Подходов: 2');
+
+  await page.reload();
+  await expect(plan).toContainText('Подходов: 2');
+});
+
+test('тема переключается и запоминается', async ({ page }) =&gt; {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+
+  await page.getByRole('button', { name: 'Включить тёмную тему' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+});</code></pre>
+<p><code>page.reload()</code> проверяет настоящее сохранение, а <code>emulateMedia</code> фиксирует системную тему: без неё результат зависел бы от компьютера.</p>
+</section>

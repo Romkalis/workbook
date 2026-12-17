@@ -1,0 +1,6 @@
+<section id="pf-find">
+<h2>Узкие места стартера</h2>
+<p>Прочитайте код раньше, чем чинить, и попробуйте найти проблемы сами. Список для сверки:</p>
+<div class="tbl"><table><thead><tr><th>Где</th><th>Что не так</th></tr></thead><tbody><tr><td><code>app.tsx</code></td><td><code>getAvailableYears</code> обходит все записи всех стран на <b>каждой букве</b> поиска</td></tr><tr><td><code>app.tsx</code></td><td>обработчики создаются заново при каждом рендере</td></tr><tr><td><code>app.tsx</code></td><td><code>setState({ ...state, … })</code> держит функцию привязанной к старому <code>state</code></td></tr><tr><td><code>country-list.tsx</code></td><td>фильтр и сортировка считаются при любом рендере, даже от окна колонок</td></tr><tr><td><code>country-list.tsx</code></td><td>внутри сравнения строится <code>Map</code> на 170 лет, и так при каждом сравнении</td></tr><tr><td><code>country-list.tsx</code>, <code>data-table.tsx</code></td><td><code>key={index}</code></td></tr><tr><td><code>country-list.tsx</code></td><td>в DOM лежат все страны сразу</td></tr><tr><td><code>country-card.tsx</code></td><td><code>Map</code> строится на каждом рендере карточки</td></tr></tbody></table></div>
+<p>Открытие окна хорошо показывает цену: видна одна панель, а пересчитываются годы, сортировка и все карточки.</p>
+</section>

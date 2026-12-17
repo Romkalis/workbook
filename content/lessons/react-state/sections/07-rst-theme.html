@@ -1,0 +1,50 @@
+<section id="rst-theme">
+<h2>Тема через Context</h2>
+<pre><code>import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react';
+
+type Theme = 'light' | 'dark';
+
+interface ThemeContextValue {
+  theme: Theme;
+  toggleTheme: () =&gt; void;
+}
+
+const ThemeContext = createContext&lt;ThemeContextValue | null&gt;(null);
+
+function getInitialTheme(): Theme {
+  const saved = localStorage.getItem('theme');
+  if (saved === 'light' || saved === 'dark') return saved;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [theme, setTheme] = useState&lt;Theme&gt;(getInitialTheme);
+
+  useEffect(() =&gt; {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
+  const value = useMemo(
+    () =&gt; ({
+      theme,
+      toggleTheme: () =&gt; setTheme((prev) =&gt; (prev === 'light' ? 'dark' : 'light')),
+    }),
+    [theme],
+  );
+
+  return &lt;ThemeContext value={value}&gt;{children}&lt;/ThemeContext&gt;;
+}
+
+export function useTheme(): ThemeContextValue {
+  const value = use(ThemeContext);
+  if (!value) throw new Error('useTheme нужно вызывать внутри ThemeProvider');
+  return value;
+}</code></pre>
+<ol class="plain"><li><code>createContext(null)</code> создаёт контекст без значения. <code>null</code> нужен, чтобы отличить «провайдера нет».</li><li><code>useState(getInitialTheme)</code> получает <b>функцию</b>, а не результат: чтение <code>localStorage</code> случится один раз. Порядок: выбор пользователя, затем системная настройка.</li><li>Эффект ставит <code>data-theme</code> на <code>&lt;html&gt;</code>. Это единственная прямая работа с DOM, которую условие разрешает, и именно в <code>useEffect</code>.</li><li><code>useMemo</code> держит один и тот же объект, пока тема не изменилась. Без него любой рендер провайдера создавал бы новый объект и перерисовывал всех читателей.</li><li><code>useTheme</code> бросает понятную ошибку, если забыли провайдер.</li></ol>
+<p>Запись <code>&lt;ThemeContext value={…}&gt;</code> без <code>.Provider</code> и функция <a href="https://react.dev/reference/react/use"><code>use</code></a> появились в React 19. В отличие от <code>useContext</code>, <code>use</code> можно вызывать внутри условия.</p>
+<p>Дальше работает CSS: цвета берутся из переменных, и компонентам не нужно знать о теме.</p>
+<pre><code>:root { --bg: #fff; --text: #1b1b1b; }
+[data-theme='dark'] { --bg: #16181c; --text: #f1f1f1; }
+body { background: var(--bg); color: var(--text); }</code></pre>
+</section>

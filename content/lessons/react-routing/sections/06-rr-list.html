@@ -1,0 +1,99 @@
+<section id="rr-list">
+<h2>Страница списка</h2>
+<pre><code>import { Link, Navigate, Outlet, useLocation } from 'react-router';
+import { PAGE_SIZE, recipesUrl, type RecipePage } from './api';
+import { Pagination } from './Pagination';
+import { SearchForm } from './SearchForm';
+import { useCatalogParams } from './useCatalogParams';
+import { useFetch } from './useFetch';
+
+export function CatalogPage() {
+  const { pathname, search: queryString } = useLocation();
+  const { page, search, isCanonical, setPage, setSearch } = useCatalogParams();
+  const state = useFetch&lt;RecipePage&gt;(recipesUrl(page, search));
+
+  if (!isCanonical) {
+    const fixed = new URLSearchParams(queryString);
+    fixed.set('page', String(page));
+    return &lt;Navigate to={{ pathname, search: `?${fixed}` }} replace /&gt;;
+  }
+
+  return (
+    &lt;div className="catalog"&gt;
+      &lt;section aria-label="Список рецептов"&gt;
+        &lt;SearchForm key={search} initial={search} onSearch={setSearch} /&gt;
+        {state.status === 'loading' &amp;&amp; &lt;p role="status"&gt;Загружаем рецепты…&lt;/p&gt;}
+        {state.status === 'error' &amp;&amp; &lt;p role="alert"&gt;{state.error}&lt;/p&gt;}
+        {state.status === 'success' &amp;&amp; state.data.recipes.length === 0 &amp;&amp; &lt;p&gt;Ничего не нашлось&lt;/p&gt;}
+        {state.status === 'success' &amp;&amp; state.data.recipes.length &gt; 0 &amp;&amp; (
+          &lt;&gt;
+            &lt;ul&gt;
+              {state.data.recipes.map((recipe) =&gt; (
+                &lt;li key={recipe.id}&gt;
+                  &lt;Link to={{ pathname: `/recipes/${recipe.id}`, search: queryString }}&gt;
+                    {recipe.name}
+                  &lt;/Link&gt;
+                &lt;/li&gt;
+              ))}
+            &lt;/ul&gt;
+            &lt;Pagination
+              page={page}
+              pages={Math.ceil(state.data.total / PAGE_SIZE)}
+              onChange={setPage}
+            /&gt;
+          &lt;/&gt;
+        )}
+      &lt;/section&gt;
+      &lt;Outlet /&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>Если номер в адресе неверный, компонент возвращает <a href="https://reactrouter.com/api/components/Navigate"><code>Navigate</code></a>. С <code>replace</code> исправленный адрес <b>заменяет</b> запись в истории. Без него кнопка «Назад» вернула бы на <code>/?page=abc</code>, оттуда снова перебросило бы вперёд, и уйти со страницы было бы нельзя.</p>
+<pre><code>interface PaginationProps {
+  page: number;
+  pages: number;
+  onChange: (page: number) =&gt; void;
+}
+
+export function Pagination({ page, pages, onChange }: PaginationProps) {
+  return (
+    &lt;nav aria-label="Страницы"&gt;
+      &lt;button type="button" disabled={page &lt;= 1} onClick={() =&gt; onChange(page - 1)}&gt;
+        Назад
+      &lt;/button&gt;
+      &lt;span&gt;
+        Страница {page} из {pages}
+      &lt;/span&gt;
+      &lt;button type="button" disabled={page &gt;= pages} onClick={() =&gt; onChange(page + 1)}&gt;
+        Вперёд
+      &lt;/button&gt;
+    &lt;/nav&gt;
+  );
+}</code></pre>
+<p><code>Pagination</code> не знает ни про адрес, ни про рецепты: получает числа и функцию. Такой компонент легко переиспользовать и тестировать.</p>
+<h3 id="rr-search">Поиск</h3>
+<pre><code>import type { FormEvent } from 'react';
+
+interface SearchFormProps {
+  initial: string;
+  onSearch: (value: string) =&gt; void;
+}
+
+export function SearchForm({ initial, onSearch }: SearchFormProps) {
+  function handleSubmit(event: FormEvent&lt;HTMLFormElement&gt;) {
+    event.preventDefault();
+    const value = new FormData(event.currentTarget).get('search');
+    onSearch(typeof value === 'string' ? value.trim() : '');
+  }
+
+  return (
+    &lt;form role="search" onSubmit={handleSubmit}&gt;
+      &lt;label htmlFor="search"&gt;Поиск&lt;/label&gt;
+      &lt;input id="search" name="search" type="search" defaultValue={initial} /&gt;
+      &lt;button type="submit"&gt;Найти&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre>
+<p>Поле здесь <b>неконтролируемое</b>: пока пользователь печатает, значение хранит сам браузер, а в адрес оно попадает при отправке. Иначе каждая буква добавляла бы запись в историю.</p>
+<p>Зачем <code>key={search}</code> в <code>CatalogPage</code>? <code>defaultValue</code> читается один раз, при создании поля. Нажали «Назад», в адресе снова старый поиск, а в поле остался бы новый текст. Смена <code>key</code> заставляет React создать форму заново с правильным значением. Цена: после поиска поле теряет фокус. Если это мешает, делайте контролируемое поле и обновляйте его при смене адреса.</p>
+</section>

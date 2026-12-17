@@ -1,0 +1,9 @@
+<section id="rq4-questions">
+<h2>Вопросы к защите</h2>
+<details class="q"><summary>Чем серверное состояние отличается от клиентского?</summary><div class="a"><p>Клиентским владеет приложение: открыта ли панель, какая тема. Серверное — копия чужих данных, которая приходит с задержкой и устаревает.</p></div></details>
+<details class="q"><summary>Чем <code>status</code> отличается от <code>fetchStatus</code>?</summary><div class="a"><p><code>status</code> отвечает, есть ли данные: <code>pending</code>, <code>error</code>, <code>success</code>. <code>fetchStatus</code> — что с запросом сейчас: <code>fetching</code>, <code>paused</code>, <code>idle</code>. При фоновом обновлении это <code>success</code> и <code>fetching</code> одновременно.</p></div></details>
+<details class="q"><summary>Когда запрос уходит сам?</summary><div class="a"><p>Когда данные устарели и компонент смонтировался, окно получило фокус или вернулась сеть. Фокус в нашем примере выключен ради экономии лимита.</p></div></details>
+<details class="q"><summary>Почему нельзя скопировать ответ в Zustand?</summary><div class="a"><p>Появятся две копии: кеш обновится, стор останется старым. В стор кладут только клиентское, например выбранный фильтр.</p></div></details>
+<details class="q"><summary>Что происходит, если два компонента запросили одно и то же?</summary><div class="a"><p>Ключ совпадает, уходит один запрос, результат получат оба.</p></div></details>
+<dl class="gloss"><dt>Инвалидация</dt><dd>пометка «эти данные устарели»</dd><dt>staleTime</dt><dd>сколько данные считаются свежими</dd><dt>gcTime</dt><dd>сколько живёт запись, на которую никто не смотрит</dd><dt>Prefetch</dt><dd>загрузка в кеш до того, как данные понадобились</dd></dl>
+</section>

@@ -1,0 +1,113 @@
+<section id="rst-redux">
+<h2>Вариант 2: Redux Toolkit</h2>
+<p><a href="https://redux-toolkit.js.org/">Redux Toolkit</a> (RTK) — официальный способ писать на Redux. Данные меняются так: компонент отправляет <b>action</b> (объект «что случилось»), <b>reducer</b> вычисляет новое состояние, подписчики обновляются. Путь всегда один, поэтому в Redux DevTools видна вся история действий.</p>
+<pre><code>import { createSelector, createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import type { Exercise } from './data';
+
+interface PlanItem extends Exercise {
+  sets: number;
+}
+
+export interface PlanState {
+  items: Record&lt;number, PlanItem&gt;;
+}
+
+const initialState: PlanState = { items: {} };
+
+const planSlice = createSlice({
+  name: 'plan',
+  initialState,
+  reducers: {
+    added(state, action: PayloadAction&lt;Exercise&gt;) {
+      const { id } = action.payload;
+      const item = state.items[id];
+      if (item) item.sets += 1;
+      else state.items[id] = { ...action.payload, sets: 1 };
+    },
+    removed(state, action: PayloadAction&lt;number&gt;) {
+      delete state.items[action.payload];
+    },
+    setsChanged(state, action: PayloadAction&lt;{ id: number; sets: number }&gt;) {
+      const { id, sets } = action.payload;
+      const item = state.items[id];
+      if (!item) return;
+      if (sets &lt;= 0) delete state.items[id];
+      else item.sets = sets;
+    },
+    cleared: () =&gt; initialState,
+  },
+  selectors: {
+    selectSetsById: (state, id: number) =&gt; state.items[id]?.sets ?? 0,
+    selectItems: createSelector(
+      (state: PlanState) =&gt; state.items,
+      (items) =&gt; Object.values(items),
+    ),
+    selectTotalMinutes: (state) =&gt;
+      Object.values(state.items).reduce((sum, item) =&gt; sum + item.sets * item.minutes, 0),
+  },
+});
+
+export const { added, removed, setsChanged, cleared } = planSlice.actions;
+export const { selectSetsById, selectItems, selectTotalMinutes } = planSlice.selectors;
+export default planSlice;</code></pre>
+<p><b>Slice</b> — часть стора со своими редьюсерами. Строка <code>item.sets += 1</code> выглядит мутацией, но внутри <code>createSlice</code> работает библиотека <a href="https://immerjs.github.io/immer/">Immer</a>: она даёт черновик, записывает изменения и собирает новый объект. Вне редьюсера так писать нельзя.</p>
+<p><code>createSelector</code> запоминает результат: пока <code>items</code> не изменился, вернётся тот же массив. Он решает ту же проблему, что <code>useShallow</code>. Селектору с числом это не нужно.</p>
+<pre><code>import { combineSlices, configureStore } from '@reduxjs/toolkit';
+import { useDispatch, useSelector } from 'react-redux';
+import planSlice, { type PlanState } from './planSlice';
+
+const STORAGE_KEY = 'plan-redux';
+const rootReducer = combineSlices(planSlice);
+export type RootState = ReturnType&lt;typeof rootReducer&gt;;
+
+function isPlanState(value: unknown): value is PlanState {
+  return (
+    typeof value === 'object' &amp;&amp; value !== null &amp;&amp; 'items' in value &amp;&amp;
+    typeof value.items === 'object' &amp;&amp; value.items !== null
+  );
+}
+
+function loadPlan(): PlanState | undefined {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+    return isPlanState(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function makeStore() {
+  const plan = loadPlan();
+  const store = configureStore({
+    reducer: rootReducer,
+    preloadedState: plan ? { plan } : undefined,
+  });
+
+  let saved = store.getState().plan;
+  store.subscribe(() =&gt; {
+    const current = store.getState().plan;
+    if (current === saved) return;
+    saved = current;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
+  });
+
+  return store;
+}
+
+export type AppStore = ReturnType&lt;typeof makeStore&gt;;
+export type AppDispatch = AppStore['dispatch'];
+export const useAppDispatch = useDispatch.withTypes&lt;AppDispatch&gt;();
+export const useAppSelector = useSelector.withTypes&lt;RootState&gt;();</code></pre>
+<ul><li><code>makeStore</code> вместо готового стора: каждый тест получает чистый экземпляр.</li><li><code>useAppSelector</code> и <code>useAppDispatch</code> уже знают типы стора, в компонентах не надо их указывать.</li><li>Готового <code>persist</code> в RTK нет, поэтому запись сделана через <code>subscribe</code>, а чтение проверяет форму данных.</li></ul>
+<p>Подключение и использование:</p>
+<pre><code>&lt;Provider store={store}&gt;
+  &lt;App /&gt;
+&lt;/Provider&gt;
+
+const sets = useAppSelector((state) =&gt; selectSetsById(state, exercise.id));
+const dispatch = useAppDispatch();
+dispatch(added(exercise));</code></pre>
+<h3 id="rst-lib">Что выбрать</h3>
+<div class="tbl"><table><thead><tr><th></th><th>Zustand</th><th>Redux Toolkit</th></tr></thead><tbody><tr><td>Кода на старте</td><td>меньше</td><td>больше: store, slice, типы, Provider</td></tr><tr><td>Структура</td><td>придумываете сами</td><td>задана библиотекой</td></tr><tr><td>DevTools</td><td>через middleware</td><td>из коробки</td></tr><tr><td>Пара для Task 4</td><td>TanStack Query</td><td>RTK Query</td></tr></tbody></table></div>
+<p>Выбор связан со следующим заданием, это стоит учесть сразу и записать в журнал.</p>
+</section>

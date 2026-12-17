@@ -1,0 +1,83 @@
+<section id="rst-zustand">
+<h2>Вариант 1: Zustand</h2>
+<p><a href="https://zustand.docs.pmnd.rs/">Zustand</a> — маленькая библиотека: <code>create</code> возвращает готовый хук, провайдер не нужен, потому что стор лежит в модуле.</p>
+<p>Сначала данные каталога. В задании они придут из <a href="https://fakestoreapi.com/">FakeStore API</a> или файла:</p>
+<pre><code>export interface Exercise {
+  id: number;
+  title: string;
+  minutes: number;
+}
+
+export const exercises: Exercise[] = [
+  { id: 1, title: 'Планка', minutes: 2 },
+  { id: 2, title: 'Приседания', minutes: 5 },
+  { id: 3, title: 'Растяжка', minutes: 10 },
+];</code></pre>
+<pre><code>import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import type { Exercise } from './data';
+
+export interface PlanItem extends Exercise {
+  sets: number;
+}
+
+interface PlanState {
+  items: Record&lt;number, PlanItem&gt;;
+  add: (exercise: Exercise) =&gt; void;
+  remove: (id: number) =&gt; void;
+  setSets: (id: number, sets: number) =&gt; void;
+  clear: () =&gt; void;
+}
+
+function without(items: Record&lt;number, PlanItem&gt;, id: number): Record&lt;number, PlanItem&gt; {
+  const { [id]: _removed, ...rest } = items;
+  return rest;
+}
+
+export const usePlanStore = create&lt;PlanState&gt;()(
+  persist(
+    (set) =&gt; ({
+      items: {},
+      add: (exercise) =&gt;
+        set((state) =&gt; {
+          const sets = (state.items[exercise.id]?.sets ?? 0) + 1;
+          return { items: { ...state.items, [exercise.id]: { ...exercise, sets } } };
+        }),
+      remove: (id) =&gt; set((state) =&gt; ({ items: without(state.items, id) })),
+      setSets: (id, sets) =&gt;
+        set((state) =&gt; {
+          const item = state.items[id];
+          if (!item) return state;
+          if (sets &lt;= 0) return { items: without(state.items, id) };
+          return { items: { ...state.items, [id]: { ...item, sets } } };
+        }),
+      clear: () =&gt; set({ items: {} }),
+    }),
+    {
+      name: 'plan',
+      version: 1,
+      storage: createJSONStorage(() =&gt; localStorage),
+      partialize: (state) =&gt; ({ items: state.items }),
+    },
+  ),
+);
+
+export const selectTotalSets = (state: PlanState): number =&gt;
+  Object.values(state.items).reduce((sum, item) =&gt; sum + item.sets, 0);
+
+export const selectTotalMinutes = (state: PlanState): number =&gt;
+  Object.values(state.items).reduce((sum, item) =&gt; sum + item.sets * item.minutes, 0);
+
+export const selectSetsById =
+  (id: number) =&gt;
+  (state: PlanState): number =&gt;
+    state.items[id]?.sets ?? 0;</code></pre>
+<h3 id="rst-actions">Действия без мутаций</h3>
+<p>Элементы лежат объектом с ключом <code>id</code>. Найти или заменить элемент можно сразу, без поиска по массиву, и дубль невозможен: у одного ключа одно значение.</p>
+<ul><li><b><code>add</code></b>: если упражнение уже есть, увеличивает <code>sets</code>, иначе начинает с 1.</li><li><b><code>setSets</code></b>: при нуле и меньше удаляет элемент. Можно вместо этого блокировать «−» на единице: условие допускает оба поведения, главное — одинаково везде.</li><li><b><code>remove</code></b>: собирает новый объект без ключа. <code>{ [id]: _removed, ...rest }</code> — деструктуризация: забрали одно поле, остальные сложили в <code>rest</code>.</li></ul>
+<p><b>Мутация</b> — изменение существующего объекта: <code>state.items[id].sets += 1</code>. Ссылка остаётся прежней, стор сравнит старое и новое через <code>Object.is</code>, решит, что ничего не изменилось, и экран не обновится. Плюс −20 баллов за каждую. Поэтому создаём новые объекты по всему пути: новый <code>items</code> и новый элемент в нём.</p>
+<div class="warn"><p><code>set</code> в Zustand сливает только верхний уровень. <code>set({ items: { 5: item } })</code> сохранит функции стора, но <b>сотрёт</b> остальные упражнения. Отсюда <code>{ ...state.items, [id]: … }</code>.</p></div>
+<h3 id="rst-derived">Итог считаем, а не храним</h3>
+<p>Сумма — <b>производное состояние</b>: её всегда можно получить из элементов. Если хранить её отдельно, однажды вы обновите одно и забудете другое. Функции <code>selectTotalSets</code> и <code>selectTotalMinutes</code> называются <b>селекторами</b>: принимают состояние, возвращают нужное.</p>
+<div class="note"><b>Деньги</b><p>В магазине <code>0.1 + 0.2</code> даёт <code>0.30000000000000004</code>. Считайте в копейках (<code>Math.round(price * 100)</code>), а при показе делите на 100 и форматируйте через <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat"><code>Intl.NumberFormat</code></a>.</p></div>
+</section>

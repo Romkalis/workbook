@@ -1,0 +1,85 @@
+<section id="rr-practice">
+<h2>Задачи</h2>
+
+<article class="task" id="rr-t-filter" data-task="react-routing/rr-t-filter">
+<h4>Задача 1. Фильтр по статусу <span class="lvl">★★☆ практика</span></h4>
+<p>Добавьте в каталог персонажей фильтр <code>alive / dead / unknown</code>. Он хранится в адресе, переживает смену страницы и сбрасывает страницу на 1. Значение <code>?status=foo</code> считается отсутствием фильтра.</p>
+<p class="why"><b>Зачем:</b> это вариант живого кодинга у ментора.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const STATUSES = ['alive', 'dead', 'unknown'];
+
+export function StatusFilter() {
+  const [params, setParams] = useSearchParams();
+  const raw = params.get('status') ?? '';
+  const status = STATUSES.includes(raw) ? raw : '';
+
+  function handleChange(next: string) {
+    setParams((prev) =&gt; {
+      if (next) prev.set('status', next);
+      else prev.delete('status');
+      prev.set('page', '1');
+      return prev;
+    });
+  }
+
+  return (
+    &lt;select aria-label="Статус" value={status} onChange={(e) =&gt; handleChange(e.target.value)}&gt;
+      &lt;option value=""&gt;Любой&lt;/option&gt;
+      {STATUSES.map((item) =&gt; (
+        &lt;option key={item}&gt;{item}&lt;/option&gt;
+      ))}
+    &lt;/select&gt;
+  );
+}</code></pre>
+<p>Отдельного <code>useState</code> нет. <code>setPage</code> из урока меняет только <code>page</code>, поэтому статус при перелистывании сохранится сам. А вот <code>setSearch</code> собирает параметры заново и статус сотрёт: решите, нужно ли это, и при необходимости переделайте его на <code>prev.set(...)</code>. Осталось передать статус в адрес запроса.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="rr-t-escape" data-task="react-routing/rr-t-escape">
+<h4>Задача 2. Закрытие по Escape <span class="lvl">★★☆ практика</span></h4>
+<p>Детали должны закрываться клавишей Escape. Страница и поиск остаются в адресе.</p>
+<p class="why"><b>Зачем:</b> программный переход через <code>useNavigate</code> и уборка за эффектом.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export function useCloseOnEscape() {
+  const navigate = useNavigate();
+  const { search } = useLocation();
+
+  useEffect(() =&gt; {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') void navigate({ pathname: '/', search });
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () =&gt; document.removeEventListener('keydown', handleKeyDown);
+  }, [navigate, search]);
+}</code></pre>
+<p>Вызовите хук в <code>RecipeDetails</code>. Панель закрылась, компонент размонтирован, очистка снимает обработчик. Без неё каждое открытие добавляло бы ещё один.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="rr-t-bug" data-task="react-routing/rr-t-bug">
+<h4>Задача 3. Найдите ошибку <span class="lvl">★☆☆ разминка</span></h4>
+<p>Что увидит пользователь на <code>/?page=3&amp;search=soup</code>, если нажмёт на рецепт, а потом «Назад» в браузере?</p>
+<pre><code>&lt;Link to={`/recipes/${recipe.id}`}&gt;{recipe.name}&lt;/Link&gt;</code></pre>
+<p class="why"><b>Зачем:</b> потерянные параметры — самая частая ошибка в этом задании.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>После клика адрес станет <code>/recipes/7</code> без параметров. Компонент исправит его на <code>/recipes/7?page=1</code>, и список рядом прыгнет на первую страницу без поиска. «Назад» вернёт правильный адрес, а вот кнопка «Закрыть» уже нет: она берёт параметры из текущего адреса. Исправление: <code>to={{ pathname: …, search: queryString }}</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="rr-t-last" data-task="react-routing/rr-t-last">
+<h4>Задача 4. Страница 999 <span class="lvl">★★★ со звёздочкой</span></h4>
+<p>Что делать с <code>?page=999</code>, если страниц всего 9? Номер формально правильный, <code>parsePage</code> его пропустит.</p>
+<p class="why"><b>Зачем:</b> крайний случай из списка ментора.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Узнать это можно только после ответа сервера. DummyJSON вернёт пустой массив, Rick & Morty — 404. Варианты: показать «Ничего не нашлось» со ссылкой на первую страницу или после ответа вернуть <code>&lt;Navigate replace&gt;</code> на последнюю. Первый проще и честнее: адрес не меняется сам. Главное, чтобы экран не был пустым, а решение попало в журнал.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+</section>

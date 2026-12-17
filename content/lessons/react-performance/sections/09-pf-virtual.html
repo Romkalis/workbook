@@ -1,0 +1,45 @@
+<section id="pf-virtual">
+<h2>Виртуализация: рисовать только видимое</h2>
+<p>Даже без лишних рендеров 250 карточек — это тысячи узлов DOM. <b>Виртуализация</b> (windowing) держит в DOM только те, что попали в окно, и небольшой запас. Высоту остальных заменяет пустое место, поэтому полоса прокрутки выглядит как обычно.</p>
+<pre><code>type RowProps = {
+  countries: Country[];
+  selectedYear: number;
+  selectedColumns: string[];
+};
+
+const CARD_BASE_HEIGHT = 170;
+const TABLE_ROW_HEIGHT = 36;
+
+function Row({ index, style, countries, selectedYear, selectedColumns }: RowComponentProps&lt;RowProps&gt;) {
+  return (
+    &lt;div style={style}&gt;
+      &lt;CountryCard
+        country={countries[index]}
+        selectedYear={selectedYear}
+        selectedColumns={selectedColumns}
+      /&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<pre><code>  const rowProps = useMemo(
+    () =&gt; ({ countries: visibleCountries, selectedYear, selectedColumns }),
+    [visibleCountries, selectedYear, selectedColumns],
+  );
+
+  return (
+    &lt;List
+      rowComponent={Row}
+      rowKey={(index, data) =&gt; data.countries[index].id}
+      rowCount={visibleCountries.length}
+      rowHeight={CARD_BASE_HEIGHT + selectedColumns.length * TABLE_ROW_HEIGHT}
+      rowProps={rowProps}
+      style={{ height: '70vh' }}
+    /&gt;
+  );</code></pre>
+<p>Это <a href="https://github.com/bvaughn/react-window">react-window</a> версии 2. В старых статьях другой API: <code>FixedSizeList</code>, <code>itemCount</code>, <code>itemSize</code> относятся к первой версии.</p>
+<ul><li><code>style</code> с координатами обязательно отдать внешнему элементу строки, иначе карточки лягут друг на друга.</li><li><code>rowProps</code> передаёт общие данные. Объект завёрнут в <code>useMemo</code>, чтобы строки не рендерились зря.</li><li><code>rowHeight</code> считается из числа колонок: в этом приложении высоту карточки можно вычислить.</li><li><code>rowKey</code> задаёт ключ по стране, а не по номеру строки.</li><li>Список живёт в блоке с высотой <code>70vh</code> и прокручивается внутри него.</li></ul>
+<div class="note"><b>Проверьте высоту</b><p>Мы подобрали числа под стили стартера: 170 пикселей на шапку и по 36 на строку. Если текст переносится на узком экране, карточка станет выше и залезет на соседнюю. Для непредсказуемой высоты в react-window есть <code>useDynamicRowHeight</code>.</p></div>
+<h3 id="pf-virtual-choice">Библиотека или своё</h3>
+<div class="tbl"><table><thead><tr><th></th><th>react-window</th><th>Своя реализация</th></tr></thead><tbody><tr><td>Время</td><td>минуты</td><td>день и больше</td></tr><tr><td>Разная высота, клавиатура, изменение размера</td><td>уже учтены</td><td>пишете сами</td></tr><tr><td>Понимание</td><td>нужно прочитать документацию</td><td>полное</td></tr></tbody></table></div>
+<p><b>Чем платим:</b> поиск Ctrl+F не найдёт страну вне окна, печать покажет только видимое, скринридеру сложнее понять длину списка. Поэтому обычный список на 50 строк виртуализировать не стоит.</p>
+</section>

@@ -1,0 +1,64 @@
+<section id="ah-showcase">
+<h2>Витрина</h2>
+<pre><code>export function Showcase() {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const helpRef = useRef&lt;HTMLButtonElement&gt;(null);
+  const cityRef = useRef&lt;ComboboxHandle&gt;(null);
+  const isNarrow = useMediaQuery('(max-width: 600px)');
+  const toasts = useToasts();
+
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;Набор компонентов {isNarrow ? '(узкий экран)' : ''}&lt;/h1&gt;
+      &lt;Tabs defaultValue="forms"&gt;
+        &lt;Tabs.List label="Разделы"&gt;
+          &lt;Tabs.Tab value="forms"&gt;Поля&lt;/Tabs.Tab&gt;
+          &lt;Tabs.Tab value="windows"&gt;Окна&lt;/Tabs.Tab&gt;
+          &lt;Tabs.Tab value="lists"&gt;Списки&lt;/Tabs.Tab&gt;
+        &lt;/Tabs.List&gt;
+        &lt;Tabs.Panel value="forms"&gt;
+          &lt;Combobox ref={cityRef} label="Город" hint="Начните вводить название" options={cities} /&gt;
+          &lt;button
+            type="button"
+            onClick={() =&gt; {
+              cityRef.current?.reset();
+              cityRef.current?.focus();
+            }}
+          &gt;
+            Очистить город
+          &lt;/button&gt;
+        &lt;/Tabs.Panel&gt;
+        &lt;Tabs.Panel value="windows"&gt;
+          &lt;button type="button" onClick={() =&gt; setIsModalOpen(true)}&gt;
+            Открыть окно
+          &lt;/button&gt;
+          &lt;button ref={helpRef} type="button" onClick={() =&gt; setIsHelpOpen(!isHelpOpen)}&gt;
+            Справка
+          &lt;/button&gt;
+          &lt;button type="button" onClick={() =&gt; showToast('Сохранено')}&gt;
+            Показать уведомление
+          &lt;/button&gt;
+        &lt;/Tabs.Panel&gt;
+        &lt;Tabs.Panel value="lists"&gt;
+          &lt;FilteredList items={bigList} /&gt;
+        &lt;/Tabs.Panel&gt;
+      &lt;/Tabs&gt;
+      {isHelpOpen &amp;&amp; &lt;Popover anchorRef={helpRef}&gt;Подсказка рядом с кнопкой&lt;/Popover&gt;}
+      {isModalOpen &amp;&amp; (
+        &lt;Modal title="Настройки" onClose={() =&gt; setIsModalOpen(false)}&gt;
+          &lt;label&gt;
+            Имя &lt;input /&gt;
+          &lt;/label&gt;
+        &lt;/Modal&gt;
+      )}
+      &lt;div role="status"&gt;
+        {toasts.map((toast) =&gt; (
+          &lt;p key={toast.id}&gt;{toast.text}&lt;/p&gt;
+        ))}
+      &lt;/div&gt;
+    &lt;/main&gt;
+  );
+}</code></pre>
+<p>На витрине покажите каждый компонент <b>и</b> его особые режимы: управляемые вкладки, команду через <code>ref</code>, два комбобокса рядом (id не должны совпасть).</p>
+</section>

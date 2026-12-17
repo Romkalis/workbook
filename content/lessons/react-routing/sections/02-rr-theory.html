@@ -1,0 +1,13 @@
+<section id="rr-theory">
+<h2>Что делает роутер</h2>
+<p>В обычном сайте переход по ссылке — это новый запрос и новая HTML-страница. В SPA документ один, и <b>клиентский роутер</b> перехватывает клик, меняет адрес без перезагрузки и показывает другой компонент.</p>
+<p>Внутри работает браузерный <a href="https://developer.mozilla.org/en-US/docs/Web/API/History_API">History API</a>: <code>pushState</code> добавляет запись в историю, <code>replaceState</code> заменяет текущую, а событие <code>popstate</code> приходит, когда пользователь нажал «Назад» или «Вперёд». Роутер подписан на это событие и перерисовывает нужные компоненты.</p>
+<h3 id="rr-choice">React Router или TanStack Router</h3>
+<p>Это первое решение для <code>CHANGELOG.md</code>. Оба подходят, ассистент обязан быть нейтральным, выбор ваш.</p>
+<div class="tbl"><table><thead><tr><th></th><th>React Router</th><th>TanStack Router</th></tr></thead><tbody><tr><td>Параметры адреса</td><td>строки, проверяете сами</td><td>типизированы через <code>validateSearch</code></td></tr><tr><td>Порог входа</td><td>ниже, примеров больше</td><td>выше, больше настройки типов</td></tr><tr><td>Дальше по курсу</td><td>часто берут с Redux Toolkit или Zustand</td><td>часто берут с Zustand и TanStack Query</td></tr></tbody></table></div>
+<p>Пример ниже на React Router. Как та же страница выглядит в TanStack Router, показано в <a href="#rr-tanstack">отдельном разделе</a>.</p>
+<h3 id="rr-modes">Режимы React Router</h3>
+<ul><li><b>Declarative</b>: компоненты <code>&lt;BrowserRouter&gt;</code> и <code>&lt;Routes&gt;</code> прямо в JSX. Проще всего, но без загрузчиков.</li><li><b>Data</b>: маршруты описаны объектами в <code>createBrowserRouter</code>. Доступны <code>loader</code> (загрузка до показа), <code>errorElement</code>, <code>useNavigation</code>.</li><li><b>Framework</b>: полноценный фреймворк с серверным рендерингом. Для этого задания лишний.</li></ul>
+<p>Мы берём data-режим: дерево маршрутов лежит отдельным массивом, и тест подставляет тот же массив в роутер в памяти. Загрузчики при этом использовать необязательно.</p>
+<div class="note"><p>В старых статьях импорт идёт из <code>react-router-dom</code>. С седьмой версии всё живёт в <code>react-router</code>, а <code>RouterProvider</code> для браузера — в <code>react-router/dom</code>.</p></div>
+</section>

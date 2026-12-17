@@ -1,0 +1,133 @@
+<section id="ah-tabs">
+<h2>Вкладки: составной компонент</h2>
+<p>Вариант с одним пропсом <code>&lt;Tabs items={[…]} /&gt;</code> прост, пока не понадобится иконка или кнопка между вкладками. <b>Составной компонент</b> (compound component) отдаёт части по отдельности:</p>
+<pre><code>&lt;Tabs defaultValue="forms"&gt;
+  &lt;Tabs.List label="Разделы"&gt;
+    &lt;Tabs.Tab value="forms"&gt;Поля&lt;/Tabs.Tab&gt;
+    &lt;Tabs.Tab value="windows"&gt;Окна&lt;/Tabs.Tab&gt;
+  &lt;/Tabs.List&gt;
+  &lt;Tabs.Panel value="forms"&gt;…&lt;/Tabs.Panel&gt;
+  &lt;Tabs.Panel value="windows"&gt;…&lt;/Tabs.Panel&gt;
+&lt;/Tabs&gt;</code></pre>
+<p>Части находят друг друга через Context: <code>Tabs</code> кладёт туда активное значение, <code>Tab</code> и <code>Panel</code> читают.</p>
+<h3 id="ah-controlled">Управляемый и неуправляемый режим</h3>
+<p><b>Неуправляемый</b> компонент хранит состояние сам, снаружи задают только <code>defaultValue</code>. <b>Управляемый</b> получает <code>value</code> от родителя и просит его изменить через колбэк. Обычный <code>&lt;input&gt;</code> умеет и то и другое. Научим этому свои компоненты:</p>
+<pre><code>import { useState } from 'react';
+
+interface Options&lt;T&gt; {
+  value?: T;
+  defaultValue: T;
+  onChange?: (value: T) =&gt; void;
+}
+
+export function useControllableState&lt;T&gt;({ value, defaultValue, onChange }: Options&lt;T&gt;) {
+  const [inner, setInner] = useState(defaultValue);
+  const isControlled = value !== undefined;
+
+  function setValue(next: T) {
+    if (!isControlled) setInner(next);
+    onChange?.(next);
+  }
+
+  return [isControlled ? value : inner, setValue] as const;
+}</code></pre>
+<p>Если передан <code>value</code>, внутреннее состояние не трогаем: решает родитель. Переключаться между режимами во время работы нельзя, это правило действует и для <code>&lt;input&gt;</code>.</p>
+<h3 id="ah-tabs-code">Код вкладок</h3>
+<pre><code>import {
+  createContext, use, useId, useRef, type KeyboardEvent, type ReactNode,
+} from 'react';
+import { useControllableState } from './useControllableState';
+
+interface TabsContextValue {
+  active: string;
+  select: (value: string) =&gt; void;
+  baseId: string;
+}
+
+const TabsContext = createContext&lt;TabsContextValue | null&gt;(null);
+
+function useTabs(): TabsContextValue {
+  const context = use(TabsContext);
+  if (!context) throw new Error('Части Tabs нужно использовать внутри &lt;Tabs&gt;');
+  return context;
+}
+
+interface TabsProps {
+  defaultValue?: string;
+  value?: string;
+  onValueChange?: (value: string) =&gt; void;
+  children: ReactNode;
+}
+
+export function Tabs({ defaultValue = '', value, onValueChange, children }: TabsProps) {
+  const baseId = useId();
+  const [active, select] = useControllableState({ value, defaultValue, onChange: onValueChange });
+  return &lt;TabsContext value={{ active, select, baseId }}&gt;{children}&lt;/TabsContext&gt;;
+}
+
+function TabList({ label, children }: { label: string; children: ReactNode }) {
+  const listRef = useRef&lt;HTMLDivElement&gt;(null);
+
+  function handleKeyDown(event: KeyboardEvent) {
+    const tabs = [...(listRef.current?.querySelectorAll&lt;HTMLButtonElement&gt;('[role="tab"]') ?? [])];
+    const current = tabs.findIndex((tab) =&gt; tab === document.activeElement);
+    const targets: Record&lt;string, number&gt; = {
+      ArrowRight: (current + 1) % tabs.length,
+      ArrowLeft: (current - 1 + tabs.length) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    };
+    const next = targets[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    tabs[next].focus();
+    tabs[next].click();
+  }
+
+  return (
+    &lt;div ref={listRef} role="tablist" aria-label={label} onKeyDown={handleKeyDown}&gt;
+      {children}
+    &lt;/div&gt;
+  );
+}
+
+function Tab({ value, children }: { value: string; children: ReactNode }) {
+  const { active, select, baseId } = useTabs();
+  const isActive = active === value;
+  return (
+    &lt;button
+      type="button"
+      role="tab"
+      id={`${baseId}-tab-${value}`}
+      aria-controls={`${baseId}-panel-${value}`}
+      aria-selected={isActive}
+      tabIndex={isActive ? 0 : -1}
+      onClick={() =&gt; select(value)}
+    &gt;
+      {children}
+    &lt;/button&gt;
+  );
+}
+
+function TabPanel({ value, children }: { value: string; children: ReactNode }) {
+  const { active, baseId } = useTabs();
+  return (
+    &lt;div
+      role="tabpanel"
+      id={`${baseId}-panel-${value}`}
+      aria-labelledby={`${baseId}-tab-${value}`}
+      hidden={active !== value}
+      tabIndex={0}
+    &gt;
+      {children}
+    &lt;/div&gt;
+  );
+}
+
+Tabs.List = TabList;
+Tabs.Tab = Tab;
+Tabs.Panel = TabPanel;</code></pre>
+<p>Что здесь важно:</p>
+<ul><li><b>Связь вкладки и панели.</b> <code>aria-controls</code> указывает на панель, <code>aria-labelledby</code> — обратно. Общее начало id даёт <a href="https://react.dev/reference/react/useId"><code>useId</code></a>, поэтому два набора вкладок на странице не пересекаются.</li><li><b>Roving tabindex</b> («кочующий»). Клавиша Tab заходит только на активную вкладку, у остальных <code>tabIndex={-1}</code>. Между вкладками ходят стрелками, Home и End. Так требует <a href="https://www.w3.org/WAI/ARIA/apg/patterns/tabs/">образец APG</a>.</li><li><b>Остаток от деления</b> <code>% tabs.length</code> замыкает круг: после последней снова первая.</li><li><b><code>hidden</code></b> прячет панель и от глаз, и от скринридера, но не размонтирует: введённый текст сохранится.</li></ul>
+<p><code>querySelectorAll</code> на содержимом своего <code>ref</code> только читает DOM и передвигает фокус. React такое не умеет выразить пропсами, поэтому это оправданный случай.</p>
+</section>

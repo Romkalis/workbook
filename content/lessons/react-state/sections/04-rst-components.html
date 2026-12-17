@@ -1,0 +1,127 @@
+<section id="rst-components">
+<h2>Подписка компонентов</h2>
+<pre><code>import { memo } from 'react';
+import type { Exercise } from './data';
+import { selectSetsById, usePlanStore } from './usePlanStore';
+
+export const ExerciseCard = memo(function ExerciseCard({ exercise }: { exercise: Exercise }) {
+  const add = usePlanStore((state) =&gt; state.add);
+  const sets = usePlanStore(selectSetsById(exercise.id));
+
+  return (
+    &lt;li&gt;
+      &lt;h2&gt;{exercise.title}&lt;/h2&gt;
+      &lt;p&gt;{exercise.minutes} мин за подход&lt;/p&gt;
+      &lt;button type="button" onClick={() =&gt; add(exercise)}&gt;
+        Добавить «{exercise.title}»
+      &lt;/button&gt;
+      {sets &gt; 0 &amp;&amp; &lt;span&gt;В плане: {sets}&lt;/span&gt;}
+    &lt;/li&gt;
+  );
+});</code></pre>
+<p>Карточка берёт из стора функцию <code>add</code> и одно число. После каждого изменения Zustand заново выполняет селектор и сравнивает результат с прошлым. У чужой карточки как было <code>0</code>, так и осталось, поэтому она не рендерится. <code>memo</code> защищает от второй причины: рендера из-за родителя.</p>
+<div class="warn"><p><code>const store = usePlanStore()</code> без селектора подписывает на <b>всё</b>. Код работает, но выборочная подписка пропадает, а она прямо названа в условии («partial updates»).</p></div>
+<h3 id="rst-summary">Сводка</h3>
+<pre><code>import { useShallow } from 'zustand/react/shallow';
+import { selectTotalMinutes, selectTotalSets, usePlanStore } from './usePlanStore';
+
+export function PlanSummary() {
+  const items = usePlanStore(useShallow((state) =&gt; Object.values(state.items)));
+  const totalSets = usePlanStore(selectTotalSets);
+  const totalMinutes = usePlanStore(selectTotalMinutes);
+  const setSets = usePlanStore((state) =&gt; state.setSets);
+  const remove = usePlanStore((state) =&gt; state.remove);
+
+  if (items.length === 0) return &lt;aside aria-label="План"&gt;План пуст&lt;/aside&gt;;
+
+  return (
+    &lt;aside aria-label="План"&gt;
+      &lt;p&gt;
+        Подходов: {totalSets}, минут: {totalMinutes}
+      &lt;/p&gt;
+      &lt;ul&gt;
+        {items.map((item) =&gt; (
+          &lt;li key={item.id}&gt;
+            {item.title}: {item.sets}
+            &lt;button
+              type="button"
+              aria-label={`Меньше: ${item.title}`}
+              onClick={() =&gt; setSets(item.id, item.sets - 1)}
+            &gt;
+              −
+            &lt;/button&gt;
+            &lt;button
+              type="button"
+              aria-label={`Больше: ${item.title}`}
+              onClick={() =&gt; setSets(item.id, item.sets + 1)}
+            &gt;
+              +
+            &lt;/button&gt;
+            &lt;button
+              type="button"
+              aria-label={`Убрать: ${item.title}`}
+              onClick={() =&gt; remove(item.id)}
+            &gt;
+              ×
+            &lt;/button&gt;
+          &lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+    &lt;/aside&gt;
+  );
+}</code></pre>
+<p>Селектор <code>Object.values(state.items)</code> каждый раз возвращает новый массив. Для Zustand это «значение изменилось», и в пятой версии такой код уходит в бесконечные рендеры с ошибкой «Maximum update depth exceeded». <a href="https://zustand.docs.pmnd.rs/reference/hooks/use-shallow"><code>useShallow</code></a> сравнивает содержимое массива, а не ссылку.</p>
+<p>У кнопок «−» и «+» есть <code>aria-label</code> с названием. Иначе скринридер прочитает «плюс, плюс, плюс», а тест не сможет выбрать нужную.</p>
+<p>Чтобы сводка жила на всех страницах, она стоит в layout рядом с <code>Outlet</code>:</p>
+<pre><code>import { Link, Outlet, type RouteObject } from 'react-router';
+import { exercises } from './data';
+import { ExerciseCard } from './ExerciseCard';
+import { PlanSummary } from './PlanSummary';
+import { ThemeProvider, useTheme } from './ThemeProvider';
+
+function ThemeToggle() {
+  const { theme, toggleTheme } = useTheme();
+  return (
+    &lt;button type="button" onClick={toggleTheme}&gt;
+      {theme === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему'}
+    &lt;/button&gt;
+  );
+}
+
+export function Layout() {
+  return (
+    &lt;ThemeProvider&gt;
+      &lt;header&gt;
+        &lt;nav aria-label="Основная"&gt;
+          &lt;Link to="/"&gt;Упражнения&lt;/Link&gt; &lt;Link to="/about"&gt;О проекте&lt;/Link&gt;
+        &lt;/nav&gt;
+        &lt;ThemeToggle /&gt;
+      &lt;/header&gt;
+      &lt;main&gt;
+        &lt;Outlet /&gt;
+      &lt;/main&gt;
+      &lt;PlanSummary /&gt;
+    &lt;/ThemeProvider&gt;
+  );
+}
+
+function Exercises() {
+  return (
+    &lt;ul&gt;
+      {exercises.map((exercise) =&gt; (
+        &lt;ExerciseCard key={exercise.id} exercise={exercise} /&gt;
+      ))}
+    &lt;/ul&gt;
+  );
+}
+
+export const routes: RouteObject[] = [
+  {
+    element: &lt;Layout /&gt;,
+    children: [
+      { path: '/', element: &lt;Exercises /&gt; },
+      { path: 'about', element: &lt;h1&gt;О проекте&lt;/h1&gt; },
+    ],
+  },
+];</code></pre>
+</section>

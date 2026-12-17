@@ -1,0 +1,66 @@
+<section id="fm-uncontrolled">
+<h2>Форма 1: FormData</h2>
+<pre><code>import { useRef, useState, type FormEvent } from 'react';
+import { z } from 'zod';
+import { Combobox } from './Combobox';
+import { Field, StrengthMeter } from './Field';
+import { makeMemberSchema, type FieldErrors } from './schema';
+import { saveMember, useMembersStore } from './useMembersStore';
+import { passwordStrength } from './utils';
+
+export function UncontrolledForm({ onDone }: { onDone: () =&gt; void }) {
+  const cities = useMembersStore((state) =&gt; state.cities);
+  const [errors, setErrors] = useState&lt;FieldErrors&gt;({});
+  const [strength, setStrength] = useState(0);
+  const photoRef = useRef&lt;HTMLInputElement&gt;(null);
+
+  async function handleSubmit(event: FormEvent&lt;HTMLFormElement&gt;) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const raw = { ...Object.fromEntries(formData), photo: photoRef.current?.files };
+    setStrength(passwordStrength(String(formData.get('password'))));
+
+    const result = makeMemberSchema(cities).safeParse(raw);
+    if (!result.success) {
+      setErrors(z.flattenError(result.error).fieldErrors);
+      return;
+    }
+    setErrors({});
+    await saveMember(result.data);
+    form.reset();
+    onDone();
+  }
+
+  return (
+    &lt;form noValidate onSubmit={handleSubmit}&gt;
+      &lt;Field label="Имя" name="name" error={errors.name?.[0]} /&gt;
+      &lt;Field label="Возраст" name="age" type="number" error={errors.age?.[0]} /&gt;
+      &lt;Field label="Почта" name="email" type="email" error={errors.email?.[0]} /&gt;
+      &lt;fieldset&gt;
+        &lt;legend&gt;Уровень&lt;/legend&gt;
+        &lt;label&gt;
+          &lt;input type="radio" name="level" value="beginner" defaultChecked /&gt; Новичок
+        &lt;/label&gt;
+        &lt;label&gt;
+          &lt;input type="radio" name="level" value="advanced" /&gt; Опытный
+        &lt;/label&gt;
+      &lt;/fieldset&gt;
+      &lt;Field label="Пароль" name="password" type="password" error={errors.password?.[0]} /&gt;
+      &lt;StrengthMeter value={strength} /&gt;
+      &lt;Field label="Пароль ещё раз" name="confirm" type="password" error={errors.confirm?.[0]} /&gt;
+      &lt;Combobox label="Город" name="city" options={cities} error={errors.city?.[0]} /&gt;
+      &lt;Field ref={photoRef} label="Фото" name="photo" type="file" accept="image/png,image/jpeg" error={errors.photo?.[0]} /&gt;
+      &lt;Field label="Принимаю правила" name="rules" type="checkbox" error={errors.rules?.[0]} /&gt;
+      &lt;button type="submit"&gt;Отправить&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre>
+<p>Что происходит при отправке:</p>
+<ol class="plain"><li><code>preventDefault()</code> отменяет перезагрузку страницы. <code>noValidate</code> выключает браузерные подсказки, иначе они сработают раньше нашей схемы.</li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/FormData"><code>FormData</code></a> собирает все поля, у которых есть <code>name</code>. <code>Object.fromEntries</code> делает из них объект.</li><li><code>safeParse</code> не бросает ошибок, а возвращает результат. <code>flattenError</code> раскладывает их по именам полей.</li><li>Удача: сохраняем, очищаем, закрываем окно.</li></ol>
+<p><code>event.currentTarget</code> кладём в переменную <b>до</b> <code>await</code>: после паузы React его уже обнулит.</p>
+<p>Ограничения <code>FormData</code>: неотмеченного чекбокса в ней просто нет, а отмеченный даёт строку <code>'on'</code>. Всё остальное, кроме файлов, — строки. Если одинаковое имя у нескольких полей, <code>Object.fromEntries</code> оставит последнее, нужен <code>formData.getAll</code>.</p>
+<div class="note"><b>Почему фото читаем через ref</b><p>В браузере <code>FormData</code> отдаёт файл нормально. Но <code>userEvent.upload</code> в тестах подменяет свойство <code>files</code> у поля, и <code>FormData</code> из jsdom этого не видит: файл выглядит невыбранным. Мы наткнулись на это при проверке. Ref работает везде, и это живая иллюстрация выбора «FormData или refs».</p></div>
+<h3 id="fm-action">А action из React 19?</h3>
+<p>В React 19 можно написать <code>&lt;form action={fn}&gt;</code>: функция получит готовый <code>FormData</code>, а <a href="https://react.dev/reference/react/useActionState"><code>useActionState</code></a> сохранит результат и <code>pending</code>. После успешного выполнения React сам очистит неконтролируемые поля. Но он очистит их и тогда, когда функция вернула ошибки проверки, и введённое пропадёт. Поэтому здесь обычный <code>onSubmit</code>. <code>action</code> пригодится в <a href="/lessons/react-nextjs#nx-actions">Next.js</a>.</p>
+</section>

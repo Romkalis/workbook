@@ -1,0 +1,81 @@
+<section id="rr-tree">
+<h2>Дерево маршрутов и layout</h2>
+<p><b>Layout</b> — общая рамка страниц: шапка, меню. Маршруты вкладываются друг в друга, и родитель показывает ребёнка там, где стоит <code>&lt;Outlet /&gt;</code>.</p>
+<pre><code>import type { RouteObject } from 'react-router';
+import { CatalogPage } from './CatalogPage';
+import { Layout } from './Layout';
+import { RecipeDetails } from './RecipeDetails';
+import { AboutPage, NotFoundPage } from './StaticPages';
+
+export const routes: RouteObject[] = [
+  {
+    element: &lt;Layout /&gt;,
+    children: [
+      {
+        path: '/',
+        element: &lt;CatalogPage /&gt;,
+        children: [{ path: 'recipes/:recipeId', element: &lt;RecipeDetails /&gt; }],
+      },
+      { path: 'about', element: &lt;AboutPage /&gt; },
+      { path: '*', element: &lt;NotFoundPage /&gt; },
+    ],
+  },
+];</code></pre>
+<p>Прочитаем дерево для адреса <code>/recipes/5</code>:</p>
+<ol class="plain"><li>Корневой маршрут без <code>path</code> подходит всегда и рисует <code>Layout</code>.</li><li><code>/</code> рисует <code>CatalogPage</code> внутри <code>Outlet</code> из <code>Layout</code>.</li><li><code>recipes/:recipeId</code> рисует <code>RecipeDetails</code> внутри <code>Outlet</code> из <code>CatalogPage</code>. Двоеточие означает <b>параметр</b>: сюда попадёт <code>5</code>.</li></ol>
+<p>Адрес <code>/about</code> совпадёт с соседом, а всё незнакомое поймает <code>*</code>. Порядок в массиве не важен: роутер выбирает самое точное совпадение. Маршрут <code>*</code> лежит внутри <code>Layout</code>, поэтому на странице 404 остаётся меню.</p>
+<pre><code>import { NavLink, Outlet } from 'react-router';
+
+export function Layout() {
+  return (
+    &lt;&gt;
+      &lt;header&gt;
+        &lt;nav aria-label="Основная"&gt;
+          &lt;NavLink to="/?page=1"&gt;Рецепты&lt;/NavLink&gt;
+          &lt;NavLink to="/about"&gt;О проекте&lt;/NavLink&gt;
+        &lt;/nav&gt;
+      &lt;/header&gt;
+      &lt;main&gt;
+        &lt;Outlet /&gt;
+      &lt;/main&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p><code>NavLink</code> отличается от <code>Link</code> тем, что сам ставит активной ссылке класс <code>active</code> и <code>aria-current="page"</code>. Подсветка меню делается одним правилом CSS.</p>
+<pre><code>import { Link } from 'react-router';
+
+export function AboutPage() {
+  return (
+    &lt;section&gt;
+      &lt;h1&gt;О проекте&lt;/h1&gt;
+      &lt;p&gt;Автор: Имя Фамилия.&lt;/p&gt;
+      &lt;a href="https://rs.school/courses/reactjs"&gt;Курс React в RS School&lt;/a&gt;
+    &lt;/section&gt;
+  );
+}
+
+export function NotFoundPage() {
+  return (
+    &lt;section&gt;
+      &lt;h1&gt;404&lt;/h1&gt;
+      &lt;p&gt;Такой страницы нет.&lt;/p&gt;
+      &lt;Link to="/?page=1"&gt;Вернуться к рецептам&lt;/Link&gt;
+    &lt;/section&gt;
+  );
+}</code></pre>
+<p>Точка входа создаёт роутер один раз, за пределами компонентов:</p>
+<pre><code>import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { createBrowserRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { routes } from './routes';
+
+const router = createBrowserRouter(routes, { basename: import.meta.env.BASE_URL });
+
+createRoot(document.getElementById('root')!).render(
+  &lt;StrictMode&gt;
+    &lt;RouterProvider router={router} /&gt;
+  &lt;/StrictMode&gt;,
+);</code></pre>
+<div class="warn"><p>Внутри приложения обычный <code>&lt;a href=&quot;/about"&gt;</code> перезагрузит страницу, а <code>window.location.href = …</code> стоит −50 баллов за каждый случай. Для внутренних переходов только <code>Link</code>, <code>NavLink</code> и <code>useNavigate</code>.</p></div>
+</section>

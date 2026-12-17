@@ -1,0 +1,19 @@
+<section id="rcs-e2e">
+<h2>Сквозные тесты: Playwright</h2>
+<p>E2E-тест (end-to-end, сквозной) открывает настоящий браузер и проходит путь пользователя по собранному приложению. Он нужен в заданиях 2–6 и 8, стоит 15 баллов, а его отсутствие вдобавок снимает 30. Инструмент — <a href="https://playwright.dev/docs/intro">Playwright</a>, в шаблоне он настроен: собирает проект, поднимает <code>preview</code> на порту 4173 и запускает файлы из <code>e2e/</code>.</p>
+<pre><code>import { test, expect } from '@playwright/test';
+
+test('страница открывается', async ({ page }) =&gt; {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Рецепты' })).toBeVisible();
+});</code></pre>
+<h3 id="rcs-wait">Ожидание без пауз</h3>
+<p>Проверки вида <code>await expect(locator).toBeVisible()</code> повторяются сами, пока условие не выполнится или не выйдет время. Клик тоже ждёт, пока кнопка станет видимой и активной. Поэтому <code>page.waitForTimeout(1000)</code> не нужен: на быстрой машине он тратит секунду зря, на медленной её не хватает, и тест становится <b>flaky</b> (падает через раз).</p>
+<h3 id="rcs-mock">Подмена сети</h3>
+<p>Тест не должен зависеть от чужого сервера. <a href="https://playwright.dev/docs/mock"><code>page.route</code></a> перехватывает запросы браузера и отвечает сам:</p>
+<pre><code>await page.route('https://api.example.com/**', (route) =&gt;
+  route.fulfill({ json: { items: [], total: 0 } }),
+);</code></pre>
+<p>Подмену включают <b>до</b> <code>page.goto</code>, иначе первый запрос успеет уйти в сеть. Так же проверяют ошибку (<code>route.fulfill({ status: 500 })</code>) и загрузку (небольшая пауза внутри обработчика).</p>
+<div class="note"><p>Каждый тест получает чистый профиль браузера: <code>localStorage</code> и cookie от соседнего теста не видны. Специально очищать их не надо.</p></div>
+</section>

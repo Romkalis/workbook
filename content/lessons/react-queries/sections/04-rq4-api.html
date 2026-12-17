@@ -1,0 +1,60 @@
+<section id="rq4-api">
+<h2>Слой API</h2>
+<pre><code>const API = 'https://openlibrary.org';
+export const PAGE_SIZE = 10;
+
+export interface BookShort {
+  key: string;
+  title: string;
+  author_name?: string[];
+}
+
+export interface BooksPage {
+  numFound: number;
+  docs: BookShort[];
+}
+
+export interface Work {
+  title: string;
+  subjects?: string[];
+}
+
+export class HttpError extends Error {
+  readonly status: number;
+  constructor(status: number) {
+    super(`HTTP ${status}`);
+    this.name = 'HttpError';
+    this.status = status;
+  }
+}
+
+async function getJson&lt;T&gt;(path: string, signal: AbortSignal): Promise&lt;T&gt; {
+  const response = await fetch(API + path, { signal });
+  if (!response.ok) throw new HttpError(response.status);
+  const data: T = await response.json();
+  return data;
+}
+
+export function fetchBooks(query: string, page: number, signal: AbortSignal): Promise&lt;BooksPage&gt; {
+  const params = new URLSearchParams({
+    q: query,
+    page: String(page),
+    limit: String(PAGE_SIZE),
+    fields: 'key,title,author_name',
+  });
+  return getJson&lt;BooksPage&gt;(`/search.json?${params}`, signal);
+}
+
+export const fetchWork = (key: string, signal: AbortSignal): Promise&lt;Work&gt; =&gt;
+  getJson&lt;Work&gt;(`${key}.json`, signal);
+
+export function errorText(error: unknown): string {
+  if (error instanceof HttpError) {
+    if (error.status === 404) return 'Такой книги нет';
+    if (error.status === 403 || error.status === 429) return 'Слишком много запросов, подождите минуту';
+    return `Сервис ответил ошибкой ${error.status}`;
+  }
+  return 'Нет связи с сервером. Проверьте интернет';
+}</code></pre>
+<p><code>fetch</code> не считает ответ 404 или 500 ошибкой, поэтому проверяем <code>response.ok</code> сами. Если этого не сделать, библиотека решит, что запрос удался, и положит в кеш текст ошибки. <code>HttpError</code> хранит статус, а <code>errorText</code> превращает его в фразу для человека.</p>
+</section>

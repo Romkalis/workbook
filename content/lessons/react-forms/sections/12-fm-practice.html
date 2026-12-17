@@ -1,0 +1,75 @@
+<section id="fm-practice">
+<h2>Задачи</h2>
+
+<article class="task" id="fm-t-birth" data-task="react-forms/fm-t-birth">
+<h4>Задача 1. Дата рождения 18+ <span class="lvl">★★☆ практика</span></h4>
+<p>Добавьте поле «Дата рождения»: участнику должно быть не меньше 18 лет. Ошибка появляется в обеих формах.</p>
+<p class="why"><b>Зачем:</b> задача живого кодинга: новое поле проходит весь путь от схемы до карточки.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export function isAdult(birthDate: string, today = new Date()): boolean {
+  const [year, month, day] = birthDate.split('-').map(Number);
+  const eighteenth = new Date(year + 18, month - 1, day);
+  return eighteenth &lt;= today;
+}
+
+export const birthDateSchema = z.iso
+  .date('Введите дату')
+  .refine((date) =&gt; isAdult(date), 'Нужно быть старше 18 лет');</code></pre>
+<p>Сравнивать годы нельзя: рождённому 31 декабря в январе ещё 17. Прибавляем 18 лет к дате и смотрим, наступила ли она. Параметр <code>today</code> нужен для теста, иначе однажды он сломается сам. Дальше: поле в схему, <code>&lt;Field type="date"&gt;</code> в обе формы, поле в <code>Member</code> и в карточку. Компилятор подскажет, где забыли.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="fm-t-password" data-task="react-forms/fm-t-password">
+<h4>Задача 2. Пароль не равен имени <span class="lvl">★☆☆ разминка</span></h4>
+<p>Запретите пароль, совпадающий с именем. Ошибка — под полем пароля.</p>
+<p class="why"><b>Зачем:</b> проверка между полями и <code>path</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>.refine((data) =&gt; data.password !== data.name, {
+  error: 'Пароль не должен совпадать с именем',
+  path: ['password'],
+  when: ({ value }) =&gt;
+    z.object({ name: z.string(), password: z.string() }).safeParse(value).success,
+})</code></pre>
+<p>Несколько <code>refine</code> пишут цепочкой. В RHF добавьте <code>trigger('password')</code> при изменении имени по той же причине, что и с подтверждением.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="fm-t-preview" data-task="react-forms/fm-t-preview">
+<h4>Задача 3. Превью фото <span class="lvl">★★★ со звёздочкой</span></h4>
+<p>Покажите выбранное фото до отправки и не оставьте утечку памяти.</p>
+<p class="why"><b>Зачем:</b> работа с ресурсом, который нужно освобождать.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export function PhotoPreview({ file }: { file: File }) {
+  const [url, setUrl] = useState&lt;string&gt;();
+
+  useEffect(() =&gt; {
+    const objectUrl = URL.createObjectURL(file);
+    setUrl(objectUrl);
+    return () =&gt; URL.revokeObjectURL(objectUrl);
+  }, [file]);
+
+  return url ? &lt;img src={url} alt="Выбранное фото" width={120} /&gt; : null;
+}</code></pre>
+<p><code>createObjectURL</code> даёт короткую ссылку на файл в памяти, и браузер держит его, пока ссылку не отзовут. Очистка эффекта срабатывает и при новом файле, и при закрытии формы. Файл для превью берите из <code>onChange</code> поля, а в RHF — через <code>useWatch</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="fm-t-delete" data-task="react-forms/fm-t-delete">
+<h4>Задача 4. Удалить карточку <span class="lvl">★☆☆ разминка</span></h4>
+<p>Добавьте кнопку «Удалить».</p>
+<p class="why"><b>Зачем:</b> действие стора без мутации.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>removeMember: (id) =&gt;
+  set((state) =&gt; ({ members: state.members.filter((member) =&gt; member.id !== id) })),</code></pre>
+<p><code>filter</code> возвращает новый массив, прежний не меняется. Кнопке нужна подпись с именем участника в <code>aria-label</code>, иначе несколько кнопок «Удалить» не различить.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+</section>

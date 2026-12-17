@@ -1,0 +1,9 @@
+<section id="pf-usecallback">
+<h2>useCallback: та же функция</h2>
+<p>Функция внутри компонента создаётся заново при каждом рендере. Для <code>memo</code> это новый проп. <a href="https://react.dev/reference/react/useCallback"><code>useCallback</code></a> возвращает прежнюю:</p>
+<pre><code>  const handleSearch = useCallback((value: string) =&gt; {
+    setState((prev) =&gt; ({ ...prev, searchQuery: value }));
+  }, []);</code></pre>
+<p>Главное тут — <code>setState((prev) =&gt; …)</code>. Исходный код читал <code>state</code>, и его пришлось бы указать в зависимостях. Состояние меняется на каждой букве, значит функция тоже менялась бы, и <code>useCallback</code> не давал бы ничего. Функциональное обновление получает свежее состояние аргументом, зависимости пусты.</p>
+<p>Обработчики сортировки в нашем варианте остались обычными: они уходят в <code>&lt;select&gt;</code> и <code>&lt;button&gt;</code>, которым всё равно, новая ли функция. Мемоизировать их бесполезно, и это хороший пункт для журнала решений.</p>
+</section>

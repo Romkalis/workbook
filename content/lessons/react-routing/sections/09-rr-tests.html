@@ -1,0 +1,84 @@
+<section id="rr-tests">
+<h2>Юнит-тесты</h2>
+<p>Массив <code>routes</code> подставляем в <a href="https://reactrouter.com/api/data-routers/createMemoryRouter"><code>createMemoryRouter</code></a>: адрес живёт в памяти, и стартовать можно с любого.</p>
+<pre><code>import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { parsePage } from './useCatalogParams';
+import { routes } from './routes';
+
+function fakeApi(input: string): Response {
+  const url = new URL(input);
+  const id = url.pathname.match(/\/recipes\/(\d+)$/)?.[1];
+  if (id === '999') return new Response('{}', { status: 404 });
+  if (id) {
+    return Response.json({
+      id, name: `Рецепт ${id}`, image: '', cuisine: 'Домашняя',
+      cookTimeMinutes: 20, ingredients: ['соль'],
+    });
+  }
+  if (url.searchParams.get('q') === 'сбой') return new Response('', { status: 500 });
+  if (url.searchParams.get('q') === 'нет') return Response.json({ recipes: [], total: 0 });
+  const first = Number(url.searchParams.get('skip')) + 1;
+  return Response.json({ recipes: [{ id: first, name: `Рецепт ${first}`, image: '' }], total: 18 });
+}
+
+function renderAt(url: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [url] });
+  render(&lt;RouterProvider router={router} /&gt;);
+  return router;
+}
+
+const currentUrl = (router: ReturnType&lt;typeof renderAt&gt;) =&gt;
+  router.state.location.pathname + router.state.location.search;
+
+beforeEach(() =&gt; {
+  vi.stubGlobal('fetch', vi.fn(async (input: string) =&gt; fakeApi(input)));
+});
+afterEach(() =&gt; {
+  vi.unstubAllGlobals();
+});
+
+test('кнопка «Вперёд» меняет и список, и адрес', async () =&gt; {
+  const user = userEvent.setup();
+  const router = renderAt('/?page=1');
+
+  await user.click(await screen.findByRole('button', { name: 'Вперёд' }));
+
+  expect(await screen.findByText('Страница 2 из 3')).toBeInTheDocument();
+  expect(currentUrl(router)).toBe('/?page=2');
+});
+
+test('новый поиск возвращает на первую страницу', async () =&gt; {
+  const user = userEvent.setup();
+  const router = renderAt('/?page=3');
+  await screen.findByText('Страница 3 из 3');
+
+  await user.type(screen.getByRole('searchbox'), 'soup{Enter}');
+
+  expect(await screen.findByText('Страница 1 из 3')).toBeInTheDocument();
+  expect(currentUrl(router)).toBe('/?page=1&amp;search=soup');
+});
+
+test('детали открываются рядом со списком, параметры сохраняются', async () =&gt; {
+  const user = userEvent.setup();
+  const router = renderAt('/?page=2&amp;search=soup');
+
+  await user.click(await screen.findByRole('link', { name: 'Рецепт 7' }));
+  expect(await screen.findByRole('heading', { name: 'Рецепт 7' })).toBeInTheDocument();
+  expect(currentUrl(router)).toBe('/recipes/7?page=2&amp;search=soup');
+  expect(screen.getByRole('link', { name: 'Рецепт 7' })).toBeInTheDocument();
+
+  await user.click(screen.getByRole('link', { name: 'Закрыть' }));
+  expect(screen.queryByRole('heading', { name: 'Рецепт 7' })).not.toBeInTheDocument();
+  expect(currentUrl(router)).toBe('/?page=2&amp;search=soup');
+});</code></pre>
+<p>Сеть подменяет <code>fakeApi</code>: она разбирает адрес запроса и отвечает как сервер. Так тест проверяет заодно, что приложение правильно посчитало <code>skip</code>. Если вернуть одинаковый ответ на всё, ошибка в номере страницы пройдёт незамеченной.</p>
+<p>Отдельно проверьте неверные адреса и 404:</p>
+<pre><code>test.each(['/', '/?page=abc', '/?page=0', '/?page=-3'])('%s исправляется на page=1', async (url) =&gt; {
+  const router = renderAt(url);
+  await screen.findByText('Страница 1 из 3');
+  expect(currentUrl(router)).toBe('/?page=1');
+});</code></pre>
+<p>Не забудьте пустой результат и ошибку сервера: эти ветки легко пропустить, и они тянут покрытие вниз.</p>
+</section>

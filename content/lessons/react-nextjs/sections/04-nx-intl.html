@@ -1,0 +1,74 @@
+<section id="nx-intl">
+<h2>Две локали с next-intl</h2>
+<p><a href="https://next-intl.dev/docs/getting-started/app-router">next-intl</a> хранит язык в адресе: <code>/en/about</code>, <code>/ru/about</code>. Ссылка сразу открывает нужный язык, и поисковик видит обе версии. Начинаем со списка локалей:</p>
+<pre><code>import { defineRouting } from 'next-intl/routing';
+
+export const routing = defineRouting({
+  locales: ['en', 'ru'],
+  defaultLocale: 'en',
+});</code></pre>
+<pre><code>import { hasLocale } from 'next-intl';
+import { getRequestConfig } from 'next-intl/server';
+import { routing } from './routing';
+
+export default getRequestConfig(async ({ requestLocale }) =&gt; {
+  const requested = await requestLocale;
+  const locale = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale;
+  return { locale, messages: (await import(`../../messages/${locale}.json`)).default };
+});</code></pre>
+<p>Этот файл для каждого запроса решает, какие переводы взять. <code>hasLocale</code> проверяет, что язык из списка, и сужает тип без <code>as</code>.</p>
+<pre><code>import createMiddleware from 'next-intl/middleware';
+import { routing } from './i18n/routing';
+
+export default createMiddleware(routing);
+
+export const config = {
+  matcher: '/((?!api|_next|_vercel|.*\\..*).*)',
+};</code></pre>
+<p><b>Proxy</b> выполняется до страницы: видит <code>/</code> и перенаправляет на <code>/en</code> или <code>/ru</code> по заголовку браузера. До Next.js 16 этот файл назывался <code>middleware.ts</code>, так что в статьях ищите старое имя. <code>matcher</code> пропускает API, служебные файлы и всё с точкой в имени.</p>
+<p>Переводы — обычный JSON, сгруппированный по экранам:</p>
+<pre><code>{
+  "Nav": { "catalog": "Рецепты", "about": "О проекте", "language": "Язык" },
+  "Catalog": { "page": "Страница {page} из {pages}", "search": "Поиск" }
+}</code></pre>
+<p>Подстановка делается вторым аргументом: <code>t('page', { page: 2, pages: 9 })</code>. Не склеивайте фразу из кусков: в другом языке порядок слов иной.</p>
+<h3 id="nx-navigation">Ссылки и переключатель</h3>
+<pre><code>import { createNavigation } from 'next-intl/navigation';
+import { routing } from './routing';
+
+export const { Link, redirect, usePathname, useRouter } = createNavigation(routing);</code></pre>
+<p><code>Link</code> отсюда сам добавляет язык: <code>href=&quot;/about"</code> превратится в <code>/ru/about</code>. Импорт из <code>next/link</code> язык потеряет. За локализованные ссылки дают 10 баллов, поэтому проверьте импорты поиском по проекту.</p>
+<pre><code>'use client';
+
+import { useLocale, useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
+import { usePathname, useRouter } from '@/i18n/navigation';
+import { routing } from '@/i18n/routing';
+
+export function LocaleSwitcher() {
+  const t = useTranslations('Nav');
+  const locale = useLocale();
+  const pathname = usePathname();
+  const query = useSearchParams().toString();
+  const router = useRouter();
+
+  return (
+    &lt;label&gt;
+      {t('language')}{' '}
+      &lt;select
+        value={locale}
+        onChange={(event) =&gt;
+          router.replace(query ? `${pathname}?${query}` : pathname, { locale: event.target.value })
+        }
+      &gt;
+        {routing.locales.map((item) =&gt; (
+          &lt;option key={item} value={item}&gt;
+            {item.toUpperCase()}
+          &lt;/option&gt;
+        ))}
+      &lt;/select&gt;
+    &lt;/label&gt;
+  );
+}</code></pre>
+<p><code>usePathname</code> из next-intl возвращает путь <b>без</b> языка. Параметры поиска он не содержит, поэтому добавляем их из <code>useSearchParams</code>: иначе при смене языка поиск пропадёт, а это крайний случай из списка ментора.</p>
+</section>

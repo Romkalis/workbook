@@ -1,0 +1,9 @@
+<section id="ah-questions">
+<h2>Вопросы к защите</h2>
+<details class="q"><summary>Чем <code>useRef</code> отличается от <code>useState</code>?</summary><div class="a"><p>Изменение <code>ref.current</code> не вызывает рендер. Ref подходит для DOM-узлов и служебных значений, состояние — для всего, что видно на экране.</p></div></details>
+<details class="q"><summary>Как событие всплывает из портала?</summary><div class="a"><p>По дереву React: к компоненту, который отрендерил портал. По DOM — к <code>body</code>, куда портал вставлен. Обработчики React следуют первому.</p></div></details>
+<details class="q"><summary>Зачем хук контекста бросает ошибку?</summary><div class="a"><p>Чтобы <code>&lt;Tabs.Tab&gt;</code> вне <code>&lt;Tabs&gt;</code> сразу сказал, в чём дело, а не упал позже с «cannot read properties of null».</p></div></details>
+<details class="q"><summary>Когда <code>useTransition</code> удобнее <code>useDeferredValue</code>?</summary><div class="a"><p>Когда вы сами вызываете обновление состояния и хотите показать <code>isPending</code>. Если значение приходит готовым, например пропсом, берут <code>useDeferredValue</code>.</p></div></details>
+<details class="q"><summary>Чем <code>renderHook</code> лучше тестового компонента?</summary><div class="a"><p>Меньше кода и прямой доступ к результату. Но если хук всегда живёт внутри компонента, тест компонента убедительнее.</p></div></details>
+<dl class="gloss"><dt>Focus trap</dt><dd>фокус ходит по кругу внутри окна и не уходит на страницу</dd><dt>Roving tabindex</dt><dd>в группе только один элемент доступен клавише Tab, внутри ходят стрелками</dd><dt>Flip</dt><dd>перенос подсказки на другую сторону, если она не помещается</dd><dt>Портал</dt><dd>рендер в другой узел DOM с сохранением места в дереве React</dd></dl>
+</section>

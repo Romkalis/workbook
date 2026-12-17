@@ -1,0 +1,77 @@
+<section id="rr-fetch">
+<h2>Загрузка без гонки запросов</h2>
+<p>Быстро пролистали с первой страницы на третью: ушли три запроса, и ответ на первый может прийти последним. Если просто записать его в состояние, под номером 3 окажется первая страница. Это <b>гонка запросов</b>, подробно она разобрана в <a href="/lessons/country-search">Country Search</a>.</p>
+<pre><code>import { useEffect, useState } from 'react';
+
+type Settled&lt;T&gt; = { url: string; data: T } | { url: string; error: string };
+
+export type FetchState&lt;T&gt; =
+  | { status: 'loading' }
+  | { status: 'success'; data: T }
+  | { status: 'error'; error: string };
+
+export function useFetch&lt;T&gt;(url: string): FetchState&lt;T&gt; {
+  const [settled, setSettled] = useState&lt;Settled&lt;T&gt; | null&gt;(null);
+
+  useEffect(() =&gt; {
+    const controller = new AbortController();
+
+    async function load() {
+      try {
+        const response = await fetch(url, { signal: controller.signal });
+        if (response.status === 404) throw new Error('Ничего не найдено');
+        if (!response.ok) throw new Error(`Сервер ответил ${response.status}`);
+        const data: T = await response.json();
+        setSettled({ url, data });
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setSettled({ url, error: err instanceof Error ? err.message : 'Неизвестная ошибка' });
+      }
+    }
+
+    void load();
+    return () =&gt; controller.abort();
+  }, [url]);
+
+  if (settled?.url !== url) return { status: 'loading' };
+  if ('error' in settled) return { status: 'error', error: settled.error };
+  return { status: 'success', data: settled.data };
+}</code></pre>
+<p>Здесь две защиты:</p>
+<ol class="plain"><li>При смене <code>url</code> React сначала вызывает функцию очистки, и <a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortController"><code>AbortController</code></a> отменяет старый запрос.</li><li>Вместе с данными хранится адрес, для которого они получены. Если он не равен текущему, хук отвечает <code>loading</code>. Поэтому старый список ни на один рендер не покажется под новым номером.</li></ol>
+<p>Три состояния описаны <b>размеченным объединением</b>: поле <code>status</code> говорит, какие поля есть ещё. Обратиться к <code>data</code> во время загрузки не даст TypeScript.</p>
+<p>Адреса и типы лежат отдельно. <a href="https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams"><code>URLSearchParams</code></a> сам кодирует пробелы и кириллицу:</p>
+<pre><code>const API = 'https://dummyjson.com/recipes';
+export const PAGE_SIZE = 6;
+
+export interface RecipeShort {
+  id: number;
+  name: string;
+  image: string;
+}
+
+export interface Recipe extends RecipeShort {
+  cuisine: string;
+  cookTimeMinutes: number;
+  ingredients: string[];
+}
+
+export interface RecipePage {
+  recipes: RecipeShort[];
+  total: number;
+}
+
+export function recipesUrl(page: number, search: string): string {
+  const params = new URLSearchParams({
+    q: search,
+    limit: String(PAGE_SIZE),
+    skip: String((page - 1) * PAGE_SIZE),
+    select: 'name,image',
+  });
+  return `${API}/search?${params}`;
+}
+
+export const recipeUrl = (id: string): string =&gt; `${API}/${encodeURIComponent(id)}`;</code></pre>
+<h3 id="rr-loader">А если loader?</h3>
+<p>В data-режиме запрос можно вынести в <code>loader</code> маршрута: роутер загрузит данные до показа страницы и сам отменит устаревший переход. Это хороший вариант, но индикатор загрузки тогда берут из <code>useNavigation()</code>, а детали «с индикатором рядом со списком» потребуют отложенной загрузки. Запишите в журнал, что выбрали и почему.</p>
+</section>

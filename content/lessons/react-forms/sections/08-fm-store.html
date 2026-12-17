@@ -1,0 +1,36 @@
+<section id="fm-store">
+<h2>Стор</h2>
+<pre><code>import { create } from 'zustand';
+import type { MemberData } from './schema';
+import { fileToBase64 } from './utils';
+
+export interface Member extends Omit&lt;MemberData, 'password' | 'confirm' | 'photo' | 'rules'&gt; {
+  id: string;
+  photo: string;
+}
+
+interface MembersState {
+  cities: string[];
+  members: Member[];
+  newestId: string | null;
+  addMember: (member: Omit&lt;Member, 'id'&gt;) =&gt; void;
+}
+
+export const useMembersStore = create&lt;MembersState&gt;((set) =&gt; ({
+  cities: ['Варшава', 'Вильнюс', 'Гданьск', 'Минск', 'Тбилиси'],
+  members: [],
+  newestId: null,
+  addMember: (member) =&gt;
+    set((state) =&gt; {
+      const id = crypto.randomUUID();
+      return { members: [{ ...member, id }, ...state.members], newestId: id };
+    }),
+}));
+
+export async function saveMember(data: MemberData): Promise&lt;void&gt; {
+  const { name, age, email, level, city } = data;
+  const photo = await fileToBase64(data.photo);
+  useMembersStore.getState().addMember({ name, age, email, level, city, photo });
+}</code></pre>
+<p>Пароль в стор не попадает: карточке он не нужен, а хранить его открытым текстом нельзя. Тип <code>Omit&lt;…&gt;</code> следит, чтобы его не добавили случайно. Основы сторов разобраны в <a href="/lessons/react-state">Task 3</a>.</p>
+</section>

@@ -1,0 +1,82 @@
+<section id="rq4-list">
+<h2>Поиск, страницы и состояния</h2>
+<pre><code>export function BooksPage() {
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState&lt;string | null&gt;(null);
+  const queryClient = useQueryClient();
+  const books = useQuery(booksQuery(query, page));
+
+  function handleSubmit(event: FormEvent&lt;HTMLFormElement&gt;) {
+    event.preventDefault();
+    const value = new FormData(event.currentTarget).get('query');
+    setQuery(typeof value === 'string' ? value.trim() : '');
+    setPage(1);
+  }
+
+  const pages = books.data ? Math.ceil(books.data.numFound / PAGE_SIZE) : 0;
+
+  return (
+    &lt;main&gt;
+      &lt;form role="search" onSubmit={handleSubmit}&gt;
+        &lt;label htmlFor="query"&gt;Книга&lt;/label&gt;
+        &lt;input id="query" name="query" type="search" /&gt;
+        &lt;button type="submit"&gt;Найти&lt;/button&gt;
+      &lt;/form&gt;
+
+      {query === '' &amp;&amp; &lt;p&gt;Введите название книги&lt;/p&gt;}
+      {books.isLoading &amp;&amp; &lt;p role="status"&gt;Ищем книги…&lt;/p&gt;}
+      {books.isError &amp;&amp; (
+        &lt;div role="alert"&gt;
+          &lt;p&gt;{errorText(books.error)}&lt;/p&gt;
+          &lt;button type="button" disabled={books.isFetching} onClick={() =&gt; books.refetch()}&gt;
+            Повторить
+          &lt;/button&gt;
+        &lt;/div&gt;
+      )}
+      {books.isSuccess &amp;&amp; (
+        &lt;section aria-label="Результаты" aria-busy={books.isFetching}&gt;
+          &lt;button
+            type="button"
+            onClick={() =&gt; queryClient.invalidateQueries({ queryKey: ['books'] })}
+          &gt;
+            Обновить
+          &lt;/button&gt;
+          {books.isFetching &amp;&amp; &lt;span role="status"&gt;Обновляем…&lt;/span&gt;}
+          {books.data.docs.length === 0 &amp;&amp; &lt;p&gt;Ничего не нашлось&lt;/p&gt;}
+          &lt;ul&gt;
+            {books.data.docs.map((book) =&gt; (
+              &lt;li key={book.key}&gt;
+                &lt;button type="button" onClick={() =&gt; setSelected(book.key)}&gt;
+                  {book.title}
+                &lt;/button&gt;
+              &lt;/li&gt;
+            ))}
+          &lt;/ul&gt;
+          &lt;button type="button" disabled={page &lt;= 1} onClick={() =&gt; setPage(page - 1)}&gt;
+            Назад
+          &lt;/button&gt;
+          &lt;span&gt;
+            Страница {page} из {pages}
+          &lt;/span&gt;
+          &lt;button
+            type="button"
+            disabled={page &gt;= pages || books.isPlaceholderData}
+            onClick={() =&gt; setPage(page + 1)}
+          &gt;
+            Вперёд
+          &lt;/button&gt;
+        &lt;/section&gt;
+      )}
+
+      {selected &amp;&amp; &lt;BookDetails bookKey={selected} onClose={() =&gt; setSelected(null)} /&gt;}
+    &lt;/main&gt;
+  );
+}</code></pre>
+<p>Введённый текст попадает в <code>query</code> по отправке формы, вместе со сбросом страницы. Смена <code>query</code> или <code>page</code> меняет ключ, а дальше всё делает <code>useQuery</code>. Ни одного <code>useEffect</code> нет.</p>
+<p>В примере страница и поиск лежат в <code>useState</code> ради краткости. В своём приложении лучше держать их в адресе, как в <a href="/lessons/react-routing#rr-url">Task 2</a>: ссылкой можно поделиться, а «Назад» работает.</p>
+<h3 id="rq4-states">Какое состояние когда</h3>
+<div class="tbl"><table><thead><tr><th>Поле</th><th>Когда <code>true</code></th><th>Что показать</th></tr></thead><tbody><tr><td><code>isPending</code></td><td>данных ещё нет (в том числе при <code>enabled: false</code>)</td><td>—</td></tr><tr><td><code>isLoading</code></td><td>данных нет <b>и</b> запрос идёт</td><td>большой индикатор</td></tr><tr><td><code>isFetching</code></td><td>идёт любой запрос</td><td>маленькое «Обновляем…»</td></tr><tr><td><code>isError</code></td><td>запрос не удался</td><td>текст и «Повторить»</td></tr><tr><td><code>isPlaceholderData</code></td><td>на экране прошлая страница</td><td>выключить «Вперёд»</td></tr></tbody></table></div>
+<p>Частая ошибка — показывать загрузку по <code>isPending</code>. До первого поиска запрос выключен, данных нет, и индикатор крутился бы вечно.</p>
+<p>«Повторить» вызывает <code>refetch()</code> с теми же параметрами. <code>disabled={books.isFetching}</code> не даёт нажать дважды.</p>
+</section>

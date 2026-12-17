@@ -1,0 +1,72 @@
+<section id="ah-practice">
+<h2>Задачи</h2>
+
+<article class="task" id="ah-t-lock" data-task="react-advanced-hooks/ah-t-lock">
+<h4>Задача 1. Не прокручивать фон <span class="lvl">★☆☆ разминка</span></h4>
+<p>Напишите <code>useLockBodyScroll()</code> и подключите к окну. После закрытия прокрутка возвращается к прежнему значению.</p>
+<p class="why"><b>Зачем:</b> хук с правильной уборкой за собой.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export function useLockBodyScroll() {
+  useEffect(() =&gt; {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () =&gt; {
+      document.body.style.overflow = previous;
+    };
+  }, []);
+}</code></pre>
+<p>Запоминаем прежнее значение, а не ставим пустую строку: вдруг страница уже была заблокирована другим окном. Это изменение стиля <code>body</code> в эффекте, оно относится к работе с внешней системой. Чтобы к нему не придрались как к прямой работе с DOM, запишите причину в журнал.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="ah-t-external" data-task="react-advanced-hooks/ah-t-external">
+<h4>Задача 2. Управлять вкладками снаружи <span class="lvl">★★☆ практика</span></h4>
+<p>Добавьте на витрину кнопку «Далее», которая открывает следующую вкладку. Сам компонент <code>Tabs</code> менять нельзя.</p>
+<p class="why"><b>Зачем:</b> управляемый режим на практике.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const order = ['forms', 'windows', 'lists'];
+const [tab, setTab] = useState('forms');
+
+&lt;Tabs value={tab} onValueChange={setTab}&gt;…&lt;/Tabs&gt;
+&lt;button
+  type="button"
+  onClick={() =&gt; setTab(order[(order.indexOf(tab) + 1) % order.length])}
+&gt;
+  Далее
+&lt;/button&gt;</code></pre>
+<p>Клик по вкладке вызывает <code>onValueChange</code>, родитель меняет <code>tab</code>, и новое значение приходит через <code>value</code>. Если забыть <code>onValueChange</code>, вкладки перестанут переключаться: компонент честно ждёт решения родителя.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="ah-t-id" data-task="react-advanced-hooks/ah-t-id">
+<h4>Задача 3. Чем плох Math.random <span class="lvl">★☆☆ разминка</span></h4>
+<p>Почему <code>const id = Math.random()</code> в компоненте хуже <code>useId()</code>? И можно ли взять <code>useId</code> для <code>key</code> в списке?</p>
+<p class="why"><b>Зачем:</b> частый теоретический вопрос.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Случайный id меняется на каждом рендере: связь <code>label</code> с полем пересоздаётся, а при серверном рендеринге id на сервере и в браузере не совпадут. <code>useId</code> стабилен. Для <code>key</code> он не подходит: ключ должен идти от данных, чтобы React узнал элемент после сортировки, а хук нельзя вызывать в цикле.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="ah-t-order" data-task="react-advanced-hooks/ah-t-order">
+<h4>Задача 4. В каком порядке <span class="lvl">★★★ со звёздочкой</span></h4>
+<p>Что выведет компонент при первом рендере (без StrictMode)?</p>
+<pre><code>function Demo() {
+  console.log('render');
+  useEffect(() =&gt; console.log('effect'));
+  useLayoutEffect(() =&gt; console.log('layout'));
+  return null;
+}</code></pre>
+<p class="why"><b>Зачем:</b> разница между двумя эффектами.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>render</code>, <code>layout</code>, <code>effect</code>. Порядок в коде роли не играет: все layout-эффекты выполняются сразу после изменения DOM, обычные — позже, как правило после отрисовки.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+</section>

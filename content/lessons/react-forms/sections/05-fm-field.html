@@ -1,0 +1,41 @@
+<section id="fm-field">
+<h2>Поле с доступной ошибкой</h2>
+<pre><code>import { useId, type ComponentProps } from 'react';
+
+interface FieldProps extends ComponentProps&lt;'input'&gt; {
+  label: string;
+  error?: string;
+}
+
+export function Field({ label, error, ...inputProps }: FieldProps) {
+  const id = useId();
+  return (
+    &lt;div&gt;
+      &lt;label htmlFor={id}&gt;{label}&lt;/label&gt;
+      &lt;input
+        {...inputProps}
+        id={id}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-error` : undefined}
+      /&gt;
+      {error &amp;&amp; (
+        &lt;p id={`${id}-error`} role="alert"&gt;
+          {error}
+        &lt;/p&gt;
+      )}
+    &lt;/div&gt;
+  );
+}
+
+export function StrengthMeter({ value }: { value: number }) {
+  const labels = ['нет', 'слабый', 'средний', 'хороший', 'сильный'];
+  return (
+    &lt;p&gt;
+      &lt;meter aria-label="Надёжность пароля" min={0} max={4} value={value} /&gt; {labels[value]}
+    &lt;/p&gt;
+  );
+}</code></pre>
+<ul><li><code>htmlFor</code> и <code>id</code> связывают подпись с полем: клик по тексту ставит фокус, а тест находит поле через <code>getByLabelText</code>.</li><li><code>aria-invalid</code> сообщает скринридеру об ошибке, <code>aria-describedby</code> — где её текст.</li><li><code>role="alert"</code> зачитывает появившееся сообщение сразу.</li><li><code>...inputProps</code> пропускает любые свойства <code>&lt;input&gt;</code>, включая <code>ref</code>. Поэтому компонент подходит обеим формам.</li></ul>
+<p>Комбобокс из <a href="/lessons/react-advanced-hooks#ah-combobox">Task 5</a> умел только хранить текст сам. Для форм он получил <code>name</code> (чтобы попасть в <code>FormData</code>), <code>value</code>, <code>onChange</code>, <code>onBlur</code> и <code>error</code>. Внутри одна строка сменила <code>useState</code> на <a href="/lessons/react-advanced-hooks#ah-controlled"><code>useControllableState</code></a>:</p>
+<pre><code>const [text, setText] = useControllableState({ value, defaultValue: '', onChange });</code></pre>
+</section>

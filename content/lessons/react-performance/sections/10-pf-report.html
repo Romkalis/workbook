@@ -1,0 +1,15 @@
+<section id="pf-report">
+<h2>Отчёт PERFORMANCE.md</h2>
+<p>Меняйте <b>одно</b> за раз, замеряйте и только потом берите следующее. Удобный порядок: вычисления, затем <code>useCallback</code> с <code>memo</code>, ключи и в конце виртуализация. Если начать с неё, она скроет эффект всего остального: рендерить станет почти нечего.</p>
+<p>Процент улучшения: <code>(до − после) / до × 100</code>. Для нашей сортировки <code>(144,5 − 10,7) / 144,5 × 100 ≈ 93%</code>.</p>
+<pre><code>## Interaction A: Sort countries
+
+| | Baseline | Optimized | Improvement |
+|---|---|---|---|
+| Render duration (median of 5) | … ms | … ms | … % |
+
+Cause: население искали через new Map() в каждом сравнении.
+Fix: useMemo с Map «страна → население» (commit abc1234).
+Evidence: ![](screenshots/baseline/sort.png) ![](screenshots/optimized/sort.png)</code></pre>
+<p>Связка «причина → исправление → доказательство» отличает отчёт от набора скриншотов. Если оптимизация ничего не дала, так и напишите: это тоже результат.</p>
+</section>

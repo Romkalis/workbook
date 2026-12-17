@@ -1,0 +1,80 @@
+<section id="ah-modal">
+<h2>Модальное окно</h2>
+<p>Стандарт <a href="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/">Dialog</a> требует от окна:</p>
+<ol class="plain"><li><code>role="dialog"</code>, <code>aria-modal="true"</code> и имя через <code>aria-labelledby</code>.</li><li>При открытии фокус переходит внутрь.</li><li>Tab ходит по кругу и не уходит на страницу. Это <b>ловушка фокуса</b> (focus trap).</li><li>Escape закрывает.</li><li>После закрытия фокус возвращается на кнопку, которая открыла окно.</li></ol>
+<pre><code>import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { useOnClickOutside } from './hooks';
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+interface ModalProps {
+  title: string;
+  onClose: () =&gt; void;
+  children: ReactNode;
+}
+
+export function Modal({ title, onClose, children }: ModalProps) {
+  const dialogRef = useRef&lt;HTMLDivElement&gt;(null);
+  const titleId = useId();
+  useOnClickOutside(dialogRef, onClose);
+
+  useEffect(() =&gt; {
+    const trigger = document.activeElement;
+    dialogRef.current?.focus();
+    return () =&gt; {
+      if (trigger instanceof HTMLElement) trigger.focus();
+    };
+  }, []);
+
+  function handleKeyDown(event: KeyboardEvent) {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      onClose();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+
+    const items = [...(dialogRef.current?.querySelectorAll&lt;HTMLElement&gt;(FOCUSABLE) ?? [])];
+    const first = items.at(0);
+    const last = items.at(-1);
+    const current = document.activeElement;
+    if (event.shiftKey &amp;&amp; (current === first || current === dialogRef.current)) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey &amp;&amp; current === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  }
+
+  return createPortal(
+    &lt;div className="overlay"&gt;
+      &lt;div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
+      &gt;
+        &lt;h2 id={titleId}&gt;{title}&lt;/h2&gt;
+        {children}
+        &lt;button type="button" onClick={onClose}&gt;
+          Закрыть
+        &lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;,
+    document.body,
+  );
+}</code></pre>
+<h3 id="ah-portal">Зачем портал</h3>
+<p><a href="https://react.dev/reference/react-dom/createPortal"><code>createPortal</code></a> рисует содержимое в другом месте DOM, здесь в конце <code>body</code>. Иначе родитель с <code>overflow: hidden</code> обрезал бы окно, а его <code>z-index</code> мешал бы подняться наверх.</p>
+<p>При этом в дереве <b>React</b> окно остаётся на месте: контекст доступен, а события всплывают к React-родителям, хотя в DOM они не родственники. Клик внутри окна дойдёт до <code>onClick</code> карточки, из которой его открыли.</p>
+<h3 id="ah-focus">Как работает фокус</h3>
+<p>Эффект запоминает <code>document.activeElement</code> — элемент, который был в фокусе до открытия, — и переводит фокус на окно. Функция очистки при закрытии возвращает его назад. Поэтому окно показывают условием <code>{isOpen &amp;&amp; &lt;Modal /&gt;}</code>: закрытие равно размонтированию.</p>
+<p><code>handleKeyDown</code> вмешивается только на краях. На последнем элементе Tab ведёт на первый, на первом Shift+Tab — на последний. В середине работает браузер. <code>event.stopPropagation()</code> на Escape нужен для вложенных окон: закроется только верхнее.</p>
+<div class="note"><b>А как же dialog?</b><p>Браузерный <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog"><code>&lt;dialog&gt;</code></a> с <code>showModal()</code> многое делает сам, и в обычном проекте разумно начать с него. Задание прямо просит портал и фокус через <code>useRef</code>, потому что тренирует их.</p></div>
+<p>Прокрутку страницы под окном наш пример не блокирует: это одна из <a href="#ah-t-lock">задач</a>.</p>
+</section>

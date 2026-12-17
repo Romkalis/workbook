@@ -1,0 +1,104 @@
+<section id="ah-tests">
+<h2>Тесты клавиатуры</h2>
+<p><code>user.tab()</code> и <code>user.keyboard('{ArrowDown}')</code> имитируют клавиши, <code>toHaveFocus()</code> проверяет, где фокус.</p>
+<pre><code>function ModalDemo() {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    &lt;&gt;
+      &lt;button onClick={() =&gt; setIsOpen(true)}&gt;Открыть&lt;/button&gt;
+      {isOpen &amp;&amp; (
+        &lt;Modal title="Окно" onClose={() =&gt; setIsOpen(false)}&gt;
+          &lt;input aria-label="Имя" /&gt;
+        &lt;/Modal&gt;
+      )}
+    &lt;/&gt;
+  );
+}
+
+test('фокус заперт в окне, Escape закрывает и возвращает фокус', async () =&gt; {
+  const user = userEvent.setup();
+  render(&lt;ModalDemo /&gt;);
+  await user.click(screen.getByRole('button', { name: 'Открыть' }));
+  expect(screen.getByRole('dialog', { name: 'Окно' })).toHaveFocus();
+
+  await user.tab();
+  expect(screen.getByRole('textbox', { name: 'Имя' })).toHaveFocus();
+  await user.tab();
+  expect(screen.getByRole('button', { name: 'Закрыть' })).toHaveFocus();
+  await user.tab();
+  expect(screen.getByRole('textbox', { name: 'Имя' })).toHaveFocus();
+  await user.tab({ shift: true });
+  expect(screen.getByRole('button', { name: 'Закрыть' })).toHaveFocus();
+
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Открыть' })).toHaveFocus();
+});</code></pre>
+<p>Свой хук проверяют через <code>renderHook</code>: он рисует пустой компонент и вызывает хук в нём.</p>
+<pre><code>test('useKeyPress вызывает свежий обработчик и отписывается', async () =&gt; {
+  const user = userEvent.setup();
+  const first = vi.fn();
+  const second = vi.fn();
+  const { rerender, unmount } = renderHook(({ fn }) =&gt; useKeyPress('Escape', fn), {
+    initialProps: { fn: first },
+  });
+  rerender({ fn: second });
+  await user.keyboard('{Escape}');
+  expect(first).not.toHaveBeenCalled();
+  expect(second).toHaveBeenCalledOnce();
+  unmount();
+  await user.keyboard('{Escape}');
+  expect(second).toHaveBeenCalledOnce();
+});</code></pre>
+<p>Тест <code>placePopover</code> — обычные числа, без рендера:</p>
+<pre><code>test('popover переворачивается вверх у нижнего края и не вылезает справа', () =&gt; {
+  const viewport = { width: 400, height: 300 };
+  const size = { width: 200, height: 100 };
+  expect(placePopover(new DOMRect(20, 20, 80, 30), size, viewport)).toEqual({ top: 58, left: 20 });
+  expect(placePopover(new DOMRect(350, 250, 40, 30), size, viewport)).toEqual({ top: 142, left: 192 });
+});</code></pre>
+<h3 id="ah-e2e">Playwright</h3>
+<p>Фокус и порядок Tab jsdom только имитирует, поэтому условие просит повторить их в браузере.</p>
+<pre><code>import { test, expect } from '@playwright/test';
+
+test('модальное окно держит фокус и возвращает его', async ({ page }) =&gt; {
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Окна' }).click();
+  const trigger = page.getByRole('button', { name: 'Открыть окно' });
+  await trigger.click();
+
+  const dialog = page.getByRole('dialog', { name: 'Настройки' });
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('textbox')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('textbox')).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test('город выбирается с клавиатуры', async ({ page }) =&gt; {
+  await page.goto('/');
+  const city = page.getByRole('combobox', { name: 'Город' });
+  await city.fill('в');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(city).toHaveValue('Вильнюс');
+
+  await page.getByRole('button', { name: 'Очистить город' }).click();
+  await expect(city).toHaveValue('');
+  await expect(city).toBeFocused();
+});
+
+test('вкладки переключаются стрелками', async ({ page }) =&gt; {
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Поля' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: 'Окна' })).toBeFocused();
+  await expect(page.getByRole('tabpanel', { name: 'Окна' })).toBeVisible();
+});</code></pre>
+</section>

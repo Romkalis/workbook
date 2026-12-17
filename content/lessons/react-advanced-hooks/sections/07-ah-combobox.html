@@ -1,0 +1,134 @@
+<section id="ah-combobox">
+<h2>Комбобокс</h2>
+<p>Комбобокс — поле ввода плюс список вариантов. Фокус всё время остаётся в поле, иначе нельзя было бы печатать. Выделенный вариант сообщает <code>aria-activedescendant</code>: скринридер читает элемент с этим id, хотя фокус не двигался.</p>
+<div class="tbl"><table><thead><tr><th>Атрибут</th><th>Что говорит</th></tr></thead><tbody><tr><td><code>role="combobox"</code></td><td>это поле со списком</td></tr><tr><td><code>aria-expanded</code></td><td>открыт ли список</td></tr><tr><td><code>aria-controls</code></td><td>id списка</td></tr><tr><td><code>aria-activedescendant</code></td><td>id выделенного варианта</td></tr><tr><td><code>role="listbox"</code> и <code>role="option"</code></td><td>список и его пункты</td></tr></tbody></table></div>
+<pre><code>import {
+  useId, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref,
+} from 'react';
+
+export interface ComboboxHandle {
+  focus: () =&gt; void;
+  reset: () =&gt; void;
+}
+
+interface ComboboxProps {
+  label: string;
+  hint?: string;
+  options: string[];
+  onSelect?: (value: string) =&gt; void;
+  ref?: Ref&lt;ComboboxHandle&gt;;
+}
+
+export function Combobox({ label, hint, options, onSelect, ref }: ComboboxProps) {
+  const id = useId();
+  const inputRef = useRef&lt;HTMLInputElement&gt;(null);
+  const [text, setText] = useState('');
+  const [isOpen, setIsOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+
+  const matches = options.filter((option) =&gt; option.toLowerCase().includes(text.toLowerCase()));
+  const activeId = isOpen &amp;&amp; activeIndex &gt;= 0 ? `${id}-option-${activeIndex}` : undefined;
+
+  useImperativeHandle(ref, () =&gt; ({
+    focus: () =&gt; inputRef.current?.focus(),
+    reset: () =&gt; {
+      setText('');
+      setIsOpen(false);
+      setActiveIndex(-1);
+    },
+  }), []);
+
+  function choose(option: string) {
+    setText(option);
+    setIsOpen(false);
+    setActiveIndex(-1);
+    onSelect?.(option);
+  }
+
+  function move(step: 1 | -1) {
+    if (matches.length === 0) return;
+    setIsOpen(true);
+    setActiveIndex((index) =&gt; {
+      if (index === -1) return step === 1 ? 0 : matches.length - 1;
+      return (index + step + matches.length) % matches.length;
+    });
+  }
+
+  function handleKeyDown(event: KeyboardEvent) {
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        move(1);
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        move(-1);
+        break;
+      case 'Enter':
+        if (!isOpen || activeIndex &lt; 0) return;
+        event.preventDefault();
+        choose(matches[activeIndex]);
+        break;
+      case 'Escape':
+        if (!isOpen) return;
+        event.stopPropagation();
+        setIsOpen(false);
+        setActiveIndex(-1);
+        break;
+    }
+  }
+
+  return (
+    &lt;div&gt;
+      &lt;label htmlFor={`${id}-input`}&gt;{label}&lt;/label&gt;
+      &lt;input
+        ref={inputRef}
+        id={`${id}-input`}
+        role="combobox"
+        autoComplete="off"
+        aria-autocomplete="list"
+        aria-expanded={isOpen}
+        aria-controls={`${id}-list`}
+        aria-activedescendant={activeId}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        value={text}
+        onChange={(event) =&gt; {
+          setText(event.target.value);
+          setIsOpen(true);
+          setActiveIndex(-1);
+        }}
+        onKeyDown={handleKeyDown}
+        onBlur={() =&gt; setIsOpen(false)}
+      /&gt;
+      {hint &amp;&amp; &lt;p id={`${id}-hint`}&gt;{hint}&lt;/p&gt;}
+      &lt;ul id={`${id}-list`} role="listbox" aria-label={label} hidden={!isOpen}&gt;
+        {matches.map((option, index) =&gt; (
+          &lt;li
+            key={option}
+            id={`${id}-option-${index}`}
+            role="option"
+            aria-selected={index === activeIndex}
+            onPointerDown={(event) =&gt; event.preventDefault()}
+            onClick={() =&gt; choose(option)}
+          &gt;
+            {option}
+          &lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+      {isOpen &amp;&amp; matches.length === 0 &amp;&amp; &lt;p role="status"&gt;Нет совпадений&lt;/p&gt;}
+    &lt;/div&gt;
+  );
+}</code></pre>
+<h3 id="ah-pointer">Почему onPointerDown</h3>
+<p>Порядок событий при клике по варианту: <code>pointerdown</code>, затем поле теряет фокус (<code>blur</code>), затем <code>click</code>. По <code>blur</code> список скрывается, и кликать уже не по чему. <code>preventDefault</code> на нажатии не даёт полю потерять фокус.</p>
+<p>Есть и вторая ловушка, мы поймали её в Chrome при подготовке урока. Если список лежит в обычном потоке, при закрытии всё ниже него подпрыгивает. Пользователь жмёт на галочку под полем, список исчезает, галочка уезжает из-под курсора, и клик пропадает. Решение — вынуть список из потока:</p>
+<pre><code>.combobox { position: relative; }
+.combobox [role='listbox'] { position: absolute; z-index: 1; }</code></pre>
+<p>В jsdom раскладки нет, и юнит-тесты этого не заметили. Нашёл только Playwright — хороший аргумент в пользу e2e.</p>
+<h3 id="ah-imperative">useImperativeHandle</h3>
+<p>Обычно родитель управляет ребёнком через пропсы. Но «поставь фокус» — разовая команда, а не состояние. <a href="https://react.dev/reference/react/useImperativeHandle"><code>useImperativeHandle</code></a> отдаёт через <code>ref</code> не весь DOM-узел, а выбранный набор методов:</p>
+<pre><code>const cityRef = useRef&lt;ComboboxHandle&gt;(null);
+&lt;Combobox ref={cityRef} … /&gt;
+cityRef.current?.reset();</code></pre>
+<p>В React 19 <code>ref</code> — обычный проп, <code>forwardRef</code> не нужен. Антипаттерн — методы вроде <code>open()</code> и <code>setValue()</code>, которыми родитель дублирует то, что выражается пропсами. Проверьте себя: если действие можно описать словом «состояние», это проп.</p>
+</section>

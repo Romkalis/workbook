@@ -1,0 +1,75 @@
+<section id="nx-layout">
+<h2>Общий layout</h2>
+<pre><code>import { hasLocale, NextIntlClientProvider } from 'next-intl';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
+import { LocaleSwitcher } from '@/components/LocaleSwitcher';
+import { Link } from '@/i18n/navigation';
+import { routing } from '@/i18n/routing';
+import '../globals.css';
+
+export const generateStaticParams = () =&gt; routing.locales.map((locale) =&gt; ({ locale }));
+
+export default async function LocaleLayout({ children, params }: LayoutProps&lt;'/[locale]'&gt;) {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) notFound();
+  setRequestLocale(locale);
+  const t = await getTranslations('Nav');
+
+  return (
+    &lt;html lang={locale}&gt;
+      &lt;body&gt;
+        &lt;NextIntlClientProvider&gt;
+          &lt;header&gt;
+            &lt;nav&gt;
+              &lt;Link href=&quot;/"&gt;{t('catalog')}&lt;/Link&gt; &lt;Link href=&quot;/about"&gt;{t('about')}&lt;/Link&gt;
+            &lt;/nav&gt;
+            &lt;Suspense&gt;
+              &lt;LocaleSwitcher /&gt;
+            &lt;/Suspense&gt;
+          &lt;/header&gt;
+          &lt;main&gt;{children}&lt;/main&gt;
+        &lt;/NextIntlClientProvider&gt;
+      &lt;/body&gt;
+    &lt;/html&gt;
+  );
+}</code></pre>
+<ul><li>В Next.js 16 <code>params</code> — <b>промис</b>, его нужно дождаться. Тип <code>LayoutProps&lt;'/[locale]'&gt;</code> Next создаёт сам по папкам.</li><li><code>generateStaticParams</code> говорит, какие языки собрать заранее.</li><li><code>setRequestLocale</code> сообщает next-intl язык без чтения заголовков. Без него страницы перестали бы быть статическими. Вызов нужен и в layout, и в каждой странице.</li><li><code>LocaleSwitcher</code> читает параметры адреса, поэтому обёрнут в <code>Suspense</code>.</li></ul>
+<p>Layout не рендерится заново при переходе между страницами внутри него: состояние шапки сохранится.</p>
+<h3 id="nx-404">Страница 404 и ошибки</h3>
+<pre><code>import { useTranslations } from 'next-intl';
+import { Link } from '@/i18n/navigation';
+
+export default function NotFoundPage() {
+  const t = useTranslations('NotFound');
+  return (
+    &lt;&gt;
+      &lt;h1&gt;{t('title')}&lt;/h1&gt;
+      &lt;Link href=&quot;/"&gt;{t('back')}&lt;/Link&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p><code>not-found.tsx</code> внутри <code>[locale]</code> показывается, только когда кто-то вызвал <code>notFound()</code>. Неизвестный адрес сам его не вызовет, поэтому нужен маршрут-ловушка:</p>
+<pre><code>import { notFound } from 'next/navigation';
+
+export default function CatchAllPage() {
+  notFound();
+}</code></pre>
+<p>Проверено: <code>/en/no-such</code> отвечает кодом 404 и показывает перевод. <code>error.tsx</code> ловит исключения, например падение API. Он обязан быть клиентским, потому что в нём кнопка повтора:</p>
+<pre><code>'use client';
+
+import { useTranslations } from 'next-intl';
+
+export default function ErrorPage({ reset }: { error: Error; reset: () =&gt; void }) {
+  const t = useTranslations('Error');
+  return (
+    &lt;div role="alert"&gt;
+      &lt;h1&gt;{t('title')}&lt;/h1&gt;
+      &lt;button type="button" onClick={reset}&gt;
+        {t('retry')}
+      &lt;/button&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+</section>

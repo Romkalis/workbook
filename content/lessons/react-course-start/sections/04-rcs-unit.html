@@ -1,0 +1,20 @@
+<section id="rcs-unit">
+<h2>Юнит-тесты: Vitest и React Testing Library</h2>
+<p><a href="https://vitest.dev/">Vitest</a> запускает тесты, а <a href="https://testing-library.com/docs/react-testing-library/intro/">React Testing Library</a> (RTL) рисует компонент и ищет в нём элементы так, как это делает пользователь. Браузера при этом нет: DOM имитирует библиотека jsdom. Базовые понятия разобраны во <a href="/lessons/testing-intro">Введении в тестирование</a>.</p>
+<pre><code>import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+test('счётчик растёт по клику', async () =&gt; {
+  const user = userEvent.setup();
+  render(&lt;Counter /&gt;);
+
+  await user.click(screen.getByRole('button', { name: 'Добавить' }));
+
+  expect(screen.getByText('Всего: 1')).toBeInTheDocument();
+});</code></pre>
+<h3 id="rcs-queries">Чем искать элементы</h3>
+<div class="tbl"><table><thead><tr><th>Метод</th><th>Если элемента нет</th><th>Когда нужен</th></tr></thead><tbody><tr><td><code>getBy…</code></td><td>сразу ошибка</td><td>элемент уже на экране</td></tr><tr><td><code>findBy…</code></td><td>ждёт до секунды, потом ошибка</td><td>элемент появится после запроса</td></tr><tr><td><code>queryBy…</code></td><td>вернёт <code>null</code></td><td>проверяем, что элемента <b>нет</b></td></tr></tbody></table></div>
+<p>Первым пробуйте <code>getByRole</code>: роль и имя элемента видит и скринридер (программа, которая читает страницу вслух). Если кнопку не найти по роли и имени, проблема, скорее всего, в разметке, и тест подсказал её бесплатно.</p>
+<h3 id="rcs-coverage">Покрытие</h3>
+<p>Порог задания: не меньше 80% statements, то есть выполненных в тестах инструкций. Ниже 80% снимают 10 баллов, ниже 70% — 30. Покрытие показывает, какой код <b>запускался</b>, но не доказывает, что результат проверен. Начинайте с путей пользователя, а потом смотрите отчёт <code>pnpm coverage</code> и закрывайте забытые ветки: ошибку сети, пустой список.</p>
+</section>

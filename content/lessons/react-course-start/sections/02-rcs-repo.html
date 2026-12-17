@@ -1,0 +1,21 @@
+<section id="rcs-repo">
+<h2>Репозиторий, ветки и pull request</h2>
+<p>Шаблон <a href="https://github.com/rolling-scopes-school/rs-react-setup">rs-react-setup</a> хранит стартовый код всех заданий в отдельных ветках. Репозиторий из него создают один раз: <b>Use this template → Create a new public repository</b>, и обязательно с галочкой <b>Include all branches</b>. Без неё придёт только <code>main</code>, в которой заданий нет.</p>
+<pre><code>git switch routing                     # ветка задания из шаблона
+git switch -c routing_myGithubName     # ваша рабочая ветка
+corepack enable                        # включает pnpm нужной версии
+pnpm install
+pnpm exec playwright install chromium  # один раз, браузер для e2e
+pnpm dev</code></pre>
+<p>Шаблону нужен Node.js 24 или новее. Менеджер пакетов здесь <a href="https://pnpm.io/">pnpm</a>: <code>npm install</code> остановится с ошибкой.</p>
+<div class="tbl"><table><thead><tr><th>Задание</th><th>Ветка шаблона</th></tr></thead><tbody><tr><td>2</td><td><code>routing</code></td></tr><tr><td>3</td><td><code>state-management</code></td></tr><tr><td>4</td><td><code>queries</code></td></tr><tr><td>5</td><td><code>advanced-hooks</code></td></tr><tr><td>6</td><td><code>forms</code></td></tr><tr><td>7</td><td><code>performance</code></td></tr><tr><td>8</td><td><code>nextjs-ssr-ssg</code></td></tr></tbody></table></div>
+<h3 id="rcs-pr">Куда открывать PR</h3>
+<p>PR идёт <b>из своей ветки в ветку задания</b>: <code>routing_myGithubName → routing</code>. Не в <code>main</code>: у веток нет общей истории, и такой PR GitHub не создаст. Мержить PR не нужно. В описании: ссылка на деплой, самооценка с чекбоксами по <a href="https://rs.school/docs/mentoring/pull-request-review-process#pull-request-requirements-pr">образцу школы</a>. Неправильное оформление стоит −10 баллов.</p>
+<h3 id="rcs-scripts">Что запустить перед push</h3>
+<pre><code>pnpm lint          # Oxlint: ошибки в коде
+pnpm format:fix    # Oxfmt: форматирование
+pnpm coverage      # тесты и проверка покрытия
+pnpm build         # типы и сборка
+pnpm e2e           # Playwright на собранном приложении</code></pre>
+<p><a href="https://oxc.rs/docs/guide/usage/linter">Oxlint</a> и Oxfmt занимают место ESLint и Prettier, работают заметно быстрее. Те же команды гоняет CI (автоматическая проверка на GitHub), и красный значок в PR увидят все проверяющие.</p>
+</section>

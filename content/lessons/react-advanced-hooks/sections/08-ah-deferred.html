@@ -1,0 +1,36 @@
+<section id="ah-deferred">
+<h2>Список, который не тормозит</h2>
+<p>Пять тысяч строк рисуются долго. Если фильтр обновлять вместе с полем, буквы появляются с задержкой. <a href="https://react.dev/reference/react/useDeferredValue"><code>useDeferredValue</code></a> делит обновление на срочное (поле) и отложенное (список):</p>
+<pre><code>import { memo, useDeferredValue, useState } from 'react';
+
+const Results = memo(function Results({ items, query }: { items: string[]; query: string }) {
+  const found = items.filter((item) =&gt; item.toLowerCase().includes(query.toLowerCase()));
+  return (
+    &lt;ul aria-label="Результаты"&gt;
+      {found.map((item) =&gt; (
+        &lt;li key={item}&gt;{item}&lt;/li&gt;
+      ))}
+    &lt;/ul&gt;
+  );
+});
+
+export function FilteredList({ items }: { items: string[] }) {
+  const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
+  const isStale = query !== deferredQuery;
+
+  return (
+    &lt;section&gt;
+      &lt;label htmlFor="filter"&gt;Фильтр&lt;/label&gt;
+      &lt;input id="filter" value={query} onChange={(event) =&gt; setQuery(event.target.value)} /&gt;
+      &lt;div aria-busy={isStale} style={{ opacity: isStale ? 0.6 : 1 }}&gt;
+        &lt;Results items={items} query={deferredQuery} /&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+  );
+}</code></pre>
+<p>Нажали букву. React сначала рендерит с новым <code>query</code> и <b>старым</b> <code>deferredQuery</code>: поле обновилось сразу. Затем в фоне рендерит список. Пришла следующая буква — начатую работу бросает и начинает заново. Пока значения различаются, список полупрозрачный.</p>
+<p><code>memo</code> тут обязателен, и это не нарушение правил задания: без него список рендерился бы уже в первом, срочном проходе, и весь приём терял бы смысл. Документация React говорит об этом прямо.</p>
+<div class="tbl"><table><thead><tr><th></th><th>Что откладывает</th><th>Ждёт фиксированное время</th></tr></thead><tbody><tr><td><code>useDeferredValue</code></td><td>рендер по готовому значению</td><td>нет</td></tr><tr><td><code>useTransition</code></td><td>обновление, которое вы сами запускаете; даёт <code>isPending</code></td><td>нет</td></tr><tr><td>debounce</td><td>вызов функции, например запрос</td><td>да</td></tr></tbody></table></div>
+<p>Число запросов к серверу <code>useDeferredValue</code> не уменьшает, для этого нужен debounce.</p>
+</section>

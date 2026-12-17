@@ -1,0 +1,9 @@
+<section id="nx-questions">
+<h2>Вопросы к защите</h2>
+<details class="q"><summary>Чем RSC отличается от SSR?</summary><div class="a"><p>SSR — способ получить HTML на сервере, он касается и клиентских компонентов. RSC — вид компонента, чей код вообще не уходит в браузер.</p></div></details>
+<details class="q"><summary>Зачем Suspense вокруг searchParams?</summary><div class="a"><p>Параметры известны только при запросе. Граница отделяет динамическую часть: оболочку можно собрать заранее, а остальное дослать.</p></div></details>
+<details class="q"><summary>Когда route handler, а когда server action?</summary><div class="a"><p>Route handler — обычный адрес с заголовками и любым методом: файлы, вебхуки, внешние клиенты. Server action — отправка данных из своего интерфейса.</p></div></details>
+<details class="q"><summary>Как обновить кеш после изменения данных?</summary><div class="a"><p>Пометить его <code>cacheTag('recipes')</code> и в действии вызвать <code>updateTag</code> или <code>revalidateTag</code>. <code>revalidatePath</code> обновляет по адресу.</p></div></details>
+<details class="q"><summary>Почему <code>useState</code> нельзя в серверном компоненте?</summary><div class="a"><p>Он выполняется один раз на сервере и в браузере не живёт: хранить состояние и реагировать на клики некому.</p></div></details>
+<dl class="gloss"><dt>Гидратация</dt><dd>подключение React к готовой серверной разметке</dd><dt>Стриминг</dt><dd>отправка HTML частями по мере готовности</dd><dt>Server action</dt><dd>серверная функция, которую вызывает форма или клиентский код</dd><dt>Сегмент</dt><dd>часть адреса, которой соответствует папка</dd></dl>
+</section>
