@@ -17,7 +17,6 @@
   font-size: 17px;
   color: var(--fg);
   text-decoration: none;
-  margin-right: auto;
 }
 
 .menu {
@@ -35,11 +34,12 @@
 }
 
 .search {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-4);
-  width: min(320px, 40vw);
+  width: min(260px, 30vw);
   height: 40px;
   padding: 0 var(--sp-3);
   font: inherit;
@@ -66,9 +66,6 @@
 @media (max-width: 900px) {
   .menu {
     display: inline-block;
-  }
-  .brand {
-    margin-right: auto;
   }
   .search {
     width: 40px;

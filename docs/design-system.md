@@ -44,4 +44,4 @@
 
 ## Компоненты интерфейса
 
-`Header`, `ThemeToggle`, `Sidebar` (общее оглавление: этапы → уроки → разделы → подтемы, подсветка по прокрутке), `Search` (диалог, Ctrl/Cmd+K), `LessonHeader`, `LessonCard`, `LessonPager`, `Quiz`, `Lightbox`, `Prose`, `ProseBehavior`. Каждый лежит в `src/components/` со своим CSS Module.
+`Header`, `Breadcrumbs` (этап → урок → раздел → подтема на экране; на узком экране только последний пункт), `ThemeToggle`, `Sidebar` (общее оглавление: этапы → уроки → разделы → подтемы; раскрыта ветка, которая сейчас на экране), `NavToggle` (стрелка раскрытия в оглавлении), `Search` (диалог, Ctrl/Cmd+K), `LessonHeader`, `LessonCard`, `LessonPager`, `Quiz`, `Lightbox`, `Prose`, `ProseBehavior`. Каждый лежит в `src/components/` со своим CSS Module.

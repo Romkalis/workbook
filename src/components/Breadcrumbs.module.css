@@ -1,0 +1,61 @@
+/* Занимает всё свободное место между названием и поиском, длинные пункты обрезаются */
+.crumbs {
+  flex: 1;
+  min-width: 0;
+}
+
+.list {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+
+.item {
+  display: flex;
+  min-width: 0;
+}
+
+/* Этап и урок короткие и важные: сжимаем в первую очередь раздел и подтему */
+.item:nth-child(1) {
+  flex: none;
+}
+
+.item:nth-child(n + 3) {
+  flex-shrink: 3;
+}
+
+.item::before {
+  content: '/';
+  margin: 0 var(--sp-2);
+  color: var(--muted);
+}
+
+.link {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--accent);
+}
+
+.link:focus-visible {
+  outline-offset: -2px;
+}
+
+.link[aria-current] {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+/* На телефоне места хватает только на текущий пункт, полный путь есть в оглавлении */
+@media (max-width: 900px) {
+  .item:not(:last-child) {
+    display: none;
+  }
+}

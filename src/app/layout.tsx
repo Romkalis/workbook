@@ -37,7 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#content" className={styles.skip}>
           К содержимому
         </a>
-        <Header />
+        <Header nav={nav} />
         <div className={styles.shell}>
           <Sidebar nav={nav} />
           <main id="content" className={styles.main}>

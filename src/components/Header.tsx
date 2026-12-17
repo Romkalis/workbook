@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { useUi } from '@/store/ui';
+import type { NavStage } from '@/lib/types';
+import { Breadcrumbs } from './Breadcrumbs';
 import { ThemeToggle } from './ThemeToggle';
 import styles from './Header.module.css';
 
-export function Header() {
+export function Header({ nav }: { nav: NavStage[] }) {
   const navOpen = useUi((s) => s.navOpen);
   const setNavOpen = useUi((s) => s.setNavOpen);
   const setSearchOpen = useUi((s) => s.setSearchOpen);
@@ -26,6 +28,8 @@ export function Header() {
       <Link href="/" className={styles.brand}>
         Учебник
       </Link>
+
+      <Breadcrumbs nav={nav} />
 
       <button type="button" className={styles.search} onClick={() => setSearchOpen(true)}>
         <span>Поиск по курсу</span>

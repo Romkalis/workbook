@@ -1,0 +1,48 @@
+.toggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-width: var(--sp-6);
+  min-height: var(--sp-6);
+  padding: var(--sp-1) var(--sp-3);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+
+/* Кнопка с текстом занимает всю строку */
+.toggle:not([aria-label]) {
+  width: 100%;
+}
+
+.toggle:hover {
+  color: var(--fg);
+  background: var(--surface);
+}
+
+.arrow {
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.toggle[aria-expanded='true'] .arrow {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow {
+    transition: none;
+  }
+}
