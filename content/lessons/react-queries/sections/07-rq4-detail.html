@@ -1,0 +1,27 @@
+<section id="rq4-detail">
+<h2>Детали из кеша</h2>
+<pre><code>function BookDetails({ bookKey, onClose }: { bookKey: string; onClose: () =&gt; void }) {
+  const work = useQuery(workQuery(bookKey));
+
+  return (
+    &lt;aside aria-label="О книге"&gt;
+      &lt;button type="button" onClick={onClose}&gt;
+        Закрыть
+      &lt;/button&gt;
+      {work.isPending &amp;&amp; &lt;p role="status"&gt;Загружаем книгу…&lt;/p&gt;}
+      {work.isError &amp;&amp; &lt;p role="alert"&gt;{errorText(work.error)}&lt;/p&gt;}
+      {work.isSuccess &amp;&amp; (
+        &lt;&gt;
+          &lt;h2&gt;{work.data.title}&lt;/h2&gt;
+          &lt;p&gt;{work.data.subjects?.slice(0, 5).join(', ') ?? 'Темы не указаны'}&lt;/p&gt;
+        &lt;/&gt;
+      )}
+    &lt;/aside&gt;
+  );
+}</code></pre>
+<p>При закрытии компонент исчезает, а запись в кеше остаётся. Открыли ту же книгу, пока не вышел <code>staleTime</code>, — данные на месте, запроса нет. Открыли другую — другой ключ, новый запрос. Специального кода для кеша в компоненте нет, в этом и смысл.</p>
+<h3 id="rq4-invalidate">Обновить: refetch или invalidate</h3>
+<ul><li><code>refetch()</code> повторяет <b>один</b> запрос, который вы держите в руках.</li><li>[<code>invalidateQueries({ queryKey: ['books'] })</code>](https://tanstack.com/query/latest/docs/framework/react/guides/query-invalidation) помечает устаревшими <b>все</b> записи с таким началом. Видимые на экране перезапрашиваются сразу, остальные — когда понадобятся.</li></ul>
+<p>В задании нужна инвалидация: иначе список обновится, а карточка внутри останется старой до конца <code>staleTime</code>.</p>
+<div class="note"><b>Неточность в условии</b><p>FAQ задания говорит, что invalidate «очищает кеш». В TanStack Query записи не удаляются, а помечаются устаревшими: старые данные видны, пока не придут новые. Полностью удаляет <code>removeQueries</code>. Ментору стоит назвать эту разницу.</p></div>
+</section>

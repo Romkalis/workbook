@@ -1,0 +1,41 @@
+<section id="rq4-setup">
+<h2>Настройка и время кеша</h2>
+<pre><code>import { QueryClient } from '@tanstack/react-query';
+import { HttpError } from './api';
+
+export function parseTtl(raw: string | undefined): number {
+  const ttl = Number(raw);
+  return raw &amp;&amp; Number.isFinite(ttl) &amp;&amp; ttl &gt;= 0 ? ttl : 60_000;
+}
+
+const ttl = parseTtl(import.meta.env.VITE_CACHE_TTL_MS);
+
+export const makeQueryClient = () =&gt;
+  new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: ttl,
+        gcTime: Math.max(ttl, 5 * 60_000),
+        refetchOnWindowFocus: false,
+        retry: (failures, error) =&gt; !(error instanceof HttpError) &amp;&amp; failures &lt; 2,
+      },
+    },
+  });</code></pre>
+<ul><li><a href="https://vite.dev/guide/env-and-mode"><code>import.meta.env</code></a> — переменные Vite. В код попадают только с префиксом <code>VITE_</code>, и это всегда <b>строки</b>.</li><li><code>parseTtl</code> нужен из-за ловушки: <code>Number('')</code> равно <code>0</code>. Пустая переменная незаметно выключила бы кеш.</li><li><code>gcTime</code> не меньше <code>staleTime</code>: нет смысла считать данные свежими, если они уже удалены.</li><li><code>retry</code> повторяет только сетевые сбои. Ответы 404 и 429 от повтора не исправятся, а лимит сгорит быстрее.</li></ul>
+<pre><code># .env
+VITE_CACHE_TTL_MS=60000</code></pre>
+<p>Значение читается при <b>сборке</b>. На хостинге переменную задают в настройках проекта и собирают заново. TTL (time to live) — время жизни записи в кеше. Добавьте <code>.env.example</code>, чтобы проверяющий увидел имя переменной.</p>
+<pre><code>import { QueryClientProvider } from '@tanstack/react-query';
+import { createRoot } from 'react-dom/client';
+import { BooksPage } from './BooksPage';
+import { makeQueryClient } from './queryClient';
+
+const queryClient = makeQueryClient();
+
+createRoot(document.getElementById('root')!).render(
+  &lt;QueryClientProvider client={queryClient}&gt;
+    &lt;BooksPage /&gt;
+  &lt;/QueryClientProvider&gt;,
+);</code></pre>
+<p><code>QueryClient</code> создаётся один раз вне компонента. Внутри компонента каждый рендер давал бы новый пустой кеш.</p>
+</section>

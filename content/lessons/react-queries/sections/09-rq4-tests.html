@@ -1,0 +1,101 @@
+<section id="rq4-tests">
+<h2>Тесты: доказать, что кеш работает</h2>
+<p>Сеть подменяет <a href="https://mswjs.io/">MSW</a>: он перехватывает запросы на уровне <code>fetch</code>, поэтому код приложения выполняется целиком. Обработчик записывает каждый запрос в массив, и по нему видно, был ли поход в сеть.</p>
+<pre><code>const requests: string[] = [];
+
+const server = setupServer(
+  http.get('https://openlibrary.org/search.json', async ({ request }) =&gt; {
+    const page = new URL(request.url).searchParams.get('page');
+    requests.push(`list:${page}`);
+    await delay(50);
+    return HttpResponse.json({
+      numFound: 20,
+      docs: [{ key: `/works/OL${page}W`, title: `Книга ${page}` }],
+    });
+  }),
+  http.get('https://openlibrary.org/works/:id', ({ params }) =&gt; {
+    requests.push(`work:${params.id}`);
+    return HttpResponse.json({ title: `О книге ${params.id}` });
+  }),
+);
+
+beforeAll(() =&gt; server.listen({ onUnhandledFrame: 'error' }));
+beforeEach(() =&gt; {
+  requests.length = 0;
+});
+afterEach(() =&gt; server.resetHandlers());
+afterAll(() =&gt; server.close());
+
+async function renderAndSearch() {
+  const user = userEvent.setup();
+  render(
+    &lt;QueryClientProvider client={makeQueryClient()}&gt;
+      &lt;BooksPage /&gt;
+    &lt;/QueryClientProvider&gt;,
+  );
+  await user.type(screen.getByRole('searchbox'), 'dune{Enter}');
+  return user;
+}</code></pre>
+<p>Каждый тест получает новый <code>QueryClient</code>, иначе кеш перейдёт в соседний. MSW нужно добавить самому: <code>pnpm add -D msw</code>. Код написан для версии 3. В MSW 2 настройка называлась <code>onUnhandledRequest</code>.</p>
+<pre><code>test('возврат на загруженную страницу не делает запрос', async () =&gt; {
+  const user = await renderAndSearch();
+  await screen.findByRole('button', { name: 'Книга 1' });
+  await user.click(screen.getByRole('button', { name: 'Вперёд' }));
+  await screen.findByRole('button', { name: 'Книга 2' });
+  await user.click(screen.getByRole('button', { name: 'Назад' }));
+  await screen.findByRole('button', { name: 'Книга 1' });
+
+  expect(requests).toEqual(['list:1', 'list:2']);
+});</code></pre>
+<p>После «Назад» в массиве по-прежнему две записи: первая страница пришла из кеша. Ошибка и повтор:</p>
+<pre><code>test('ошибка понятна, «Повторить» исправляет', async () =&gt; {
+  server.use(
+    http.get('https://openlibrary.org/search.json', () =&gt; new HttpResponse(null, { status: 429 }), {
+      once: true,
+    }),
+  );
+  const user = await renderAndSearch();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Слишком много запросов');
+  await user.click(screen.getByRole('button', { name: 'Повторить' }));
+  expect(await screen.findByRole('button', { name: 'Книга 1' })).toBeInTheDocument();
+});</code></pre>
+<div class="note"><p>Если <code>retry</code> включён, тест ошибки будет ждать повторов с растущими паузами и упадёт по времени. В нашем клиенте ответы сервера не повторяются. Для сетевых сбоев задайте в тестах <code>retry: false</code>.</p></div>
+<h3 id="rq4-e2e">Playwright</h3>
+<pre><code>import { test, expect } from '@playwright/test';
+
+test('повторное открытие книги не делает нового запроса', async ({ page }) =&gt; {
+  let workRequests = 0;
+  await page.route('https://openlibrary.org/search.json*', (route) =&gt;
+    route.fulfill({ json: { numFound: 1, docs: [{ key: '/works/OL1W', title: 'Дюна' }] } }),
+  );
+  await page.route('https://openlibrary.org/works/*', (route) =&gt; {
+    workRequests += 1;
+    return route.fulfill({ json: { title: 'Дюна: подробно' } });
+  });
+
+  await page.goto('/');
+  await page.getByRole('searchbox').fill('dune');
+  await page.getByRole('searchbox').press('Enter');
+
+  for (let i = 0; i &lt; 2; i += 1) {
+    await page.getByRole('button', { name: 'Дюна' }).click();
+    await expect(page.getByRole('heading', { name: 'Дюна: подробно' })).toBeVisible();
+    await page.getByRole('button', { name: 'Закрыть' }).click();
+  }
+  expect(workRequests).toBe(1);
+});
+
+test('видны загрузка и ошибка лимита', async ({ page }) =&gt; {
+  await page.route('https://openlibrary.org/search.json*', async (route) =&gt; {
+    await new Promise((resolve) =&gt; setTimeout(resolve, 300));
+    await route.fulfill({ status: 429, body: '' });
+  });
+
+  await page.goto('/');
+  await page.getByRole('searchbox').fill('dune');
+  await page.getByRole('searchbox').press('Enter');
+  await expect(page.getByRole('status')).toHaveText('Ищем книги…');
+  await expect(page.getByRole('alert')).toContainText('Слишком много запросов');
+});</code></pre>
+<p>В задании ещё ждут сценарии «поиск и листание» и «ручное обновление», пишутся по тому же образцу. Подмена GitHub в тестах обязательна: с лимитом в 10 поисков в минуту живой набор быстро начнёт получать отказ.</p>
+</section>

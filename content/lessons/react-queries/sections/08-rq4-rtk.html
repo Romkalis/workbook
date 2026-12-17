@@ -1,0 +1,79 @@
+<section id="rq4-rtk">
+<h2>То же на RTK Query</h2>
+<p>Если в Task 3 вы взяли Redux Toolkit, его пара — <a href="https://redux-toolkit.js.org/rtk-query/overview">RTK Query</a>. Она уже внутри пакета.</p>
+<pre><code>import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { PAGE_SIZE, type BooksPage, type Work } from './api';
+import { parseTtl } from './queryClient';
+
+const ttlSeconds = parseTtl(import.meta.env.VITE_CACHE_TTL_MS) / 1000;
+
+export const booksApi = createApi({
+  reducerPath: 'booksApi',
+  baseQuery: fetchBaseQuery({ baseUrl: 'https://openlibrary.org' }),
+  tagTypes: ['Books', 'Work'],
+  keepUnusedDataFor: ttlSeconds,
+  endpoints: (build) =&gt; ({
+    getBooks: build.query&lt;BooksPage, { query: string; page: number }&gt;({
+      query: ({ query, page }) =&gt; ({
+        url: '/search.json',
+        params: { q: query, page, limit: PAGE_SIZE, fields: 'key,title,author_name' },
+      }),
+      providesTags: ['Books'],
+    }),
+    getWork: build.query&lt;Work, string&gt;({
+      query: (key) =&gt; `${key}.json`,
+      providesTags: (_result, _error, key) =&gt; [{ type: 'Work', id: key }],
+    }),
+  }),
+});
+
+export const { useGetBooksQuery, useGetWorkQuery } = booksApi;</code></pre>
+<p>Вы описываете <b>endpoints</b>, а хуки <code>useGetBooksQuery</code> и <code>useGetWorkQuery</code> библиотека создаёт сама. Ключ тоже собирается сам: имя endpoint плюс аргументы. <code>fetchBaseQuery</code> считает статус вне 200–299 ошибкой без вашей проверки.</p>
+<pre><code>import { configureStore } from '@reduxjs/toolkit';
+import { booksApi } from './booksApi';
+
+export const makeStore = () =&gt;
+  configureStore({
+    reducer: { [booksApi.reducerPath]: booksApi.reducer },
+    middleware: (getDefault) =&gt; getDefault().concat(booksApi.middleware),
+  });</code></pre>
+<p>Нужны и редьюсер, и middleware: без второго не заработают сроки кеша и инвалидация.</p>
+<pre><code>import { skipToken } from '@reduxjs/toolkit/query/react';
+import { useState } from 'react';
+import { useDispatch } from 'react-redux';
+import { booksApi, useGetBooksQuery } from './booksApi';
+
+export function RtkBooks({ query }: { query: string }) {
+  const [page, setPage] = useState(1);
+  const dispatch = useDispatch();
+  const { data, isLoading, isFetching, isError } = useGetBooksQuery(
+    query === '' ? skipToken : { query, page },
+  );
+
+  if (isLoading) return &lt;p role="status"&gt;Ищем книги…&lt;/p&gt;;
+  if (isError) return &lt;p role="alert"&gt;Не получилось загрузить&lt;/p&gt;;
+  if (!data) return &lt;p&gt;Введите название книги&lt;/p&gt;;
+
+  return (
+    &lt;section aria-busy={isFetching}&gt;
+      &lt;button type="button" onClick={() =&gt; dispatch(booksApi.util.invalidateTags(['Books']))}&gt;
+        Обновить
+      &lt;/button&gt;
+      &lt;ul&gt;
+        {data.docs.map((book) =&gt; (
+          &lt;li key={book.key}&gt;{book.title}&lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+      &lt;button type="button" disabled={page === 1} onClick={() =&gt; setPage(page - 1)}&gt;
+        Назад
+      &lt;/button&gt;
+      &lt;button type="button" onClick={() =&gt; setPage(page + 1)}&gt;
+        Вперёд
+      &lt;/button&gt;
+    &lt;/section&gt;
+  );
+}</code></pre>
+<div class="tbl"><table><thead><tr><th>Задача</th><th>TanStack Query</th><th>RTK Query</th></tr></thead><tbody><tr><td>Не отправлять запрос</td><td><code>enabled: false</code></td><td><code>skipToken</code> или <code>skip: true</code></td></tr><tr><td>Прошлая страница</td><td><code>keepPreviousData</code></td><td><code>data</code> хранит прошлый результат, <code>currentData</code> — только текущий</td></tr><tr><td>Обновить группу</td><td><code>invalidateQueries</code> по началу ключа</td><td><code>invalidateTags</code> по тегам</td></tr><tr><td>Время кеша</td><td><code>staleTime</code>, <code>gcTime</code> в мс</td><td><code>keepUnusedDataFor</code> в секундах</td></tr></tbody></table></div>
+<p><b>Тег</b> — ярлык на данных. Запрос говорит <code>providesTags: ['Books']</code>, а <code>invalidateTags(['Books'])</code> обновляет всё с этим ярлыком.</p>
+<div class="warn"><p><code>keepUnusedDataFor</code> отсчитывается с момента, когда на данные перестали смотреть. Если нужен срок свежести, как <code>staleTime</code>, добавьте хуку <code>refetchOnMountOrArgChange: 60</code> (в секундах).</p></div>
+</section>

@@ -1,0 +1,16 @@
+{
+  "slug": "react-queries",
+  "title": "Task 4. Data Queries — запросы и кеш",
+  "stage": 3,
+  "track": "react",
+  "order": 95.4,
+  "kicker": "React AI Era · Task 4 · TanStack Query 5 · RTK Query",
+  "heading": "Серверные данные: запросы, кеш и обновление",
+  "lead": "Пишем поиск книг: страницы, карточка, кеш, ручное обновление и понятные ошибки. Всё это переносится на GitHub explorer из Task 4. Основной пример на TanStack Query, затем то же самое на RTK Query.",
+  "chips": [
+    "100 баллов по частям",
+    "кеш доказан тестами",
+    "4 задачи с решениями",
+    "7 вопросов с объяснениями"
+  ]
+}
