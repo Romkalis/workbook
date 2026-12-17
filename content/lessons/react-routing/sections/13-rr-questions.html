@@ -1,0 +1,9 @@
+<section id="rr-questions">
+<h2>Вопросы к защите</h2>
+<details class="q"><summary>Чем <code>Link</code> отличается от <code>useNavigate</code>?</summary><div class="a"><p><code>Link</code> рисует настоящую ссылку: её можно открыть в новой вкладке, она доступна с клавиатуры. <code>useNavigate</code> нужен для перехода в результате действия, например после сохранения формы или по Escape.</p></div></details>
+<details class="q"><summary>Почему URL называют источником состояния?</summary><div class="a"><p>Адрес можно скопировать, обновить и пролистать назад. Если страница и поиск читаются только оттуда, интерфейс после любого из этих действий совпадает с адресом без дополнительного кода.</p></div></details>
+<details class="q"><summary>Что такое index route?</summary><div class="a"><p>Маршрут с <code>index: true</code> без собственного пути. Он показывается в <code>Outlet</code> родителя, когда открыт точный адрес родителя, например подсказка «Выберите рецепт».</p></div></details>
+<details class="q"><summary>Зачем <code>errorElement</code> в data-режиме?</summary><div class="a"><p>Это запасной экран маршрута: он показывается, если <code>loader</code> или рендер бросили ошибку. Остальная часть layout продолжает работать.</p></div></details>
+<details class="q"><summary>Почему 404 работает на localhost, но не на хостинге?</summary><div class="a"><p><code>vite preview</code> сам отдаёт <code>index.html</code> на незнакомые адреса. На хостинге такой fallback нужно включить отдельно.</p></div></details>
+<dl class="gloss"><dt>Outlet</dt><dd>место в родительском маршруте, где показывается дочерний</dd><dt>Splat</dt><dd>маршрут <code>*</code>, который совпадает с любым оставшимся адресом</dd><dt>Query-параметры</dt><dd>пары <code>ключ=значение</code> после знака <code>?</code> в адресе</dd><dt>Master-detail</dt><dd>экран, где список и выбранный элемент видны вместе</dd></dl>
+</section>

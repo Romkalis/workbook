@@ -1,0 +1,58 @@
+<section id="rr-e2e">
+<h2>E2E: четыре пути пользователя</h2>
+<p>Условие называет их прямо: пагинация, открыть и закрыть детали, поиск, 404.</p>
+<pre><code>import { test, expect } from '@playwright/test';
+
+test.beforeEach(async ({ page }) =&gt; {
+  await page.route('https://dummyjson.com/recipes/**', async (route) =&gt; {
+    const url = new URL(route.request().url());
+    const id = url.pathname.match(/\/recipes\/(\d+)$/)?.[1];
+    if (id) {
+      await route.fulfill({
+        json: { id, name: `Рецепт ${id}`, cuisine: 'Домашняя', cookTimeMinutes: 20, ingredients: ['соль'] },
+      });
+      return;
+    }
+    const first = Number(url.searchParams.get('skip')) + 1;
+    await route.fulfill({ json: { recipes: [{ id: first, name: `Рецепт ${first}` }], total: 18 } });
+  });
+});
+
+test('листает страницы, «Назад» в браузере возвращает', async ({ page }) =&gt; {
+  await page.goto('/');
+  await expect(page).toHaveURL('/?page=1');
+
+  await page.getByRole('button', { name: 'Вперёд' }).click();
+  await expect(page).toHaveURL('/?page=2');
+  await expect(page.getByText('Страница 2 из 3')).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL('/?page=1');
+  await expect(page.getByText('Страница 1 из 3')).toBeVisible();
+});
+
+test('открывает и закрывает детали', async ({ page }) =&gt; {
+  await page.goto('/?page=2');
+  await page.getByRole('link', { name: 'Рецепт 7' }).click();
+  await expect(page.getByRole('heading', { name: 'Рецепт 7' })).toBeVisible();
+  await expect(page).toHaveURL('/recipes/7?page=2');
+
+  await page.getByRole('link', { name: 'Закрыть' }).click();
+  await expect(page.getByRole('heading', { name: 'Рецепт 7' })).toBeHidden();
+});
+
+test('поиск попадает в адрес', async ({ page }) =&gt; {
+  await page.goto('/?page=3');
+  await page.getByRole('searchbox', { name: 'Поиск' }).fill('soup');
+  await page.getByRole('button', { name: 'Найти' }).click();
+  await expect(page).toHaveURL('/?page=1&amp;search=soup');
+});
+
+test('прямой заход на неизвестный адрес показывает 404', async ({ page }) =&gt; {
+  await page.goto('/no/such/page');
+  await expect(page.getByRole('heading', { name: '404' })).toBeVisible();
+});</code></pre>
+<p>Проверка <code>goBack()</code> ценнее всего: она доказывает, что страница действительно живёт в адресе. С копией в <code>useState</code> этот тест упадёт.</p>
+<h3 id="rr-pom">Нужен ли Page Object</h3>
+<p><b>Page Object</b> — класс или функции, прячущие локаторы: <code>catalog.openRecipe('Борщ')</code>. Он окупается, когда одни и те же шаги повторяются во многих файлах. Для четырёх коротких сценариев обычного кода достаточно, и это нормальное обоснование для журнала.</p>
+</section>

@@ -1,0 +1,53 @@
+<section id="rr-tanstack">
+<h2>Тот же адрес в TanStack Router</h2>
+<p>Если выбрали <a href="https://tanstack.com/router/latest">TanStack Router</a>, главное отличие в <code>validateSearch</code>: параметры проверяются один раз в маршруте, дальше у них есть типы.</p>
+<pre><code>import {
+  createRootRoute, createRoute, createRouter, Link, Outlet, useNavigate,
+} from '@tanstack/react-router';
+
+interface CatalogSearch {
+  page: number;
+  search?: string;
+}
+
+const rootRoute = createRootRoute({
+  component: () =&gt; &lt;Outlet /&gt;,
+  notFoundComponent: () =&gt; &lt;h1&gt;404&lt;/h1&gt;,
+});
+
+const catalogRoute = createRoute({
+  getParentRoute: () =&gt; rootRoute,
+  path: '/',
+  validateSearch: (raw: Record&lt;string, unknown&gt;): CatalogSearch =&gt; {
+    const page = Number(raw.page);
+    return {
+      page: Number.isInteger(page) &amp;&amp; page &gt; 0 ? page : 1,
+      search: typeof raw.search === 'string' &amp;&amp; raw.search ? raw.search : undefined,
+    };
+  },
+  component: Catalog,
+});
+
+function Catalog() {
+  const { page, search } = catalogRoute.useSearch();
+  const navigate = useNavigate({ from: catalogRoute.fullPath });
+  return (
+    &lt;&gt;
+      &lt;p&gt;Страница {page}, поиск: {search ?? 'нет'}&lt;/p&gt;
+      &lt;button onClick={() =&gt; navigate({ search: { page: page + 1, search } })}&gt;
+        Вперёд
+      &lt;/button&gt;
+      &lt;Link to="/" search={{ page: 1 }}&gt;Сбросить&lt;/Link&gt;
+    &lt;/&gt;
+  );
+}
+
+export const router = createRouter({ routeTree: rootRoute.addChildren([catalogRoute]) });
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router;
+  }
+}</code></pre>
+<p>После <code>validateSearch</code> поле <code>page</code> имеет тип <code>number</code>, и <code>Link</code> не даст перейти на <code>/</code> без него: забытый параметр станет ошибкой компиляции. Блок <code>declare module</code> сообщает библиотеке тип именно вашего роутера. Вложенность и <code>Outlet</code> работают так же, как в React Router. Поведение с <code>?page=abc</code> проверено тестом.</p>
+</section>

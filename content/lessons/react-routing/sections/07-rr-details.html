@@ -1,0 +1,37 @@
+<section id="rr-details">
+<h2>Детали рядом со списком</h2>
+<p>Такой экран называют <b>master-detail</b>: список остаётся, рядом открывается выбранный элемент. Родительский маршрут не размонтируется, поэтому список не моргает и не загружается снова.</p>
+<pre><code>import { Link, useLocation, useParams } from 'react-router';
+import { recipeUrl, type Recipe } from './api';
+import { useFetch } from './useFetch';
+
+export function RecipeDetails() {
+  const { recipeId = '' } = useParams();
+  const { search } = useLocation();
+  const state = useFetch&lt;Recipe&gt;(recipeUrl(recipeId));
+
+  return (
+    &lt;aside aria-label="Детали рецепта"&gt;
+      &lt;Link to={{ pathname: '/', search }}&gt;Закрыть&lt;/Link&gt;
+      {state.status === 'loading' &amp;&amp; &lt;p role="status"&gt;Загружаем рецепт…&lt;/p&gt;}
+      {state.status === 'error' &amp;&amp; &lt;p role="alert"&gt;{state.error}&lt;/p&gt;}
+      {state.status === 'success' &amp;&amp; (
+        &lt;article&gt;
+          &lt;h2&gt;{state.data.name}&lt;/h2&gt;
+          &lt;p&gt;
+            {state.data.cuisine}, {state.data.cookTimeMinutes} мин
+          &lt;/p&gt;
+          &lt;ul&gt;
+            {state.data.ingredients.map((item) =&gt; (
+              &lt;li key={item}&gt;{item}&lt;/li&gt;
+            ))}
+          &lt;/ul&gt;
+        &lt;/article&gt;
+      )}
+    &lt;/aside&gt;
+  );
+}</code></pre>
+<p>Главная деталь — <code>search</code> из <code>useLocation()</code>. Это строка <code>?page=2&amp;search=soup</code>. Мы добавляем её и в ссылку на рецепт, и в «Закрыть». Напишите просто <code>to="/"</code>, и закрытие деталей сбросит страницу на первую: ошибка, которую на кросс-чеке находят сразу.</p>
+<p>На старте открыт адрес <code>/</code>, дочерний маршрут не совпал, <code>Outlet</code> пуст. Требование «при первом открытии ничего не выбрано» выполняется само.</p>
+<p><code>useParams()</code> возвращает значения типа <code>string | undefined</code>. Значение по умолчанию в деструктуризации снимает <code>undefined</code> без приведения через <code>as</code>.</p>
+</section>
