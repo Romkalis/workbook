@@ -1,0 +1,9 @@
+<section id="fm-questions">
+<h2>Вопросы к защите</h2>
+<details class="q"><summary>Почему у RHF мало рендеров?</summary><div class="a"><p>Значения живут в полях, а компонент подписан только на прочитанные части <code>formState</code>.</p></div></details>
+<details class="q"><summary>Зачем <code>useFormStatus</code> и почему он не работает с RHF?</summary><div class="a"><p>Он сообщает, что форма отправляется, дочернему компоненту внутри <code>&lt;form&gt;</code>. Но знает только об отправке через <code>action</code>. При <code>handleSubmit</code> используйте <code>formState.isSubmitting</code>.</p></div></details>
+<details class="q"><summary>Когда нужен <code>reValidateMode</code>?</summary><div class="a"><p>Он задаёт, когда проверять поле после первой отправки. По умолчанию <code>onChange</code>: исправил — ошибка сразу исчезла.</p></div></details>
+<details class="q"><summary>Чем <code>watch</code> отличается от <code>useWatch</code>?</summary><div class="a"><p><code>watch</code> рендерит весь компонент формы, <code>useWatch</code> — только тот, где вызван.</p></div></details>
+<details class="q"><summary>Почему проверка во фронтенде не защищает сервер?</summary><div class="a"><p>Запрос можно отправить и без формы. Сервер обязан проверить данные сам, проверка в браузере нужна для удобства.</p></div></details>
+<dl class="gloss"><dt>Resolver</dt><dd>переходник между React Hook Form и схемой</dd><dt>base64</dt><dd>запись файла текстом, на треть длиннее оригинала</dd><dt>Refine</dt><dd>дополнительная проверка в схеме, в том числе между полями</dd><dt>Coerce</dt><dd>приведение типа, например строки к числу</dd></dl>
+</section>

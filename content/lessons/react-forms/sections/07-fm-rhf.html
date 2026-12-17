@@ -1,0 +1,83 @@
+<section id="fm-rhf">
+<h2>Форма 2: React Hook Form</h2>
+<pre><code>import { zodResolver } from '@hookform/resolvers/zod';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Combobox } from './Combobox';
+import { Field, StrengthMeter } from './Field';
+import { makeMemberSchema, type MemberData, type MemberInput } from './schema';
+import { saveMember, useMembersStore } from './useMembersStore';
+import { passwordStrength } from './utils';
+
+export function HookForm({ onDone }: { onDone: () =&gt; void }) {
+  const cities = useMembersStore((state) =&gt; state.cities);
+  const {
+    register, handleSubmit, control, reset, trigger, getValues,
+    formState: { errors, isValid, isSubmitting },
+  } = useForm&lt;MemberInput, unknown, MemberData&gt;({
+    resolver: zodResolver(makeMemberSchema(cities)),
+    mode: 'onChange',
+    defaultValues: {
+      name: '', age: '', email: '', level: 'beginner', password: '', confirm: '', city: '', rules: false,
+    },
+  });
+  const password = useWatch({ control, name: 'password' });
+
+  const onSubmit = handleSubmit(async (data) =&gt; {
+    await saveMember(data);
+    reset();
+    onDone();
+  });
+
+  const passwordField = register('password', {
+    onChange: () =&gt; {
+      if (getValues('confirm') !== '') void trigger('confirm');
+    },
+  });
+
+  return (
+    &lt;form noValidate onSubmit={onSubmit}&gt;
+      &lt;Field label="Имя" {...register('name')} error={errors.name?.message} /&gt;
+      &lt;Field label="Возраст" type="number" {...register('age')} error={errors.age?.message} /&gt;
+      &lt;Field label="Почта" type="email" {...register('email')} error={errors.email?.message} /&gt;
+      &lt;fieldset&gt;
+        &lt;legend&gt;Уровень&lt;/legend&gt;
+        &lt;label&gt;
+          &lt;input type="radio" value="beginner" {...register('level')} /&gt; Новичок
+        &lt;/label&gt;
+        &lt;label&gt;
+          &lt;input type="radio" value="advanced" {...register('level')} /&gt; Опытный
+        &lt;/label&gt;
+      &lt;/fieldset&gt;
+      &lt;Field label="Пароль" type="password" {...passwordField} error={errors.password?.message} /&gt;
+      &lt;StrengthMeter value={passwordStrength(password)} /&gt;
+      &lt;Field label="Пароль ещё раз" type="password" {...register('confirm')} error={errors.confirm?.message} /&gt;
+      &lt;Controller
+        control={control}
+        name="city"
+        render={({ field, fieldState }) =&gt; (
+          &lt;Combobox
+            label="Город"
+            options={cities}
+            name={field.name}
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            error={fieldState.error?.message}
+          /&gt;
+        )}
+      /&gt;
+      &lt;Field label="Фото" type="file" accept="image/png,image/jpeg" {...register('photo')} error={errors.photo?.message} /&gt;
+      &lt;Field label="Принимаю правила" type="checkbox" {...register('rules')} error={errors.rules?.message} /&gt;
+      &lt;button type="submit" disabled={!isValid || isSubmitting}&gt;
+        Отправить
+      &lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre>
+<ul><li><code>useForm&lt;MemberInput, unknown, MemberData&gt;</code> различает вход и выход схемы: <code>defaultValues</code> содержат строку, а в <code>handleSubmit</code> возраст уже число.</li><li><code>zodResolver</code> связывает форму со схемой.</li><li><code>mode: 'onChange'</code> проверяет при каждом вводе. По умолчанию проверка идёт только при отправке, а условие требует «на ходу».</li><li><code>register('name')</code> возвращает <code>name</code>, <code>ref</code>, <code>onChange</code>, <code>onBlur</code>, и они уходят в поле.</li><li><a href="https://react-hook-form.com/docs/usecontroller/controller"><code>Controller</code></a> нужен компонентам, где нет обычного поля с <code>ref</code>, здесь это комбобокс.</li><li><code>isValid</code> выключает кнопку. Он <code>false</code> сразу, хотя сообщений ещё нет: красный текст появляется только у полей, которые трогали.</li></ul>
+<h3 id="fm-proxy">Почему formState разбирают сразу</h3>
+<p><code>formState</code> — это Proxy, объект-посредник. Он замечает, какие поля вы прочитали, и рендерит компонент только при их изменении. Не прочитали <code>isValid</code> во время рендера — не узнаете о его изменении.</p>
+<h3 id="fm-trigger">Ловушка с паролем</h3>
+<p>Введите два одинаковых пароля, а потом измените первый. RHF проверит всю схему, но обновит ошибку только у изменённого поля, и «Пароли не совпадают» под вторым не появится. Поэтому при изменении пароля вызываем <code>trigger('confirm')</code>, если второе поле уже заполнено.</p>
+<p><code>useWatch</code> подписывает на одно поле, чтобы индикатор надёжности обновлялся на ходу. В первой форме он меняется только при отправке: там мы договорились не следить за вводом.</p>
+</section>

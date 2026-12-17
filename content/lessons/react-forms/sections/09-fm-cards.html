@@ -1,0 +1,59 @@
+<section id="fm-cards">
+<h2>Окно, карточки и подсветка</h2>
+<pre><code>import { useState } from 'react';
+import { HookForm } from './HookForm';
+import { Modal } from './Modal';
+import { UncontrolledForm } from './UncontrolledForm';
+import { useMembersStore } from './useMembersStore';
+
+type OpenForm = 'uncontrolled' | 'hook-form' | null;
+
+export function App() {
+  const [openForm, setOpenForm] = useState&lt;OpenForm&gt;(null);
+  const members = useMembersStore((state) =&gt; state.members);
+  const newestId = useMembersStore((state) =&gt; state.newestId);
+  const close = () =&gt; setOpenForm(null);
+
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;Участники клуба&lt;/h1&gt;
+      &lt;button type="button" onClick={() =&gt; setOpenForm('uncontrolled')}&gt;
+        Обычная форма
+      &lt;/button&gt;
+      &lt;button type="button" onClick={() =&gt; setOpenForm('hook-form')}&gt;
+        Форма на React Hook Form
+      &lt;/button&gt;
+
+      &lt;ul&gt;
+        {members.map((member) =&gt; (
+          &lt;li key={member.id} className={member.id === newestId ? 'card card-new' : 'card'}&gt;
+            &lt;img src={member.photo} alt={`Фото: ${member.name}`} width={80} /&gt;
+            &lt;h2&gt;{member.name}&lt;/h2&gt;
+            &lt;p&gt;
+              {member.age}, {member.city}, {member.email}
+            &lt;/p&gt;
+          &lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+
+      {openForm &amp;&amp; (
+        &lt;Modal title="Новый участник" onClose={close}&gt;
+          {openForm === 'uncontrolled' ? &lt;UncontrolledForm onDone={close} /&gt; : &lt;HookForm onDone={close} /&gt;}
+        &lt;/Modal&gt;
+      )}
+    &lt;/main&gt;
+  );
+}</code></pre>
+<p>Обе формы живут в одном <code>Modal</code>. Закрытие размонтирует форму, поэтому ввод очищается и при отмене.</p>
+<p>Подсветка сделана анимацией CSS, без таймера:</p>
+<pre><code>.card-new {
+  animation: highlight 3s ease-out;
+}
+
+@keyframes highlight {
+  from {
+    background: gold;
+  }
+}</code></pre>
+<p>Класс есть только у <code>newestId</code>. Появилась следующая карточка — класс переехал, анимация запустилась уже у неё. Добавьте правило <code>@media (prefers-reduced-motion: reduce)</code> с постоянной рамкой: так выделение увидят и те, кто отключил движение.</p>
+</section>

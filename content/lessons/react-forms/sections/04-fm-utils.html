@@ -1,0 +1,19 @@
+<section id="fm-utils">
+<h2>Фото и надёжность пароля</h2>
+<pre><code>export function fileToBase64(file: File): Promise&lt;string&gt; {
+  return new Promise((resolve, reject) =&gt; {
+    const reader = new FileReader();
+    reader.onload = () =&gt; resolve(String(reader.result));
+    reader.onerror = () =&gt; reject(reader.error ?? new Error('Файл не прочитан'));
+    reader.readAsDataURL(file);
+  });
+}
+
+export function passwordStrength(password: string): number {
+  const checks = [/\d/, /\p{Lu}/u, /\p{Ll}/u, /[^\p{L}\d\s]/u];
+  return checks.filter((check) =&gt; check.test(password)).length;
+}</code></pre>
+<p><b>base64</b> — запись двоичных данных буквами и цифрами. Такую строку можно положить в стор и сразу отдать в <code>&lt;img src&gt;</code>. <a href="https://developer.mozilla.org/en-US/docs/Web/API/FileReader"><code>FileReader</code></a> читает файл асинхронно и сообщает о готовности событием, мы оборачиваем его в <a href="/lessons/async-js">промис</a>.</p>
+<p>Строка base64 примерно на треть длиннее файла, а в <code>localStorage</code> всего около 5 МБ. Отсюда ограничение в 1 МБ, и поэтому сохранять историю с фотографиями между перезагрузками рискованно.</p>
+<p><code>passwordStrength</code> считает, сколько видов символов есть: цифра, заглавная, строчная, специальный. <code>\p{Lu}</code> — любая заглавная буква Unicode, работает и для кириллицы.</p>
+</section>

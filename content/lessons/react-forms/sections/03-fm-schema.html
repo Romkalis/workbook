@@ -1,0 +1,76 @@
+<section id="fm-schema">
+<h2>Одна схема на две формы</h2>
+<p><b>Схема</b> описывает правильные данные, и из неё получается и проверка, и тип TypeScript. Основы есть в <a href="/lessons/zod">уроке о Zod</a>, здесь — то, что нужно формам.</p>
+<pre><code>import { z } from 'zod';
+
+export const MAX_PHOTO_BYTES = 1024 * 1024;
+
+const photo = z.preprocess(
+  (value) =&gt; (typeof FileList !== 'undefined' &amp;&amp; value instanceof FileList ? value.item(0) : value),
+  z
+    .file('Выберите фото')
+    .mime(['image/png', 'image/jpeg'], 'Нужен PNG или JPEG')
+    .max(MAX_PHOTO_BYTES, 'Файл больше 1 МБ'),
+);
+
+export const makeMemberSchema = (cities: string[]) =&gt;
+  z
+    .object({
+      name: z
+        .string()
+        .trim()
+        .min(1, 'Введите имя')
+        .refine((name) =&gt; name === '' || /^\p{Lu}/u.test(name), 'Имя начинается с заглавной буквы'),
+      age: z
+        .string()
+        .trim()
+        .min(1, 'Введите возраст')
+        .pipe(z.coerce.number&lt;string&gt;('Возраст — это число').int('Нужно целое число').min(0, 'Возраст не бывает отрицательным')),
+      email: z.email('Проверьте адрес почты'),
+      level: z.enum(['beginner', 'advanced'], 'Выберите уровень'),
+      password: z.string().min(8, 'Не короче 8 символов'),
+      confirm: z.string(),
+      city: z.string().refine((city) =&gt; cities.includes(city), 'Выберите город из списка'),
+      photo,
+      rules: z.preprocess(
+        (value) =&gt; value === true || value === 'on',
+        z.literal(true, 'Нужно принять правила'),
+      ),
+    })
+    .refine((data) =&gt; data.password === data.confirm, {
+      error: 'Пароли не совпадают',
+      path: ['confirm'],
+      when: ({ value }) =&gt;
+        z.object({ password: z.string(), confirm: z.string() }).safeParse(value).success,
+    });
+
+type MemberSchema = ReturnType&lt;typeof makeMemberSchema&gt;;
+export type MemberInput = z.input&lt;MemberSchema&gt;;
+export type MemberData = z.output&lt;MemberSchema&gt;;
+export type FieldErrors = Partial&lt;Record&lt;keyof MemberData, string[]&gt;&gt;;</code></pre>
+<h3 id="fm-trap-age">Пустой возраст</h3>
+<p>Поле <code>type="number"</code> всё равно отдаёт <b>строку</b>. Если сразу написать <code>z.coerce.number()</code>, пустая строка превратится в 0 (<code>Number('') === 0</code>), и форма примет «возраст 0» от человека, который ничего не ввёл. Поэтому сначала проверяем, что строка не пуста, и лишь потом передаём её дальше через <code>pipe</code>.</p>
+<h3 id="fm-trap-file">Файл приходит по-разному</h3>
+<p>React Hook Form отдаёт <code>FileList</code> (список файлов), а <code>FormData</code> — сам <code>File</code>. <code>z.preprocess</code> приводит данные к одному виду <b>до</b> проверки. Затем <a href="https://zod.dev/api#files"><code>z.file()</code></a> проверяет тип и размер. Атрибут <code>accept</code> у поля проверку не заменяет: в окне выбора можно включить «Все файлы».</p>
+<div class="warn"><p>Поле <code>file.type</code> браузер определяет по расширению. Переименованный <code>virus.exe → cat.png</code> пройдёт. Во фронтенде это нормально, настоящая проверка содержимого — задача сервера.</p></div>
+<h3 id="fm-trap-refine">Пароли не совпадают</h3>
+<p>Проверка двух полей вместе пишется в <code>refine</code> на всём объекте, а <code>path: ['confirm']</code> прикрепляет ошибку к нужному полю. Но по умолчанию Zod выполняет её, только когда <b>все</b> остальные поля прошли проверку. Пользователь исправил бы десять ошибок и лишь тогда узнал про пароли. Параметр <a href="https://zod.dev/api#when"><code>when</code></a> меняет условие: достаточно, чтобы оба пароля были строками.</p>
+<h3 id="fm-email">Почта без regex</h3>
+<p>Условие просит не писать своё регулярное выражение. <code>z.email()</code> делает это за вас. Существует ли адрес, проверит только письмо.</p>
+<p>Почему <code>makeMemberSchema</code> — функция? Список городов лежит в сторе и может загрузиться позже, поэтому схема получает его аргументом.</p>
+<p><code>z.input</code> и <code>z.output</code> — два разных типа. На входе возраст строка, на выходе число. <code>FieldErrors</code> берёт имена полей из выхода схемы, и опечатка в имени станет ошибкой компиляции.</p>
+<h3 id="fm-yup">Вариант на Yup</h3>
+<pre><code>import * as yup from 'yup';
+
+export const makeYupSchema = (cities: string[]) =&gt;
+  yup.object({
+    name: yup.string().trim().required('Введите имя').matches(/^\p{Lu}/u, 'Имя начинается с заглавной буквы'),
+    age: yup.number().typeError('Возраст — это число').integer('Нужно целое число').min(0, 'Возраст не бывает отрицательным').required(),
+    password: yup.string().min(8, 'Не короче 8 символов').required(),
+    confirm: yup.string().oneOf([yup.ref('password')], 'Пароли не совпадают').required(),
+    city: yup.string().oneOf(cities, 'Выберите город из списка').required(),
+  });
+
+export type YupMember = yup.InferType&lt;ReturnType&lt;typeof makeYupSchema&gt;&gt;;</code></pre>
+<div class="tbl"><table><thead><tr><th></th><th>Zod</th><th>Yup</th></tr></thead><tbody><tr><td>Тип из схемы</td><td><code>z.infer</code></td><td><code>InferType</code></td></tr><tr><td>Ошибки</td><td>возвращает через <code>safeParse</code></td><td>бросает исключение</td></tr><tr><td>Все ошибки сразу</td><td>всегда</td><td>нужен <code>abortEarly: false</code></td></tr><tr><td>Два поля</td><td><code>refine</code> с <code>path</code></td><td><code>oneOf([ref('password')])</code></td></tr></tbody></table></div>
+</section>

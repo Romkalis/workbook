@@ -1,0 +1,108 @@
+<section id="fm-tests">
+<h2>Тесты</h2>
+<p>Схему проверяем таблицей: испортили одно поле, получили одну ошибку. Это быстрее, чем заполнять форму двенадцать раз.</p>
+<pre><code>test.each([
+  ['name', 'анна', 'Имя начинается с заглавной буквы'],
+  ['age', '', 'Введите возраст'],
+  ['age', '-1', 'Возраст не бывает отрицательным'],
+  ['age', 'abc', 'Возраст — это число'],
+  ['email', 'anna@', 'Проверьте адрес почты'],
+  ['confirm', 'другой', 'Пароли не совпадают'],
+  ['city', 'Атлантида', 'Выберите город из списка'],
+  ['photo', null, 'Выберите фото'],
+  ['photo', new File(['x'], 'a.gif', { type: 'image/gif' }), 'Нужен PNG или JPEG'],
+  ['photo', new File([new Uint8Array(MAX_PHOTO_BYTES + 1)], 'a.png', { type: 'image/png' }), 'Файл больше 1 МБ'],
+  ['rules', undefined, 'Нужно принять правила'],
+])('%s = %s → «%s»', (field, value, message) =&gt; {
+  const result = schema.safeParse({ ...valid, [field]: value });
+  expect(result.error?.issues).toEqual([expect.objectContaining({ path: [field], message })]);
+});</code></pre>
+<p>Затем один и тот же сценарий для обеих форм:</p>
+<pre><code>async function fillForm(user: ReturnType&lt;typeof userEvent.setup&gt;) {
+  const form = within(screen.getByRole('dialog'));
+  await user.type(form.getByLabelText('Имя'), 'Анна');
+  await user.type(form.getByLabelText('Возраст'), '20');
+  await user.type(form.getByLabelText('Почта'), 'anna@example.com');
+  await user.type(form.getByLabelText('Пароль'), 'Passw0rd!');
+  await user.type(form.getByLabelText('Пароль ещё раз'), 'Passw0rd!');
+  await user.type(form.getByRole('combobox', { name: 'Город' }), 'Мин{ArrowDown}{Enter}');
+  await user.upload(form.getByLabelText('Фото'), photo);
+  await user.click(form.getByLabelText('Принимаю правила'));
+}
+
+test.each(['Обычная форма', 'Форма на React Hook Form'])('%s: заполнить и отправить', async (button) =&gt; {
+  const user = userEvent.setup();
+  render(&lt;App /&gt;);
+  await user.click(screen.getByRole('button', { name: button }));
+  await fillForm(user);
+  const submit = screen.getByRole('button', { name: 'Отправить' });
+  await waitFor(() =&gt; expect(submit).toBeEnabled());
+  await user.click(submit);
+
+  expect(await screen.findByRole('heading', { name: 'Анна' })).toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByRole('listitem')).toHaveClass('card-new');
+  expect(screen.getByRole('img')).toHaveAttribute('src', expect.stringMatching(/^data:image\/png;base64,/));
+});</code></pre>
+<p>И главное различие между ними: первая молчит до отправки, вторая проверяет сразу.</p>
+<pre><code>test('обычная форма показывает ошибки только после отправки', async () =&gt; {
+  const user = userEvent.setup();
+  render(&lt;App /&gt;);
+  await user.click(screen.getByRole('button', { name: 'Обычная форма' }));
+  await user.type(screen.getByLabelText('Пароль'), 'Passw0rd!');
+  await user.type(screen.getByLabelText('Пароль ещё раз'), 'нет');
+  expect(screen.queryByText('Пароли не совпадают')).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Отправить' }));
+  expect(screen.getByText('Пароли не совпадают')).toBeInTheDocument();
+  expect(screen.getByLabelText('Пароль ещё раз')).toHaveAccessibleDescription('Пароли не совпадают');
+});
+
+test('React Hook Form проверяет на ходу и блокирует отправку', async () =&gt; {
+  const user = userEvent.setup();
+  render(&lt;App /&gt;);
+  await user.click(screen.getByRole('button', { name: 'Форма на React Hook Form' }));
+  await user.type(screen.getByLabelText('Имя'), 'анна');
+  expect(await screen.findByText('Имя начинается с заглавной буквы')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Отправить' })).toBeDisabled();</code></pre>
+<h3 id="fm-e2e">Playwright</h3>
+<pre><code>import { test, expect, type Page } from '@playwright/test';
+
+const photo = { name: 'me.png', mimeType: 'image/png', buffer: Buffer.from('png') };
+
+async function fillForm(page: Page) {
+  const form = page.getByRole('dialog');
+  await form.getByLabel('Имя').fill('Анна');
+  await form.getByLabel('Возраст').fill('20');
+  await form.getByLabel('Почта').fill('anna@example.com');
+  await form.getByLabel('Пароль', { exact: true }).fill('Passw0rd!');
+  await form.getByLabel('Пароль ещё раз').fill('Passw0rd!');
+  await form.getByRole('combobox', { name: 'Город' }).fill('Минск');
+  await form.getByLabel('Фото').setInputFiles(photo);
+  await form.getByLabel('Принимаю правила').check();
+}
+
+for (const name of ['Обычная форма', 'Форма на React Hook Form']) {
+  test(`${name}: карточка появляется и подсвечена`, async ({ page }) =&gt; {
+    await page.goto('/');
+    await page.getByRole('button', { name }).click();
+    await fillForm(page);
+    await page.getByRole('button', { name: 'Отправить' }).click();
+
+    await expect(page.getByRole('dialog')).toBeHidden();
+    const card = page.getByRole('listitem').filter({ hasText: 'Анна' });
+    await expect(card).toBeVisible();
+    await expect(card).toHaveClass(/card-new/);
+  });
+}
+
+test('неподходящий файл даёт ошибку', async ({ page }) =&gt; {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Форма на React Hook Form' }).click();
+  await page
+    .getByLabel('Фото')
+    .setInputFiles({ name: 'a.gif', mimeType: 'image/gif', buffer: Buffer.from('gif') });
+  await expect(page.getByText('Нужен PNG или JPEG')).toBeVisible();
+});</code></pre>
+<p>Файл не обязан лежать на диске: <code>setInputFiles</code> принимает имя, тип и содержимое. <code>{ exact: true }</code> нужен, потому что «Пароль» входит и в «Пароль ещё раз».</p>
+</section>
