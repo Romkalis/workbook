@@ -1,0 +1,9 @@
+<section id="pf-questions">
+<h2>Вопросы к защите</h2>
+<details class="q"><summary>Чем render-фаза отличается от commit?</summary><div class="a"><p>В render вызываются компоненты и вычисляется разница, в commit она применяется к DOM. Render можно прервать или повторить, поэтому в нём не должно быть побочных действий.</p></div></details>
+<details class="q"><summary>Почему <code>useCallback</code> без <code>memo</code> обычно бесполезен?</summary><div class="a"><p>Прежняя ссылка нужна тому, кто её сравнивает: компоненту в <code>memo</code> или массиву зависимостей эффекта. Если никто не сравнивает, выигрыша нет.</p></div></details>
+<details class="q"><summary>Чем вредит лишняя мемоизация?</summary><div class="a"><p>Сравнения и хранение прошлых значений стоят времени и памяти, код труднее читать, а забытая зависимость показывает старые данные.</p></div></details>
+<details class="q"><summary>Что делает React Compiler?</summary><div class="a"><p>Добавляет мемоизацию автоматически при сборке. В задании запрещён, потому что оно учит делать это руками.</p></div></details>
+<details class="q"><summary>Как сбросить состояние компонента через key?</summary><div class="a"><p>Поменять <code>key</code>: React посчитает, что это другой компонент, и создаст его заново.</p></div></details>
+<dl class="gloss"><dt>Reconciliation</dt><dd>сравнение нового описания интерфейса с прошлым</dd><dt>Flamegraph</dt><dd>диаграмма дерева компонентов со временем рендера</dd><dt>Виртуализация</dt><dd>в DOM лежат только видимые строки</dd><dt>Медиана</dt><dd>значение посередине отсортированного ряда</dd></dl>
+</section>

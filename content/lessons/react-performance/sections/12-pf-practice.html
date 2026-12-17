@@ -1,0 +1,78 @@
+<section id="pf-practice">
+<h2>Задачи</h2>
+
+<article class="task" id="pf-t-broken" data-task="react-performance/pf-t-broken">
+<h4>Задача 1. Сломанный memo <span class="lvl">★☆☆ разминка</span></h4>
+<p><code>CountryCard</code> обёрнут в <code>memo</code>, но рендерится на каждой букве поиска. Найдите причину.</p>
+<pre><code>&lt;CountryCard
+  country={country}
+  selectedYear={year}
+  selectedColumns={columns.filter(Boolean)}
+/&gt;</code></pre>
+<p class="why"><b>Зачем:</b> ментор вставит в ваш код похожую строку и попросит найти её профайлером.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>filter</code> возвращает новый массив при каждом рендере. Профайлер скажет «Props changed: (selectedColumns)». Исправление: <code>const visibleColumns = useMemo(() =&gt; columns.filter(Boolean), [columns])</code> и передать его. С инлайн-функцией или <code>style={{…}}</code> рассуждение такое же.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="pf-t-profiler" data-task="react-performance/pf-t-profiler">
+<h4>Задача 2. Замер из кода <span class="lvl">★★☆ практика</span></h4>
+<p>Оберните список в <code>&lt;Profiler&gt;</code> и выведите <code>actualDuration</code> и <code>baseDuration</code>. Чем они отличаются?</p>
+<p class="why"><b>Зачем:</b> программный замер и понимание метрик.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>&lt;Profiler
+  id="countries"
+  onRender={(id, phase, actualDuration, baseDuration) =&gt; {
+    console.log(id, phase, actualDuration.toFixed(1), baseDuration.toFixed(1));
+  }}
+&gt;
+  &lt;CountryList … /&gt;
+&lt;/Profiler&gt;</code></pre>
+<p><code>actualDuration</code> — сколько заняло это обновление на деле. <code>baseDuration</code> — оценка полного рендера поддерева без мемоизации. Если первое намного меньше второго, мемоизация работает. Если почти равны, она ничего не пропускает.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="pf-t-total" data-task="react-performance/pf-t-total">
+<h4>Задача 3. Сумма выбросов <span class="lvl">★★☆ практика</span></h4>
+<p>Покажите над списком общие выбросы CO₂ отфильтрованных стран за выбранный год. Переключение колонок не должно вызывать пересчёт.</p>
+<p class="why"><b>Зачем:</b> правильные зависимости.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const totalCo2 = useMemo(
+  () =&gt;
+    visibleCountries.reduce(
+      (sum, country) =&gt;
+        sum + (country.data.find((d) =&gt; d.year === selectedYear)?.co2 ?? 0),
+      0,
+    ),
+  [visibleCountries, selectedYear],
+);</code></pre>
+<p><code>selectedColumns</code> в зависимостях нет, потому что вычисление его не использует. В настоящих данных OWID рядом со странами лежат и регионы, например «World» и «Europe». Без их исключения сумма посчитает одно и то же несколько раз.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="pf-t-lazy" data-task="react-performance/pf-t-lazy">
+<h4>Задача 4. Окно по требованию <span class="lvl">★★☆ практика</span></h4>
+<p>Загружайте код окна колонок, только когда его открыли.</p>
+<p class="why"><b>Зачем:</b> code splitting и чем он отличается от мемоизации.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const ColumnModal = lazy(() =&gt;
+  import('../column-modal/column-modal').then((module) =&gt; ({ default: module.ColumnModal })),
+);
+
+{state.isColumnModalOpen &amp;&amp; (
+  &lt;Suspense fallback={&lt;p&gt;Загрузка…&lt;/p&gt;}&gt;
+    &lt;ColumnModal … /&gt;
+  &lt;/Suspense&gt;
+)}</code></pre>
+<p><a href="https://react.dev/reference/react/lazy"><code>lazy</code></a> ждёт экспорт <code>default</code>, отсюда <code>then</code>. Условие снаружи важно: иначе файл загрузится сразу вместе со страницей. Выигрывает <b>первая загрузка</b>, скорость рендера не меняется.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+</section>

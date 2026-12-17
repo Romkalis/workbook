@@ -1,0 +1,7 @@
+<section id="pf-task">
+<h2>Что нужно сдать</h2>
+<p><a href="https://github.com/rolling-scopes-school/tasks/blob/master/react/modules/tasks/task-7-performance.md">Task 7</a> отличается от остальных: ничего строить не нужно. В ветке <code>performance</code> лежит работающее, но медленное приложение. Playwright и деплой не требуются, проверяющий запустит проект у себя.</p>
+<div class="tbl"><table><thead><tr><th>Фаза</th><th>Баллы</th><th>Где разобрано</th></tr></thead><tbody><tr><td>Замеры до</td><td>15</td><td><a href="#pf-profiler">Профайлер</a></td></tr><tr><td><code>useMemo</code></td><td>12</td><td><a href="#pf-usememo">Вычисления</a></td></tr><tr><td><code>useCallback</code></td><td>12</td><td><a href="#pf-usecallback">Обработчики</a></td></tr><tr><td><code>React.memo</code></td><td>12</td><td><a href="#pf-memo">Компоненты</a></td></tr><tr><td>Ключи</td><td>12</td><td><a href="#pf-keys">Ключи</a></td></tr><tr><td>Виртуализация</td><td>22</td><td><a href="#pf-virtual">Виртуализация</a></td></tr><tr><td>Замеры после и проценты</td><td>15</td><td><a href="#pf-report">Отчёт</a></td></tr></tbody></table></div>
+<div class="warn"><b>Самый дорогой файл</b><p>Нет <code>PERFORMANCE.md</code> — минус 100 баллов, то есть вся работа. React Compiler и другая автоматическая мемоизация — минус 50.</p></div>
+<p><code>pnpm install</code> скачивает около 90 МБ данных в <code>public/data/</code>. Если экран пишет <code>Unexpected token '&lt;'</code>, файл не загрузился: вместо JSON пришла HTML-страница. Повторите <code>pnpm data</code>.</p>
+</section>

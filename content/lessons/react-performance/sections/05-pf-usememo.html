@@ -1,0 +1,38 @@
+<section id="pf-usememo">
+<h2>useMemo: не считать заново</h2>
+<p><a href="https://react.dev/reference/react/useMemo"><code>useMemo</code></a> запоминает результат и пересчитывает его, только когда изменилась зависимость.</p>
+<p>Годы зависят лишь от данных, а список колонок — вообще константа, и ему место вне компонента:</p>
+<pre><code>const availableColumns = getAvailableColumns();</code></pre>
+<pre><code>  const years = useMemo(() =&gt; (data ? getAvailableYears(data) : []), [data]);</code></pre>
+<p>Население для сортировки считаем один раз на год и складываем в <code>Map</code>:</p>
+<pre><code>  const populationById = useMemo(
+    () =&gt;
+      new Map(
+        countries.map((country) =&gt; [
+          country.id,
+          country.data.find((d) =&gt; d.year === selectedYear)?.population ?? 0,
+        ]),
+      ),
+    [countries, selectedYear],
+  );
+
+  const visibleCountries = useMemo(() =&gt; {
+    const query = searchQuery.toLowerCase();
+    const direction = sortOrder === 'asc' ? 1 : -1;
+    return countries
+      .filter(
+        (country) =&gt;
+          country.id.toLowerCase().includes(query) &amp;&amp;
+          (!selectedRegion || country.data.some((d) =&gt; d.region === selectedRegion)),
+      )
+      .sort((a, b) =&gt;
+        sortField === 'name'
+          ? direction * a.id.localeCompare(b.id)
+          : direction * ((populationById.get(a.id) ?? 0) - (populationById.get(b.id) ?? 0)),
+      );
+  }, [countries, searchQuery, selectedRegion, sortField, sortOrder, populationById]);</code></pre>
+<p>Сортировка 250 стран делает примерно две тысячи сравнений. Раньше каждое строило две <code>Map</code>, теперь берёт готовые числа. Это не мемоизация, а <b>лучший алгоритм</b>, и выигрыш здесь больше, чем от любого хука. Открыли окно колонок — ни одна зависимость не изменилась, оба вычисления пропущены.</p>
+<div class="warn"><p><code>.sort()</code> меняет массив на месте. Здесь это безопасно, потому что <code>.filter()</code> вернул новый. Сортировать сам <code>countries</code> нельзя: это чужой проп. Есть <code>toSorted()</code>, который возвращает копию.</p></div>
+<h3 id="pf-not-memo">Когда не нужно</h3>
+<p><code>useMemo(() =&gt; a + b, [a, b])</code> дороже самого сложения: React хранит зависимости и сравнивает их. Дорогое ли вычисление, покажет <code>console.time</code>. Доли миллисекунды оставьте в покое.</p>
+</section>
