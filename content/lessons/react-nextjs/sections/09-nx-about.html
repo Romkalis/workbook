@@ -1,0 +1,29 @@
+<section id="nx-about">
+<h2>About: статическая страница</h2>
+<pre><code>import type { Locale } from 'next-intl';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+
+export default async function AboutPage({ params }: PageProps&lt;'/[locale]/about'&gt;) {
+  const { locale } = await params;
+  setRequestLocale(locale as Locale);
+  const t = await getTranslations('About');
+  return (
+    &lt;&gt;
+      &lt;h1&gt;{t('title')}&lt;/h1&gt;
+      &lt;p&gt;{t('text')}&lt;/p&gt;
+      &lt;a href="https://rs.school/courses/reactjs"&gt;RS School React&lt;/a&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>Нет ни запросов, ни параметров адреса, только переводы. Доказательство лежит в выводе <code>next build</code>:</p>
+<pre><code>├   /[locale]/about
+│ ├ ○ /en/about
+│ └ ○ /ru/about
+├ ◐ /en
+└ ƒ /api/export
+
+○ (Static)             готово при сборке
+◐ (Partial Prerender)  статическая оболочка и динамические части
+ƒ (Dynamic)            рендерится на каждый запрос</code></pre>
+<p>Вывод сокращён. Приложите его к PR: кружок <code>○</code> снимает вопрос, действительно ли это SSG.</p>
+</section>

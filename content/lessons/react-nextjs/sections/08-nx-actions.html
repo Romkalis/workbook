@@ -1,0 +1,33 @@
+<section id="nx-actions">
+<h2>Server actions: поиск</h2>
+<p><b>Server action</b> — серверная функция, которую можно передать форме. Браузер отправляет данные, Next.js вызывает функцию на сервере.</p>
+<pre><code>'use server';
+
+import { getLocale } from 'next-intl/server';
+import { redirect } from '@/i18n/navigation';
+
+export async function searchRecipes(formData: FormData): Promise&lt;void&gt; {
+  const value = formData.get('search');
+  const search = typeof value === 'string' ? value.trim().slice(0, 100) : '';
+  const locale = await getLocale();
+  redirect({ href: { pathname: '/', query: search ? { search, page: 1 } : { page: 1 } }, locale });
+}</code></pre>
+<p>Действие читает поле, чистит его и перенаправляет на адрес с параметрами, а результаты рисует уже страница. Так поиском можно поделиться ссылкой. Форма работает даже до загрузки JavaScript.</p>
+<div class="warn"><b>Это публичный адрес</b><p>Server action может вызвать кто угодно с любыми данными, минуя вашу форму. Проверяйте тип и длину, а в настоящем приложении и права пользователя. <code>redirect</code> внутри бросает особое исключение, поэтому не заворачивайте его в <code>try/catch</code>.</p></div>
+<h3 id="nx-pending">Кнопка «Ищем…»</h3>
+<pre><code>'use client';
+
+import { useFormStatus } from 'react-dom';
+
+export function SubmitButton({ label, pendingLabel }: { label: string; pendingLabel: string }) {
+  const { pending } = useFormStatus();
+  return (
+    &lt;button type="submit" disabled={pending}&gt;
+      {pending ? pendingLabel : label}
+    &lt;/button&gt;
+  );
+}</code></pre>
+<p><a href="https://react.dev/reference/react-dom/hooks/useFormStatus"><code>useFormStatus</code></a> видит отправку формы, внутри которой стоит компонент. Поэтому кнопка вынесена отдельно: в одном компоненте с <code>&lt;form&gt;</code> хук ничего не увидит. Это единственная клиентская часть поиска.</p>
+<h3 id="nx-state">Если действие возвращает результат</h3>
+<p>Когда нужно показать ошибку, а не перейти на другой адрес, берут <a href="https://react.dev/reference/react/useActionState"><code>useActionState</code></a>: <code>const [state, formAction, isPending] = useActionState(action, initialState)</code>. Действие тогда получает два аргумента: прошлое состояние и <code>FormData</code>.</p>
+</section>

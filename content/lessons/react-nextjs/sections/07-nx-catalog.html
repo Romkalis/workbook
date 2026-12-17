@@ -1,0 +1,107 @@
+<section id="nx-catalog">
+<h2>Каталог: SSR и детали</h2>
+<pre><code>import { getTranslations, setRequestLocale } from 'next-intl/server';
+import Image from 'next/image';
+import type { Locale } from 'next-intl';
+import { Suspense } from 'react';
+import { searchRecipes } from '@/app/actions';
+import { RecipeDetails } from '@/components/RecipeDetails';
+import { SubmitButton } from '@/components/SubmitButton';
+import { Link } from '@/i18n/navigation';
+import { parseCatalogParams, type RawParams } from '@/lib/params';
+import { getRecipes, PAGE_SIZE } from '@/lib/recipes';
+
+export default async function CatalogPage({ params, searchParams }: PageProps&lt;'/[locale]'&gt;) {
+  const { locale } = await params;
+  setRequestLocale(locale as Locale);
+  const t = await getTranslations('Catalog');
+
+  return (
+    &lt;&gt;
+      &lt;h1&gt;{t('title')}&lt;/h1&gt;
+      &lt;Suspense fallback={&lt;p role="status"&gt;{t('loading')}&lt;/p&gt;}&gt;
+        &lt;Catalog searchParams={searchParams} /&gt;
+      &lt;/Suspense&gt;
+    &lt;/&gt;
+  );
+}
+
+async function Catalog({ searchParams }: { searchParams: Promise&lt;RawParams&gt; }) {
+  const { page, search, details } = parseCatalogParams(await searchParams);
+  const t = await getTranslations('Catalog');
+  const { recipes, total } = await getRecipes(search, page);
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const query: Record&lt;string, string&gt; = search ? { search } : {};
+
+  return (
+    &lt;div className="catalog"&gt;
+      &lt;section&gt;
+        &lt;form action={searchRecipes}&gt;
+          &lt;label htmlFor="search"&gt;{t('search')}&lt;/label&gt;
+          &lt;input key={search} id="search" name="search" type="search" defaultValue={search} /&gt;
+          &lt;SubmitButton label={t('submit')} pendingLabel={t('pending')} /&gt;
+        &lt;/form&gt;
+        {recipes.length === 0 &amp;&amp; &lt;p&gt;{t('empty')}&lt;/p&gt;}
+        &lt;ul&gt;
+          {recipes.map((recipe) =&gt; (
+            &lt;li key={recipe.id}&gt;
+              &lt;Image src={recipe.image} alt="" width={80} height={80} /&gt;
+              &lt;Link href={{ pathname: '/', query: { ...query, page, details: recipe.id } }}&gt;
+                {recipe.name}
+              &lt;/Link&gt;
+            &lt;/li&gt;
+          ))}
+        &lt;/ul&gt;
+        {page &gt; 1 &amp;&amp; (
+          &lt;Link href={{ pathname: '/', query: { ...query, page: page - 1 } }}&gt;{t('prev')}&lt;/Link&gt;
+        )}
+        &lt;span&gt;{t('page', { page, pages })}&lt;/span&gt;
+        {page &lt; pages &amp;&amp; (
+          &lt;Link href={{ pathname: '/', query: { ...query, page: page + 1 } }}&gt;{t('next')}&lt;/Link&gt;
+        )}
+        &lt;p&gt;
+          &lt;a href={`/api/export?${new URLSearchParams({ ...query, page: String(page) })}`} download&gt;
+            {t('export')}
+          &lt;/a&gt;
+        &lt;/p&gt;
+      &lt;/section&gt;
+      {details &amp;&amp; (
+        &lt;aside&gt;
+          &lt;Link href={{ pathname: '/', query: { ...query, page } }}&gt;{t('close')}&lt;/Link&gt;
+          &lt;Suspense key={details} fallback={&lt;p role="status"&gt;{t('loading')}&lt;/p&gt;}&gt;
+            &lt;RecipeDetails id={details} /&gt;
+          &lt;/Suspense&gt;
+        &lt;/aside&gt;
+      )}
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>Что происходит при запросе <code>/en?search=pasta&amp;page=1&amp;details=4</code>:</p>
+<ol class="plain"><li>Сервер сразу отдаёт готовую оболочку: шапку, заголовок и «Loading…».</li><li><code>Catalog</code> дожидается <code>searchParams</code>, запрашивает рецепты и отправляет HTML следом, в том же ответе. Это <b>стриминг</b>.</li><li><code>RecipeDetails</code> в своём <code>Suspense</code> догружается отдельно и не держит список.</li></ol>
+<p>Клиентского <code>fetch</code> нет. Пагинация и выбор рецепта — обычные ссылки: меняется адрес, сервер рендерит новый результат, а Next.js обновляет страницу без перезагрузки.</p>
+<p><code>key={details}</code> у <code>Suspense</code> заставляет показать загрузку при выборе другого рецепта. Без него на экране остался бы прежний, пока не придёт новый.</p>
+<pre><code>import { getTranslations } from 'next-intl/server';
+import { getRecipe } from '@/lib/recipes';
+
+export async function RecipeDetails({ id }: { id: string }) {
+  const recipe = await getRecipe(id);
+  if (!recipe) {
+    const t = await getTranslations('Catalog');
+    return &lt;p&gt;{t('empty')}&lt;/p&gt;;
+  }
+  return (
+    &lt;article&gt;
+      &lt;h2&gt;{recipe.name}&lt;/h2&gt;
+      &lt;p&gt;{recipe.cuisine}&lt;/p&gt;
+      &lt;ul&gt;
+        {recipe.ingredients.map((item) =&gt; (
+          &lt;li key={item}&gt;{item}&lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+    &lt;/article&gt;
+  );
+}</code></pre>
+<h3 id="nx-image">Картинки</h3>
+<p><a href="https://nextjs.org/docs/app/api-reference/components/image"><code>next/image</code></a> подбирает размер, отдаёт современный формат, загружает картинку, когда она близко к экрану, и заранее резервирует место. Без резерва текст прыгал бы: этот сдвиг измеряют метрикой CLS. Для чужого домена нужен <code>remotePatterns</code> в настройках, иначе ошибка: сервер не должен обрабатывать картинки с любого сайта.</p>
+<p><code>alt=""</code> в списке намеренный: название стоит рядом в ссылке, и повторять его скринридеру не нужно.</p>
+</section>

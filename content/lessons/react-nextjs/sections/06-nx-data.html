@@ -1,0 +1,62 @@
+<section id="nx-data">
+<h2>Данные на сервере</h2>
+<pre><code>import 'server-only';
+import { cacheLife } from 'next/cache';
+
+const API = 'https://dummyjson.com/recipes';
+export const PAGE_SIZE = 6;
+
+export interface RecipeShort {
+  id: number;
+  name: string;
+  image: string;
+  cuisine: string;
+}
+
+export interface Recipe extends RecipeShort {
+  ingredients: string[];
+}
+
+export interface RecipePage {
+  recipes: RecipeShort[];
+  total: number;
+}
+
+export async function getRecipes(search: string, page: number): Promise&lt;RecipePage&gt; {
+  'use cache';
+  cacheLife('minutes');
+  const params = new URLSearchParams({
+    q: search,
+    limit: String(PAGE_SIZE),
+    skip: String((page - 1) * PAGE_SIZE),
+    select: 'name,image,cuisine',
+  });
+  const response = await fetch(`${API}/search?${params}`);
+  if (!response.ok) throw new Error(`Recipes API: ${response.status}`);
+  return response.json();
+}
+
+export async function getRecipe(id: string): Promise&lt;Recipe | null&gt; {
+  'use cache';
+  cacheLife('minutes');
+  const response = await fetch(`${API}/${encodeURIComponent(id)}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Recipes API: ${response.status}`);
+  return response.json();
+}</code></pre>
+<ul><li><a href="https://nextjs.org/docs/app/api-reference/directives/use-cache"><code>'use cache'</code></a> кеширует результат функции. Ключ складывается из аргументов, <code>cacheLife('minutes')</code> задаёт срок.</li><li><code>import 'server-only'</code> уронит сборку, если файл случайно импортирует клиентский компонент. Так защищают ключи и внутренние адреса.</li><li>404 превращаем в <code>null</code>: рецепта нет — это ответ, а не авария.</li></ul>
+<p>Параметры адреса могут прийти какими угодно, даже массивом (<code>?page=1&amp;page=2</code>):</p>
+<pre><code>export type RawParams = Record&lt;string, string | string[] | undefined&gt;;
+
+const first = (value: string | string[] | undefined): string =&gt;
+  (Array.isArray(value) ? value[0] : value) ?? '';
+
+export function parseCatalogParams(raw: RawParams) {
+  const page = Number(first(raw.page));
+  return {
+    page: Number.isInteger(page) &amp;&amp; page &gt; 0 ? page : 1,
+    search: first(raw.search).trim(),
+    details: first(raw.details),
+  };
+}</code></pre>
+</section>

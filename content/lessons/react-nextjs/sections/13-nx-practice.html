@@ -1,0 +1,48 @@
+<section id="nx-practice">
+<h2>Задачи</h2>
+
+<article class="task" id="nx-t-locale" data-task="react-nextjs/nx-t-locale">
+<h4>Задача 1. Третий язык <span class="lvl">★☆☆ разминка</span></h4>
+<p>Добавьте польский. Что нужно изменить?</p>
+<p class="why"><b>Зачем:</b> если изменений больше трёх, язык где-то зашит в код.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<ol class="plain"><li><code>locales: ['en', 'ru', 'pl']</code> в <code>routing.ts</code>.</li><li>Файл <code>messages/pl.json</code> с теми же ключами.</li></ol>
+<p>Переключатель, адреса, <code>generateStaticParams</code> и ссылки берут список из <code>routing</code>, поэтому подхватят язык сами. После сборки появится <code>/pl/about</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="nx-t-static" data-task="react-nextjs/nx-t-static">
+<h4>Задача 2. Страница FAQ <span class="lvl">★★☆ практика</span></h4>
+<p>Добавьте статическую страницу с переводами и ссылкой в меню. Докажите, что она статическая.</p>
+<p class="why"><b>Зачем:</b> задача живого кодинга на SSG.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Создайте <code>src/app/[locale]/faq/page.tsx</code> по образцу About: <code>await params</code>, <code>setRequestLocale(locale)</code>, <code>getTranslations('Faq')</code>. Добавьте ключи во <b>все</b> файлы переводов и <code>&lt;Link href=&quot;/faq"&gt;</code> в layout. Доказательство — строка <code>○ /en/faq</code> в выводе <code>next build</code>. Если там <code>◐</code> или <code>ƒ</code>, страница читает что-то из запроса.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="nx-t-boundary" data-task="react-nextjs/nx-t-boundary">
+<h4>Задача 3. Где поставить границу <span class="lvl">★★☆ практика</span></h4>
+<p>Странице нужен список рецептов и кнопка «В избранное» на каждой карточке. Разработчик написал <code>'use client'</code> в <code>page.tsx</code>. Что пойдёт не так и как правильно?</p>
+<p class="why"><b>Зачем:</b> главный архитектурный вопрос задания.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Страница объявлена <code>async</code> и ждёт данные, а клиентским компонентам это не положено. Если переписать на <code>useEffect</code>, исчезнет SSR, а весь код страницы уедет в браузер. Правильно оставить страницу серверной и вынести <code>FavoriteButton</code> в отдельный файл с <code>'use client'</code>. Ей передают только <code>recipeId</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="nx-t-csv" data-task="react-nextjs/nx-t-csv">
+<h4>Задача 4. Колонка со ссылкой <span class="lvl">★★★ со звёздочкой</span></h4>
+<p>Добавьте в CSV адрес рецепта и время приготовления. Что проверить, кроме заголовка?</p>
+<p class="why"><b>Зачем:</b> изменение проходит через запрос, тип и экспорт.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Поле <code>cookTimeMinutes</code> нужно добавить в <code>select</code> запроса и в тип <code>RecipeShort</code>, иначе в файле окажется <code>undefined</code>. Адрес собираем абсолютным: <code>${request.nextUrl.origin}/en?details=${id}</code>. Проверьте порядок колонок в заголовке и строках, а также ячейку с запятой и кавычкой: <code>a,b</code> должно стать <code>"a,b"</code>, а <code>c"d</code> — <code>"c""d"</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+</section>

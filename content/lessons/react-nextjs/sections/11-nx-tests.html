@@ -1,0 +1,45 @@
+<section id="nx-tests">
+<h2>Тесты</h2>
+<p>E2E в этом задании запускаются на <code>next build &amp;&amp; next start</code>: в режиме разработки нет статической сборки, а кеш ведёт себя иначе.</p>
+<pre><code>import { readFile } from 'node:fs/promises';
+import { test, expect } from '@playwright/test';
+
+test('поиск через server action и детали с сервера', async ({ page }) =&gt; {
+  await page.goto('/en');
+  await page.getByRole('searchbox', { name: 'Search' }).fill('pasta');
+  await page.getByRole('button', { name: 'Find' }).click();
+  await expect(page).toHaveURL('/en?search=pasta&amp;page=1');
+
+  await page.getByRole('link', { name: 'Chicken Alfredo Pasta' }).click();
+  await expect(page.getByRole('heading', { name: 'Chicken Alfredo Pasta' })).toBeVisible();
+  await expect(page).toHaveURL(/details=4/);
+});
+
+test('смена языка сохраняет параметры', async ({ page }) =&gt; {
+  await page.goto('/en?search=pasta&amp;page=1');
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('ru');
+  await expect(page).toHaveURL('/ru?search=pasta&amp;page=1');
+  await expect(page.getByRole('heading', { name: 'Каталог рецептов' })).toBeVisible();
+});
+
+test('CSV скачивается с правильным именем', async ({ page }) =&gt; {
+  await page.goto('/en?search=pasta&amp;page=1');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Download CSV' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('recipes-page-1.csv');
+  expect(await readFile(await download.path(), 'utf-8')).toContain('Chicken Alfredo Pasta');
+});
+
+test('навигация и 404', async ({ page }) =&gt; {
+  await page.goto('/ru');
+  await page.getByRole('link', { name: 'О проекте' }).click();
+  await expect(page).toHaveURL('/ru/about');
+  await expect(page.getByRole('heading', { name: 'О проекте' })).toBeVisible();
+
+  await page.goto('/ru/no-such-page');
+  await expect(page.getByRole('heading', { name: 'Страница не найдена' })).toBeVisible();
+});</code></pre>
+<div class="warn"><b>page.route тут не поможет</b><p>Запросы к API делает <b>сервер</b>, а Playwright перехватывает только запросы браузера. Наши тесты ходят в настоящий DummyJSON и упадут вместе с ним. Надёжнее вынести адрес API в переменную окружения и на время тестов поднять рядом маленький сервер с готовыми ответами.</p></div>
+<p>Чистые функции <code>toCsv</code> и <code>parseCatalogParams</code> удобно проверить в Vitest: шаблон уже настроен. Асинхронные серверные компоненты Testing Library напрямую не рендерит, их покрывают e2e.</p>
+</section>

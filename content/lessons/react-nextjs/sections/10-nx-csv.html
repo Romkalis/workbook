@@ -1,0 +1,71 @@
+<section id="nx-csv">
+<h2>CSV с сервера</h2>
+<p>CSV — таблица текстом: ячейки через запятую, строки с новой строки. Запятая внутри названия сломает столбцы, поэтому такие ячейки берут в кавычки, а кавычки внутри удваивают.</p>
+<pre><code>const escapeCell = (value: string | number): string =&gt; {
+  const text = String(value);
+  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+};
+
+export const toCsv = (rows: (string | number)[][]): string =&gt;
+  '﻿' + rows.map((row) =&gt; row.map(escapeCell).join(',')).join('\r\n');</code></pre>
+<ul><li><code>﻿</code> в начале (BOM) подсказывает Excel кодировку UTF-8, без него кириллица превратится в кракозябры.</li><li>Ячейка, которая начинается с <code>=</code>, <code>+</code>, <code>-</code> или <code>@</code>, для Excel формула. Чужие данные могут так выполнить команду, это <b>CSV injection</b>. Апостроф делает из неё текст.</li></ul>
+<h3 id="nx-route">Вариант 1: route handler</h3>
+<pre><code>import type { NextRequest } from 'next/server';
+import { toCsv } from '@/lib/csv';
+import { parseCatalogParams } from '@/lib/params';
+import { getRecipes } from '@/lib/recipes';
+
+export async function GET(request: NextRequest) {
+  const raw = Object.fromEntries(request.nextUrl.searchParams);
+  const { search, page } = parseCatalogParams(raw);
+  const { recipes } = await getRecipes(search, page);
+  const rows = recipes.map(({ id, name, cuisine }) =&gt; [id, name, cuisine]);
+
+  return new Response(toCsv([['id', 'name', 'cuisine'], ...rows]), {
+    headers: {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="recipes-page-${page}.csv"`,
+    },
+  });
+}</code></pre>
+<p><code>Content-Disposition: attachment</code> велит браузеру сохранить файл под указанным именем. В интерфейсе хватает ссылки <code>&lt;a href=&quot;/api/export?…" download&gt;</code>, клиентский код не нужен. Здесь обычный <code>&lt;a&gt;</code> уместен: это файл, а не страница.</p>
+<h3 id="nx-csv-action">Вариант 2: server action</h3>
+<pre><code>'use server';
+
+import { toCsv } from '@/lib/csv';
+import { getRecipes } from '@/lib/recipes';
+
+export async function exportCsv(search: string, page: number): Promise&lt;string&gt; {
+  const { recipes } = await getRecipes(String(search).slice(0, 100), Math.max(1, Math.trunc(page) || 1));
+  return toCsv([['id', 'name'], ...recipes.map(({ id, name }) =&gt; [id, name])]);
+}</code></pre>
+<p>Действие не управляет заголовками ответа, поэтому возвращает строку, а файл собирает браузер:</p>
+<pre><code>'use client';
+
+import { useTransition } from 'react';
+import { exportCsv } from '@/app/export-action';
+
+export function ExportButton({ search, page }: { search: string; page: number }) {
+  const [isPending, startTransition] = useTransition();
+
+  function handleClick() {
+    startTransition(async () =&gt; {
+      const csv = await exportCsv(search, page);
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `recipes-page-${page}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  return (
+    &lt;button type="button" disabled={isPending} onClick={handleClick}&gt;
+      CSV
+    &lt;/button&gt;
+  );
+}</code></pre>
+<p>Условие засчитывает оба варианта. Первый короче. Во втором создаётся временная ссылка через DOM, запишите причину в журнал, чтобы её не приняли за прямую работу с DOM.</p>
+</section>

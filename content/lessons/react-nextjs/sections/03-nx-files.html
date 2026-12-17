@@ -1,0 +1,37 @@
+<section id="nx-files">
+<h2>Файлы и маршруты</h2>
+<p>Адрес определяется папками. Специальные имена файлов задают роль:</p>
+<pre><code>messages/en.json, ru.json        переводы
+src/proxy.ts                     определяет язык до рендера
+src/i18n/                        настройка next-intl
+src/lib/                         запросы, разбор параметров, CSV
+src/app/
+  actions.ts                     server actions
+  api/export/route.ts            CSV
+  [locale]/
+    layout.tsx                   общая рамка
+    page.tsx                     каталог: /en, /ru
+    about/page.tsx               /en/about
+    not-found.tsx                экран 404
+    error.tsx                    экран ошибки
+    [...rest]/page.tsx           все остальные адреса</code></pre>
+<p><code>[locale]</code> — динамический сегмент: <code>/ru</code> даст <code>locale = 'ru'</code>. <code>[...rest]</code> ловит любой остаток пути. Стартовые <code>src/app/layout.tsx</code> и <code>page.tsx</code> переносятся внутрь <code>[locale]</code>, тест <code>page.test.tsx</code> — вместе с ними.</p>
+<h3 id="nx-config">Настройки</h3>
+<pre><code>import type { NextConfig } from 'next';
+import createNextIntlPlugin from 'next-intl/plugin';
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+  agentRules: false,
+  images: {
+    remotePatterns: [
+      { protocol: 'https', hostname: 'cdn.dummyjson.com', pathname: '/recipe-images/**' },
+    ],
+  },
+};
+
+export default createNextIntlPlugin()(nextConfig);</code></pre>
+<p>Первые три опции пришли из шаблона. Самая заметная — <a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheComponents"><code>cacheComponents</code></a>. Она меняет правила, и многие статьи под неё не подходят:</p>
+<ul><li>Запросы по умолчанию <b>не кешируются</b>. Хотите кеш — пишете <code>'use cache'</code>.</li><li>Страница собирается из частей: статическая оболочка готова заранее, а динамическое подставляется при запросе. Это Partial Prerendering.</li><li>Всё, что зависит от запроса (<code>searchParams</code>, <code>cookies()</code>), должно лежать внутри <code>&lt;Suspense&gt;</code>. Иначе сборка остановится с ошибкой.</li><li><code>export const dynamic = 'force-static'</code> и <code>revalidate</code> из старых статей с этой опцией не работают.</li></ul>
+</section>
