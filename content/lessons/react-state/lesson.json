@@ -1,0 +1,16 @@
+{
+  "slug": "react-state",
+  "title": "Task 3. State Management — стор и Context",
+  "stage": 3,
+  "track": "react",
+  "order": 95.3,
+  "kicker": "React AI Era · Task 3 · Zustand · Redux Toolkit · Context",
+  "heading": "Состояние приложения: что в стор, а что в Context",
+  "lead": "Собираем план тренировки: каталог упражнений, количество подходов, итог на всех страницах, сохранение и тёмная тема. Устроено как корзина магазина из Task 3. Показаны оба варианта стора: Zustand и Redux Toolkit.",
+  "chips": [
+    "100 баллов по частям",
+    "Zustand и Redux рядом",
+    "4 задачи с решениями",
+    "7 вопросов с объяснениями"
+  ]
+}

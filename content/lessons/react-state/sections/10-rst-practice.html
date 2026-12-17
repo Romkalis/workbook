@@ -1,0 +1,91 @@
+<section id="rst-practice">
+<h2>Задачи</h2>
+
+<article class="task" id="rst-t-max" data-task="react-state/rst-t-max">
+<h4>Задача 1. Не больше десяти <span class="lvl">★☆☆ разминка</span></h4>
+<p>Ограничьте количество десятью. Кнопка «+» на максимуме выключена, а действие игнорирует попытку превысить лимит.</p>
+<p class="why"><b>Зачем:</b> правило живёт в сторе, кнопка только отражает его.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export const MAX_SETS = 10;
+
+// в add: вычисляем новое число с ограничением
+const sets = Math.min((state.items[exercise.id]?.sets ?? 0) + 1, MAX_SETS);
+
+// в setSets, после проверки на ноль
+const limited = Math.min(sets, MAX_SETS);
+return { items: { ...state.items, [id]: { ...item, sets: limited } } };
+
+// в сводке
+&lt;button type="button" disabled={item.sets &gt;= MAX_SETS} …&gt;+&lt;/button&gt;</code></pre>
+<p>Если ограничить только кнопку, лимит обойдёт кнопка «Добавить» в каталоге: она вызывает другое действие.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="rst-t-clear" data-task="react-state/rst-t-clear">
+<h4>Задача 2. Очистить корзину <span class="lvl">★☆☆ разминка</span></h4>
+<p>Добавьте кнопку очистки. После перезагрузки корзина должна остаться пустой.</p>
+<p class="why"><b>Зачем:</b> понимаете ли вы, как связаны стор и <code>localStorage</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Действие <code>clear: () =&gt; set({ items: {} })</code> в сторе уже есть, кнопка вызывает его. Отдельно трогать <code>localStorage</code> не нужно: <code>persist</code> записывает каждое изменение, и там окажется <code>{"items":{}}</code>. Если требуется убрать сам ключ, есть <code>usePlanStore.persist.clearStorage()</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="rst-t-loop" data-task="react-state/rst-t-loop">
+<h4>Задача 3. Почему бесконечный рендер <span class="lvl">★★☆ практика</span></h4>
+<p>Компонент падает с «Maximum update depth exceeded». Объясните и исправьте.</p>
+<pre><code>const { items, add } = usePlanStore((state) =&gt; ({
+  items: state.items,
+  add: state.add,
+}));</code></pre>
+<p class="why"><b>Зачем:</b> самая частая ошибка при переходе на Zustand 5.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Селектор каждый раз создаёт новый объект. Сравнение по ссылке говорит «изменилось», компонент рендерится, селектор снова создаёт объект. Исправить можно двумя вызовами с одним полем или обёрткой:</p>
+<pre><code>const { items, add } = usePlanStore(
+  useShallow((state) =&gt; ({ items: state.items, add: state.add })),
+);</code></pre>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+
+<article class="task" id="rst-t-system" data-task="react-state/rst-t-system">
+<h4>Задача 4. Системная тема <span class="lvl">★★★ со звёздочкой</span></h4>
+<p>Добавьте режим <code>system</code>: тема следует за настройкой ОС и меняется сразу, без перезагрузки.</p>
+<p class="why"><b>Зачем:</b> подписка на внешний источник через <code>useSyncExternalStore</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>type ThemeChoice = 'light' | 'dark' | 'system';
+
+const darkQuery = () =&gt; window.matchMedia('(prefers-color-scheme: dark)');
+
+function useSystemDark(): boolean {
+  return useSyncExternalStore(
+    (onChange) =&gt; {
+      const media = darkQuery();
+      media.addEventListener('change', onChange);
+      return () =&gt; media.removeEventListener('change', onChange);
+    },
+    () =&gt; darkQuery().matches,
+  );
+}
+
+export function useThemeState() {
+  const [choice, setChoice] = useState&lt;ThemeChoice&gt;('system');
+  const isSystemDark = useSystemDark();
+  const theme = choice === 'system' ? (isSystemDark ? 'dark' : 'light') : choice;
+
+  useEffect(() =&gt; {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  return { choice, theme, setChoice };
+}</code></pre>
+<p>Храним <b>выбор</b> пользователя, а саму тему вычисляем. <code>useSyncExternalStore</code> получает две функции: как подписаться и как прочитать текущее значение. В <code>localStorage</code> тоже сохраняйте выбор, иначе <code>system</code> после перезагрузки превратится в <code>dark</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+
+</section>

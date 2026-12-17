@@ -1,0 +1,9 @@
+<section id="rst-questions">
+<h2>Вопросы к защите</h2>
+<details class="q"><summary>Что вернёт <code>useContext</code> без провайдера?</summary><div class="a"><p>Значение по умолчанию из <code>createContext</code>. Поэтому там стоит <code>null</code>, а хук <code>useTheme</code> превращает его в понятную ошибку.</p></div></details>
+<details class="q"><summary>Почему <code>React.memo</code> не останавливает обновление контекста?</summary><div class="a"><p><code>memo</code> сравнивает пропсы, а контекст — отдельный вход компонента. Прочитал контекст, значение изменилось — будет рендер.</p></div></details>
+<details class="q"><summary>Чем <code>set</code> отличается от <code>get</code> в Zustand?</summary><div class="a"><p><code>set</code> записывает новое состояние и будит подписчиков. <code>get</code> читает текущее внутри действия. Менять объект из <code>get()</code> напрямую нельзя.</p></div></details>
+<details class="q"><summary>Зачем Redux нужен Immer?</summary><div class="a"><p>Чтобы писать изменения коротко, а получать новый объект. Без него вложенное обновление требует копировать каждый уровень вручную.</p></div></details>
+<details class="q"><summary>Как Playwright изолирует <code>localStorage</code>?</summary><div class="a"><p>Каждый тест идёт в новом контексте браузера, это как отдельный чистый профиль. Начальные данные можно положить через <code>page.addInitScript</code>.</p></div></details>
+<dl class="gloss"><dt>Селектор</dt><dd>функция, которая достаёт из состояния нужную часть</dd><dt>Slice</dt><dd>часть Redux-стора вместе с редьюсерами и действиями</dd><dt>Middleware</dt><dd>обёртка, которая добавляет стору поведение, например сохранение</dd><dt>Гидратация стора</dt><dd>чтение сохранённых данных в стор при запуске</dd></dl>
+</section>
