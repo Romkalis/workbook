@@ -1,0 +1,8 @@
+<section id="rcs-mentor">
+<h2>Защита у ментора</h2>
+<p>Раз в неделю ментор проверяет не строчки, а понимание. Рекомендованная раскладка из <a href="https://github.com/rolling-scopes-school/tasks/tree/master/react/modules/tasks/mentors-review-sessions">планов сессий</a>: 40 баллов за теорию, 40 за разговор о вашем коде, 20 за живой кодинг.</p>
+<ol class="plain"><li>Откройте <code>CHANGELOG.md</code> и перескажите каждое решение своими словами.</li><li>Покажите крайние случаи: пустой ответ, ошибку сети, неверный адрес, перезагрузку.</li><li>Решите задачи из конца урока без подсказок, засекая 10–15 минут.</li><li>Пройдите тест урока: вопросы близки к теоретической части.</li></ol>
+<h3 id="rcs-penalties">Штрафы, общие для всех заданий</h3>
+<div class="tbl"><table><thead><tr><th>За что</th><th>Баллы</th></tr></thead><tbody><tr><td>каждый <code>any</code> или <code>@ts-ignore</code></td><td>−20</td></tr><tr><td>библиотека компонентов (MUI, Ant Design)</td><td>−100</td></tr><tr><td>прямая работа с DOM в компоненте (<code>innerHTML</code>, <code>appendChild</code>)</td><td>−50 за каждую</td></tr><tr><td>нет Playwright-тестов</td><td>−30</td></tr><tr><td>нет <code>CHANGELOG.md</code></td><td>−90</td></tr><tr><td>коммиты после дедлайна</td><td>−40</td></tr></tbody></table></div>
+<div class="note"><b>any приходит незаметно</b><p><code>response.json()</code> возвращает <code>any</code>. Присвойте результат переменной с типом, <code>const data: Recipe = await response.json()</code>, и дальше код типизирован. Но это обещание компилятору, а не проверка: настоящую проверку данных делает схема, см. <a href="/lessons/zod">урок о Zod</a>.</p></div>
+</section>
