@@ -1,0 +1,43 @@
+<section id="ah-hooks">
+<h2>Свои хуки</h2>
+<p><b>Свой хук</b> — функция, которая использует другие хуки и начинается с <code>use</code>. Имя важно: по нему линтер проверяет правила. Хуки вызывают только на верхнем уровне, не в условиях и циклах, потому что React узнаёт их по порядку вызова.</p>
+<pre><code>import { useEffect, useEffectEvent, useSyncExternalStore, type RefObject } from 'react';
+
+export function useOnClickOutside(ref: RefObject&lt;HTMLElement | null&gt;, handler: () =&gt; void) {
+  const onOutside = useEffectEvent(handler);
+
+  useEffect(() =&gt; {
+    function handlePointerDown(event: PointerEvent) {
+      const { target } = event;
+      if (target instanceof Node &amp;&amp; !ref.current?.contains(target)) onOutside();
+    }
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () =&gt; document.removeEventListener('pointerdown', handlePointerDown);
+  }, [ref]);
+}
+
+export function useKeyPress(key: string, handler: () =&gt; void) {
+  const onPress = useEffectEvent(handler);
+
+  useEffect(() =&gt; {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === key) onPress();
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () =&gt; document.removeEventListener('keydown', handleKeyDown);
+  }, [key]);
+}
+
+export function useMediaQuery(query: string): boolean {
+  return useSyncExternalStore(
+    (onChange) =&gt; {
+      const media = window.matchMedia(query);
+      media.addEventListener('change', onChange);
+      return () =&gt; media.removeEventListener('change', onChange);
+    },
+    () =&gt; window.matchMedia(query).matches,
+  );
+}</code></pre>
+<p><a href="https://react.dev/reference/react/useEffectEvent"><code>useEffectEvent</code></a> (стабилен с React 19.2) решает старую проблему: обработчик хочет видеть свежие пропсы, но подписываться заново на каждый рендер не нужно. Эффект подписан один раз, а <code>onOutside</code> всегда вызывает последнюю версию. Такую функцию не указывают в зависимостях и вызывают только из эффекта.</p>
+<p><code>useMediaQuery</code> построен на <a href="https://react.dev/reference/react/useSyncExternalStore"><code>useSyncExternalStore</code></a>. Первая функция подписывается и возвращает отписку, вторая читает значение. React сам гарантирует, что в одном рендере все компоненты увидят одно и то же. Обратное называют <b>tearing</b> («разрыв»).</p>
+</section>

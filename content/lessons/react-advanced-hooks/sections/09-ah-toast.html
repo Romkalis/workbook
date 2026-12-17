@@ -1,0 +1,35 @@
+<section id="ah-toast">
+<h2>Бонус: уведомления через внешний стор</h2>
+<pre><code>import { useSyncExternalStore } from 'react';
+
+interface Toast {
+  id: number;
+  text: string;
+}
+
+let toasts: Toast[] = [];
+let nextId = 1;
+const listeners = new Set&lt;() =&gt; void&gt;();
+
+function emit(next: Toast[]) {
+  toasts = next;
+  listeners.forEach((listener) =&gt; listener());
+}
+
+function subscribe(listener: () =&gt; void) {
+  listeners.add(listener);
+  return () =&gt; {
+    listeners.delete(listener);
+  };
+}
+
+export function showToast(text: string, duration = 3000) {
+  const id = nextId++;
+  emit([...toasts, { id, text }]);
+  setTimeout(() =&gt; emit(toasts.filter((toast) =&gt; toast.id !== id)), duration);
+}
+
+export const useToasts = () =&gt; useSyncExternalStore(subscribe, () =&gt; toasts);</code></pre>
+<p><code>showToast</code> можно вызвать откуда угодно, даже не из компонента. Важная деталь: <code>emit</code> всегда создаёт новый массив. React сравнивает снимки по ссылке, и <code>push</code> в старый массив он бы не заметил. А если функция чтения создаёт новый массив при каждом вызове, рендер уйдёт в бесконечный цикл.</p>
+<p><b>Render props</b> — старый способ делиться логикой: компонент получает функцию и вызывает её вместо <code>children</code>, <code>&lt;Mouse&gt;{(pos) =&gt; …}&lt;/Mouse&gt;</code>. Сейчас то же делает свой хук, <code>const pos = useMouse()</code>, без лишней вложенности. Знать паттерн нужно, чтобы читать чужой код.</p>
+</section>

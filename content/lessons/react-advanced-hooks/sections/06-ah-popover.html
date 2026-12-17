@@ -1,0 +1,51 @@
+<section id="ah-popover">
+<h2>Подсказка: измерить до показа</h2>
+<p>Чтобы поставить подсказку рядом с кнопкой, нужно знать её размер, а он известен только после появления в DOM. С <code>useEffect</code> пользователь на миг увидел бы её в углу. <a href="https://react.dev/reference/react/useLayoutEffect"><code>useLayoutEffect</code></a> срабатывает <b>после</b> изменения DOM, но <b>до</b> отрисовки на экране:</p>
+<ol class="plain"><li>React вставил подсказку в точку <code>0, 0</code>.</li><li><code>useLayoutEffect</code> измерил её и вызвал <code>setPosition</code>.</li><li>React сразу перерисовал с новыми координатами.</li><li>Браузер показал только последний результат.</li></ol>
+<pre><code>import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
+
+const GAP = 8;
+
+interface Size {
+  width: number;
+  height: number;
+}
+
+export function placePopover(anchor: DOMRect, popover: Size, viewport: Size) {
+  const fitsBelow = anchor.bottom + GAP + popover.height &lt;= viewport.height;
+  const top = fitsBelow ? anchor.bottom + GAP : anchor.top - GAP - popover.height;
+  const maxLeft = viewport.width - popover.width - GAP;
+  return { top: Math.max(GAP, top), left: Math.max(GAP, Math.min(anchor.left, maxLeft)) };
+}
+
+interface PopoverProps {
+  anchorRef: RefObject&lt;HTMLElement | null&gt;;
+  children: ReactNode;
+}
+
+export function Popover({ anchorRef, children }: PopoverProps) {
+  const popoverRef = useRef&lt;HTMLDivElement&gt;(null);
+  const [position, setPosition] = useState({ top: 0, left: 0 });
+
+  useLayoutEffect(() =&gt; {
+    if (!anchorRef.current || !popoverRef.current) return;
+    setPosition(
+      placePopover(
+        anchorRef.current.getBoundingClientRect(),
+        popoverRef.current.getBoundingClientRect(),
+        { width: window.innerWidth, height: window.innerHeight },
+      ),
+    );
+  }, [anchorRef]);
+
+  return createPortal(
+    &lt;div ref={popoverRef} style={{ position: 'fixed', ...position }}&gt;
+      {children}
+    &lt;/div&gt;,
+    document.body,
+  );
+}</code></pre>
+<p>Расчёт вынесен в чистую функцию <code>placePopover</code>. Не помещается снизу — ставим сверху (flip). Вылезает справа — сдвигаем влево. В jsdom все размеры равны нулю, и проверить логику можно только так, отдельно от DOM.</p>
+<div class="warn"><p><code>useLayoutEffect</code> задерживает отрисовку. Используйте его для измерений, а запросы и подписки оставляйте в <code>useEffect</code>. И учтите: пример считает место один раз. При прокрутке подсказка уедет от кнопки, поэтому в своём варианте пересчитывайте по <code>scroll</code> и <code>resize</code> или закрывайте её.</p></div>
+</section>
