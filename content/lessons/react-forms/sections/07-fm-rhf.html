@@ -76,7 +76,48 @@ export function HookForm({ onDone }: { onDone: () =&gt; void }) {
 }</code></pre>
 <ul><li><code>useForm&lt;MemberInput, unknown, MemberData&gt;</code> различает вход и выход схемы: <code>defaultValues</code> содержат строку, а в <code>handleSubmit</code> возраст уже число.</li><li><code>zodResolver</code> связывает форму со схемой.</li><li><code>mode: 'onChange'</code> проверяет при каждом вводе. По умолчанию проверка идёт только при отправке, а условие требует «на ходу».</li><li><code>register('name')</code> возвращает <code>name</code>, <code>ref</code>, <code>onChange</code>, <code>onBlur</code>, и они уходят в поле.</li><li><a href="https://react-hook-form.com/docs/usecontroller/controller"><code>Controller</code></a> нужен компонентам, где нет обычного поля с <code>ref</code>, здесь это комбобокс.</li><li><code>isValid</code> выключает кнопку. Он <code>false</code> сразу, хотя сообщений ещё нет: красный текст появляется только у полей, которые трогали.</li></ul>
 <h3 id="fm-proxy">Почему formState разбирают сразу</h3>
+<details class="q"><summary>Шпаргалка useForm: что возвращает</summary><div class="a">
+<pre><code>const {
+  register,      // (name, options?) =&gt; { name, ref, onChange, onBlur } — подключить поле
+  handleSubmit,  // (onValid, onInvalid?) =&gt; обработчик для onSubmit
+  control,       // для Controller и useWatch
+  formState: { errors, isValid, isDirty, isSubmitting, touchedFields },
+  trigger,       // (name?) =&gt; Promise&lt;boolean&gt; — проверить поле(я) сейчас
+  setValue,      // (name, value, { shouldValidate? })
+  getValues,     // (name?) — прочитать без подписки на рендер
+  reset,         // (values?) — вернуть к defaultValues или к новым
+  setError,      // (name, { message }) — ошибка от сервера
+} = useForm({ resolver: zodResolver(schema), mode: 'onChange', defaultValues });
+
+&lt;form onSubmit={handleSubmit((data) =&gt; save(data))}&gt;
+  &lt;input {...register('email')} /&gt;
+  {errors.email &amp;&amp; &lt;p role="alert"&gt;{errors.email.message}&lt;/p&gt;}
+&lt;/form&gt;</code></pre>
+<div class="tbl"><table><thead><tr><th>mode</th><th>Когда проверять</th></tr></thead><tbody>
+<tr><td><code>onSubmit</code> (по умолчанию)</td><td>при отправке, потом при каждом изменении</td></tr>
+<tr><td><code>onBlur</code></td><td>когда поле теряет фокус</td></tr>
+<tr><td><code>onChange</code></td><td>на каждый ввод</td></tr>
+<tr><td><code>onTouched</code></td><td>после первого blur, дальше на каждый ввод</td></tr>
+<tr><td><code>all</code></td><td>и на blur, и на ввод</td></tr>
+</tbody></table></div>
+<p><code>Controller</code> отдаёт в свой <code>render</code> объект <code>field</code> (<code>value</code>, <code>onChange</code>, <code>onBlur</code>, <code>name</code>, <code>ref</code>) и <code>fieldState</code> (<code>error</code>, <code>isTouched</code>): <code>render={({ field, fieldState }) =&gt; &lt;Combobox {...field} error={fieldState.error?.message} /&gt;}</code>.</p>
+</div></details>
 <p><code>formState</code> — это Proxy, объект-посредник. Он замечает, какие поля вы прочитали, и рендерит компонент только при их изменении. Не прочитали <code>isValid</code> во время рендера — не узнаете о его изменении.</p>
+<details class="q"><summary>Что такое Proxy на простом примере</summary><div class="a">
+<pre><code>const read = new Set&lt;string&gt;();
+const state = { isValid: false, errors: {} };
+
+const formState = new Proxy(state, {
+  get(target, key: string) {
+    read.add(key);          // запомнили, что это поле кому-то нужно
+    return target[key];
+  },
+});
+
+formState.isValid;          // read = { 'isValid' }
+// дальше библиотека будет перерисовывать компонент только при смене isValid</code></pre>
+<p><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy"><code>Proxy</code></a> — встроенный объект JavaScript, который перехватывает чтение, запись и другие операции с объектом. RHF использует его, чтобы узнать, на какие поля <code>formState</code> вы подписаны (из общих знаний: точная реализация в библиотеке сложнее).</p>
+</div></details>
 <h3 id="fm-trigger">Ловушка с паролем</h3>
 <p>Введите два одинаковых пароля, а потом измените первый. RHF проверит всю схему, но обновит ошибку только у изменённого поля, и «Пароли не совпадают» под вторым не появится. Поэтому при изменении пароля вызываем <code>trigger('confirm')</code>, если второе поле уже заполнено.</p>
 <p><code>useWatch</code> подписывает на одно поле, чтобы индикатор надёжности обновлялся на ходу. В первой форме он меняется только при отправке: там мы договорились не следить за вводом.</p>
