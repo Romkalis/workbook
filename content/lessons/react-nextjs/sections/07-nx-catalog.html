@@ -103,5 +103,24 @@ export async function RecipeDetails({ id }: { id: string }) {
 }</code></pre>
 <h3 id="nx-image">Картинки</h3>
 <p><a href="https://nextjs.org/docs/app/api-reference/components/image"><code>next/image</code></a> подбирает размер, отдаёт современный формат, загружает картинку, когда она близко к экрану, и заранее резервирует место. Без резерва текст прыгал бы: этот сдвиг измеряют метрикой CLS. Для чужого домена нужен <code>remotePatterns</code> в настройках, иначе ошибка: сервер не должен обрабатывать картинки с любого сайта.</p>
+<details class="q"><summary>Пропсы next/image и remotePatterns</summary><div class="a">
+<pre><code>&lt;Image
+  src={recipe.image}
+  alt=""
+  width={320} height={240}          // размеры обязательны, если нет fill
+  sizes="(max-width: 600px) 100vw, 320px" // какой ширины картинка на экране
+  preload                            // для первой большой картинки (раньше — priority)
+/&gt;
+
+&lt;div style={{ position: 'relative', aspectRatio: '4 / 3' }}&gt;
+  &lt;Image src={src} alt="" fill style={{ objectFit: 'cover' }} /&gt; {/* растянуть на родителя */}
+&lt;/div&gt;
+
+// next.config.ts
+images: {
+  remotePatterns: [new URL('https://cdn.dummyjson.com/recipe-images/**')],
+},</code></pre>
+<p><code>sizes</code> подсказывает браузеру, какой файл из набора выбрать: без него для <code>fill</code> он возьмёт картинку на всю ширину окна. Название пропса для приоритетной загрузки менялось между версиями, проверьте его в документации своей версии.</p>
+</div></details>
 <p><code>alt=""</code> в списке намеренный: название стоит рядом в ссылке, и повторять его скринридеру не нужно.</p>
 </section>
