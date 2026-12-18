@@ -2,12 +2,130 @@
 <h2>Что делает роутер</h2>
 <p>В обычном сайте переход по ссылке — это новый запрос и новая HTML-страница. В SPA документ один, и <b>клиентский роутер</b> перехватывает клик, меняет адрес без перезагрузки и показывает другой компонент.</p>
 <p>Внутри работает браузерный <a href="https://developer.mozilla.org/en-US/docs/Web/API/History_API">History API</a>: <code>pushState</code> добавляет запись в историю, <code>replaceState</code> заменяет текущую, а событие <code>popstate</code> приходит, когда пользователь нажал «Назад» или «Вперёд». Роутер подписан на это событие и перерисовывает нужные компоненты.</p>
+<details class="q"><summary>History API подробнее: методы, сигнатуры, пример</summary><div class="a">
+<p>Объект <code>window.history</code> хранит стек записей текущей вкладки. Читать адреса чужих записей нельзя, можно только двигаться по стеку и менять его вершину.</p>
+<div class="tbl"><table><thead><tr><th>Член</th><th>Принимает</th><th>Возвращает и что делает</th></tr></thead><tbody>
+<tr><td><code>pushState(state, unused, url?)</code></td><td><code>state</code> — любые сериализуемые данные; <code>unused</code> — исторический параметр title, передают <code>''</code>; <code>url</code> — новый адрес того же origin</td><td><code>undefined</code>. Добавляет запись, меняет адрес без запроса к серверу. <code>popstate</code> не вызывает</td></tr>
+<tr><td><code>replaceState(state, unused, url?)</code></td><td>то же</td><td><code>undefined</code>. Заменяет текущую запись, длина стека не меняется</td></tr>
+<tr><td><code>back()</code>, <code>forward()</code></td><td>ничего</td><td><code>undefined</code>. То же, что кнопки браузера. Переход асинхронный, результат приходит событием <code>popstate</code></td></tr>
+<tr><td><code>go(delta?)</code></td><td>целое: <code>-1</code> назад, <code>2</code> на две вперёд; без аргумента или <code>0</code> — перезагрузка</td><td><code>undefined</code></td></tr>
+<tr><td><code>state</code></td><td>—</td><td>данные текущей записи (то, что передали в <code>pushState</code>), иначе <code>null</code></td></tr>
+<tr><td><code>length</code></td><td>—</td><td>число записей в стеке вкладки</td></tr>
+<tr><td>событие <code>popstate</code></td><td>—</td><td>приходит при «Назад»/«Вперёд» и <code>back/forward/go</code>; в <code>event.state</code> лежит state записи, на которую перешли</td></tr>
+</tbody></table></div>
+<p>Мини-роутер на двадцать строк показывает всю механику: клик по ссылке превращается в <code>pushState</code>, а «Назад» — в <code>popstate</code>. В обоих случаях вызывается одна функция отрисовки, которая читает адрес.</p>
+<pre><code>const views = { '/': 'Главная', '/about': 'О проекте' };
+
+function render() {
+  // единственный источник правды — текущий адрес
+  document.querySelector('#app').textContent = views[location.pathname] ?? 'Не найдено';
+}
+
+document.addEventListener('click', (e) =&gt; {
+  const link = e.target.closest('a[href^="/"]');
+  if (!link) return;
+  e.preventDefault();                                   // без перезагрузки
+  history.pushState({ from: location.pathname }, '', link.getAttribute('href'));
+  render();                                             // pushState сам ничего не рисует
+});
+
+window.addEventListener('popstate', (e) =&gt; {
+  console.log('вернулись, state:', e.state);           // { from: '/' } или null
+  render();
+});
+
+render();</code></pre>
+<p>Порядок для стека: открыли <code>/</code> (length 1) → кликнули «О проекте», <code>pushState</code> (length 2) → «Назад»: адрес снова <code>/</code>, пришёл <code>popstate</code>, длина осталась 2, поэтому работает и «Вперёд». Если бы вместо <code>pushState</code> вызвали <code>replaceState</code>, длина осталась бы 1 и «Назад» увёл бы с сайта. Так делают для фильтров и редиректов, чтобы не засорять историю.</p>
+<p>React Router делает ровно это: <code>&lt;Link&gt;</code> и <code>navigate('/x')</code> вызывают <code>pushState</code>, <code>navigate('/x', { replace: true })</code> — <code>replaceState</code>, а подписка на <code>popstate</code> запускает перерисовку дерева маршрутов. Ещё одна деталь из общих знаний: прямая перезагрузка <code>/about</code> идёт на сервер, поэтому хостинг SPA должен на любой путь отдавать <code>index.html</code>.</p>
+</div></details>
 <h3 id="rr-choice">React Router или TanStack Router</h3>
 <p>Это первое решение для <code>CHANGELOG.md</code>. Оба подходят, ассистент обязан быть нейтральным, выбор ваш.</p>
 <div class="tbl"><table><thead><tr><th></th><th>React Router</th><th>TanStack Router</th></tr></thead><tbody><tr><td>Параметры адреса</td><td>строки, проверяете сами</td><td>типизированы через <code>validateSearch</code></td></tr><tr><td>Порог входа</td><td>ниже, примеров больше</td><td>выше, больше настройки типов</td></tr><tr><td>Дальше по курсу</td><td>часто берут с Redux Toolkit или Zustand</td><td>часто берут с Zustand и TanStack Query</td></tr></tbody></table></div>
 <p>Пример ниже на React Router. Как та же страница выглядит в TanStack Router, показано в <a href="#rr-tanstack">отдельном разделе</a>.</p>
 <h3 id="rr-modes">Режимы React Router</h3>
-<ul><li><b>Declarative</b>: компоненты <code>&lt;BrowserRouter&gt;</code> и <code>&lt;Routes&gt;</code> прямо в JSX. Проще всего, но без загрузчиков.</li><li><b>Data</b>: маршруты описаны объектами в <code>createBrowserRouter</code>. Доступны <code>loader</code> (загрузка до показа), <code>errorElement</code>, <code>useNavigation</code>.</li><li><b>Framework</b>: полноценный фреймворк с серверным рендерингом. Для этого задания лишний.</li></ul>
+<p>У React Router 7 три режима. Это одна библиотека: чем дальше по списку, тем больше роутер берёт на себя.</p>
+<ul><li><b>Declarative</b>: компоненты <code>&lt;BrowserRouter&gt;</code> и <code>&lt;Routes&gt;</code> прямо в JSX. Проще всего, но без загрузчиков.</li></ul>
+<details class="q"><summary>Пример declarative-режима</summary><div class="a">
+<pre><code>import { BrowserRouter, Routes, Route, Link, useParams } from 'react-router';
+
+function Post() {
+  const { id } = useParams();          // данные грузите сами: useEffect, TanStack Query…
+  return &lt;h1&gt;Пост {id}&lt;/h1&gt;;
+}
+
+createRoot(root).render(
+  &lt;BrowserRouter&gt;
+    &lt;Link to="/posts/1"&gt;Первый пост&lt;/Link&gt;
+    &lt;Routes&gt;
+      &lt;Route path="/" element={&lt;Home /&gt;} /&gt;
+      &lt;Route path="/posts/:id" element={&lt;Post /&gt;} /&gt;
+      &lt;Route path="*" element={&lt;NotFound /&gt;} /&gt;
+    &lt;/Routes&gt;
+  &lt;/BrowserRouter&gt;
+);</code></pre>
+<p>Маршруты — это разметка: их видно там же, где интерфейс. Но роутер узнаёт о маршруте только при отрисовке, поэтому загрузить данные заранее он не может: компонент сначала показывается, потом сам идёт за данными, и пока они в пути, вы рисуете спиннер.</p>
+</div></details>
+<ul><li><b>Data</b>: маршруты описаны объектами в <code>createBrowserRouter</code>. Доступны <code>loader</code> (загрузка до показа), <code>errorElement</code>, <code>useNavigation</code>.</li></ul>
+<details class="q"><summary>Пример data-режима</summary><div class="a">
+<pre><code>import { createBrowserRouter, useLoaderData, useNavigation } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+
+export const routes = [
+  { path: '/', element: &lt;Home /&gt; },
+  {
+    path: '/posts/:id',
+    loader: async ({ params }) =&gt; {
+      const res = await fetch(`/api/posts/${params.id}`);
+      if (!res.ok) throw new Response('Нет поста', { status: 404 });
+      return res.json();
+    },
+    element: &lt;Post /&gt;,
+    errorElement: &lt;PostError /&gt;,   // сюда попадёт брошенная ошибка
+  },
+];
+
+function Post() {
+  const post = useLoaderData();       // данные уже есть к первой отрисовке
+  const { state } = useNavigation();  // 'idle' | 'loading' | 'submitting'
+  return &lt;h1 style={{ opacity: state === 'loading' ? 0.5 : 1 }}&gt;{post.title}&lt;/h1&gt;;
+}
+
+createRoot(root).render(&lt;RouterProvider router={createBrowserRouter(routes)} /&gt;);</code></pre>
+<p>Дерево маршрутов — обычный массив, и роутер знает его целиком до отрисовки. Поэтому при переходе он сначала вызывает <code>loader</code>, ждёт его и только потом меняет экран. Ошибку ловит <code>errorElement</code> этого маршрута, а <code>useNavigation</code> говорит, что переход идёт. Тот же массив можно отдать в <code>createMemoryRouter</code> в тестах.</p>
+</div></details>
+<ul><li><b>Framework</b>: полноценный фреймворк с серверным рендерингом. Для этого задания лишний.</li></ul>
+<details class="q"><summary>Пример framework-режима</summary><div class="a">
+<pre><code>// app/routes.ts — список маршрутов, файлы модулей вместо элементов
+import { type RouteConfig, index, route } from '@react-router/dev/routes';
+
+export default [
+  index('routes/home.tsx'),
+  route('posts/:id', 'routes/post.tsx'),
+] satisfies RouteConfig;
+
+// app/routes/post.tsx — модуль маршрута
+import type { Route } from './+types/post';   // типы генерирует сам фреймворк
+
+export async function loader({ params }: Route.LoaderArgs) {
+  return db.post.find(params.id);             // выполняется на сервере
+}
+
+export default function Post({ loaderData }: Route.ComponentProps) {
+  return &lt;h1&gt;{loaderData.title}&lt;/h1&gt;;
+}</code></pre>
+<p>Здесь React Router — это уже сборка на Vite с серверным рендерингом, разбиением кода по маршрутам и типизированными <code>params</code> и <code>loaderData</code>. Проект создают командой <code>npx create-react-router@latest</code>, нужен Node-сервер или подходящий хостинг. Для учебной SPA это лишняя инфраструктура.</p>
+</div></details>
+<details class="q"><summary>Сравнить три режима</summary><div class="a">
+<div class="tbl"><table><thead><tr><th></th><th>Declarative</th><th>Data</th><th>Framework</th></tr></thead><tbody>
+<tr><td>Где описаны маршруты</td><td>JSX: <code>&lt;Routes&gt;</code>, <code>&lt;Route&gt;</code></td><td>массив объектов в <code>createBrowserRouter</code></td><td>файл <code>app/routes.ts</code> и модули маршрутов</td></tr>
+<tr><td>Загрузка данных</td><td>сами, в компоненте</td><td><code>loader</code> до показа экрана</td><td><code>loader</code> на сервере, <code>clientLoader</code> в браузере</td></tr>
+<tr><td>Ошибки маршрута</td><td>сами, через Error Boundary</td><td><code>errorElement</code></td><td>экспорт <code>ErrorBoundary</code> из модуля</td></tr>
+<tr><td>Формы и мутации</td><td>нет</td><td><code>action</code>, <code>&lt;Form&gt;</code>, <code>useFetcher</code></td><td>то же, плюс на сервере</td></tr>
+<tr><td>Типы params и данных</td><td>вручную</td><td>вручную</td><td>генерируются</td></tr>
+<tr><td>Серверный рендеринг</td><td>нет</td><td>нет (только SPA)</td><td>да, а также пререндер</td></tr>
+<tr><td>Когда брать</td><td>маленькое приложение или переезд со старой версии</td><td>SPA, где важны данные и тесты — наш случай</td><td>полноценный сайт с сервером</td></tr>
+</tbody></table></div>
+</div></details>
 <p>Мы берём data-режим: дерево маршрутов лежит отдельным массивом, и тест подставляет тот же массив в роутер в памяти. Загрузчики при этом использовать необязательно.</p>
 <div class="note"><p>В старых статьях импорт идёт из <code>react-router-dom</code>. С седьмой версии всё живёт в <code>react-router</code>, а <code>RouterProvider</code> для браузера — в <code>react-router/dom</code>.</p></div>
 </section>
