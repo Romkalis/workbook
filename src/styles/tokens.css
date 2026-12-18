@@ -83,3 +83,43 @@
     color-scheme: dark;
   }
 }
+
+/* Подсветка синтаксиса (src/lib/highlight.ts → .prose pre code .t-*) */
+:root {
+  --syn-com: #6a737d;
+  --syn-kw: #a626a4;
+  --syn-str: #2b7a0b;
+  --syn-num: #b45309;
+  --syn-lit: #0b6bcb;
+  --syn-fn: #1d4ed8;
+  --syn-type: #9a5b00;
+  --syn-prop: #0e7490;
+  --syn-tag: #c0262d;
+  --syn-op: #53626e;
+}
+:root[data-theme='dark'] {
+  --syn-com: #7f8c98;
+  --syn-kw: #c792ea;
+  --syn-str: #a5d6a7;
+  --syn-num: #f7a35c;
+  --syn-lit: #78b8ff;
+  --syn-fn: #82aaff;
+  --syn-type: #ffcb6b;
+  --syn-prop: #7fdbca;
+  --syn-tag: #f07178;
+  --syn-op: #97a8b4;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --syn-com: #7f8c98;
+    --syn-kw: #c792ea;
+    --syn-str: #a5d6a7;
+    --syn-num: #f7a35c;
+    --syn-lit: #78b8ff;
+    --syn-fn: #82aaff;
+    --syn-type: #ffcb6b;
+    --syn-prop: #7fdbca;
+    --syn-tag: #f07178;
+    --syn-op: #97a8b4;
+  }
+}

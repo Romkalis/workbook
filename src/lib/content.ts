@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Lesson, LessonMeta, NavStage, QuizItem, SearchEntry, Section, Subtopic } from './types';
 import { sectionTitle, toText } from './html';
+import { highlightCode } from './highlight';
 
 const LESSONS_DIR = path.join(process.cwd(), 'content', 'lessons');
 
@@ -27,7 +28,7 @@ function parseSection(raw: string): Section {
   return {
     id,
     title: sectionTitle(html),
-    html,
+    html: highlightCode(html),
     text: toText(parts[0]),
     subtopics,
     isSources: html.includes('class="sources"'),
