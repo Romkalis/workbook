@@ -31,6 +31,28 @@ export function useCatalogParams() {
   return { page, search, isCanonical: rawPage === String(page), setPage, setSearch };
 }</code></pre>
 <ul><li><a href="https://reactrouter.com/api/hooks/useSearchParams"><code>useSearchParams</code></a> возвращает объект <code>URLSearchParams</code> и функцию для замены. Часть адреса после <code>?</code> называют query-параметрами.</li><li><code>parsePage</code> защищает от <code>?page=abc</code>, <code>?page=-3</code> и <code>?page=2.5</code>: из адреса может прийти что угодно.</li><li><code>setPage</code> меняет один параметр и сохраняет остальные. <code>setSearch</code> собирает параметры заново: новый поиск всегда начинается с первой страницы.</li><li><code>isCanonical</code> отвечает, записан ли номер в адресе правильно.</li></ul>
+<details class="q"><summary>URLSearchParams и setSearchParams: методы</summary><div class="a">
+<p><a href="https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams"><code>URLSearchParams</code></a> — встроенный в браузер класс для строки после <code>?</code>. Он сам кодирует пробелы, кириллицу и <code>&amp;</code>.</p>
+<pre><code>const p = new URLSearchParams('?page=2&amp;tag=soup&amp;tag=hot');
+// конструктор принимает строку, объект { page: '2' } или массив пар [['page', '2']]
+
+p.get('page');        // '2' — всегда строка
+p.get('nope');        // null — параметра нет
+p.getAll('tag');      // ['soup', 'hot'] — повторяющийся ключ
+p.has('tag');         // true
+p.set('page', '3');   // заменить (все значения ключа)
+p.append('tag', 'x'); // добавить ещё одно значение
+p.delete('tag');      // убрать ключ
+p.toString();         // 'page=3' — без знака вопроса
+[...p];               // [['page', '3']] — перебирается как пары
+Object.fromEntries(p) // { page: '3' }</code></pre>
+<p>Функция из <code>useSearchParams</code> принимает новое значение (тот же набор, что конструктор) или функцию от старых параметров, а вторым аргументом — опции навигации:</p>
+<pre><code>const [params, setParams] = useSearchParams();
+setParams({ page: '1', search: 'soup' });            // запись в историю
+setParams((prev) =&gt; { prev.delete('search'); return prev; });
+setParams({ page: '1' }, { replace: true });         // без новой записи</code></pre>
+<p><code>replace: true</code> подходит для автоматических правок адреса и для поиска «по мере ввода», чтобы каждая буква не превращалась в шаг кнопки «Назад».</p>
+</div></details>
 <p>Проследим клик «Вперёд» на <code>/?page=1&amp;search=soup</code>. Вызов <code>setPage(2)</code> меняет адрес на <code>/?page=2&amp;search=soup</code>. Роутер перерисовывает компонент, хук читает <code>2</code>, меняется URL запроса, и приходит новая страница. Синхронизировать нечего.</p>
 <div class="warn"><b>Антипаттерн</b><p><code>useState(page)</code> плюс <code>useEffect</code>, который копирует туда параметр. Появляются две правды, между рендерами они расходятся, и кнопка «Назад» меняет адрес, но не список. Ментор спрашивает об этом прямо.</p></div>
 <h3 id="rr-path-query">Параметр пути или query</h3>

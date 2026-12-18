@@ -49,6 +49,18 @@ export function CatalogPage() {
   );
 }</code></pre>
 <p>Если номер в адресе неверный, компонент возвращает <a href="https://reactrouter.com/api/components/Navigate"><code>Navigate</code></a>. С <code>replace</code> исправленный адрес <b>заменяет</b> запись в истории. Без него кнопка «Назад» вернула бы на <code>/?page=abc</code>, оттуда снова перебросило бы вперёд, и уйти со страницы было бы нельзя.</p>
+<details class="q"><summary>Navigate и useNavigate: в чём разница</summary><div class="a">
+<pre><code>// во время отрисовки: компонент
+if (!user) return &lt;Navigate to="/login" replace state={{ from: location }} /&gt;;
+
+// по событию: функция
+const navigate = useNavigate();
+async function handleLogout() {
+  await logout();
+  navigate('/', { replace: true });
+}</code></pre>
+<p>Вызывать <code>navigate()</code> прямо в теле компонента нельзя: отрисовка не должна менять внешний мир, и React предупредит об этом. <code>Navigate</code> принимает те же пропсы, что <code>Link</code> (<code>to</code>, <code>replace</code>, <code>state</code>) и выполняет переход сразу после отрисовки.</p>
+</div></details>
 <pre><code>interface PaginationProps {
   page: number;
   pages: number;
@@ -95,5 +107,15 @@ export function SearchForm({ initial, onSearch }: SearchFormProps) {
   );
 }</code></pre>
 <p>Поле здесь <b>неконтролируемое</b>: пока пользователь печатает, значение хранит сам браузер, а в адрес оно попадает при отправке. Иначе каждая буква добавляла бы запись в историю.</p>
+<details class="q"><summary>FormData: как достать значения формы</summary><div class="a">
+<pre><code>const form = event.currentTarget;          // сама форма, а не кнопка
+const data = new FormData(form);           // собирает все поля с атрибутом name
+
+data.get('search');      // FormDataEntryValue | null: строка или File
+data.getAll('tags');     // все значения: группы чекбоксов, select multiple
+data.has('agree');       // невыбранный чекбокс в FormData не попадает вовсе
+Object.fromEntries(data) // { search: 'soup', … } — повторы ключей теряются</code></pre>
+<p>Поэтому в коде проверка <code>typeof value === 'string'</code>: TypeScript знает, что <code>get</code> может вернуть и файл, и <code>null</code>.</p>
+</div></details>
 <p>Зачем <code>key={search}</code> в <code>CatalogPage</code>? <code>defaultValue</code> читается один раз, при создании поля. Нажали «Назад», в адресе снова старый поиск, а в поле остался бы новый текст. Смена <code>key</code> заставляет React создать форму заново с правильным значением. Цена: после поиска поле теряет фокус. Если это мешает, делайте контролируемое поле и обновляйте его при смене адреса.</p>
 </section>
