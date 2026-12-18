@@ -1,6 +1,18 @@
 <section id="pf-usememo">
 <h2>useMemo: не считать заново</h2>
 <p><a href="https://react.dev/reference/react/useMemo"><code>useMemo</code></a> запоминает результат и пересчитывает его, только когда изменилась зависимость.</p>
+<details class="q"><summary>Сигнатура useMemo и как померить вычисление</summary><div class="a">
+<pre><code>const value = useMemo(
+  () =&gt; expensive(a, b), // функция без аргументов, возвращает результат
+  [a, b],                // зависимости: сравниваются через Object.is с прошлым рендером
+);
+
+// дорого ли это вообще?
+console.time('years');
+const years = getAvailableYears(data);
+console.timeEnd('years');   // years: 12.4 ms — стоит мемоизировать; 0.03 ms — нет</code></pre>
+<p>Первый рендер вычисляет значение всегда. Дальше React сравнивает каждую зависимость с прошлой: все совпали — отдаёт сохранённое значение, хотя бы одна изменилась — вызывает функцию снова. Пустой массив <code>[]</code> означает «посчитать один раз». React вправе выбросить кеш (например, в режиме разработки при правке файла), поэтому <code>useMemo</code> — оптимизация, а не гарантия: код должен работать и без него.</p>
+</div></details>
 <p>Годы зависят лишь от данных, а список колонок — вообще константа, и ему место вне компонента:</p>
 <pre><code>const availableColumns = getAvailableColumns();</code></pre>
 <pre><code>  const years = useMemo(() =&gt; (data ? getAvailableYears(data) : []), [data]);</code></pre>

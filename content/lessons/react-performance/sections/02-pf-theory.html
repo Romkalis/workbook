@@ -2,6 +2,24 @@
 <h2>Как React обновляет экран</h2>
 <ol class="plain"><li><b>Запуск.</b> Изменилось состояние компонента или контекст, который он читает. Рендерится он и <b>все его потомки</b>.</li><li><b>Render.</b> React вызывает функции компонентов и получает описание интерфейса. DOM ещё не тронут.</li><li><b>Сравнение</b> (reconciliation). Новое описание сравнивается с прошлым.</li><li><b>Commit.</b> В DOM попадают только различия.</li></ol>
 <p>Изменение пропсов само рендер не запускает: пропсы новые, потому что отрендерился родитель. И рендер не значит изменение DOM: React мог вызвать тысячу функций и не найти разницы. Само по себе это не страшно. Плохо, когда функции тяжёлые или их очень много.</p>
+<details class="q"><summary>Пример: кто рендерится после клика</summary><div class="a">
+<pre><code>function App() {
+  const [count, setCount] = useState(0);
+  console.log('App');
+  return (
+    &lt;&gt;
+      &lt;button onClick={() =&gt; setCount(count + 1)}&gt;{count}&lt;/button&gt;
+      &lt;Header /&gt;          {/* пропсов нет, но всё равно рендерится */}
+      &lt;List items={items} /&gt;
+    &lt;/&gt;
+  );
+}
+function Header() { console.log('Header'); return &lt;h1&gt;Страны&lt;/h1&gt;; }
+function List({ items }) { console.log('List'); return …; }
+
+// клик → в консоли: App, Header, List</code></pre>
+<p>У <code>Header</code> нет пропсов, а <code>items</code> — тот же массив, но оба компонента всё равно вызываются: по умолчанию React рендерит всё поддерево изменившегося компонента. В DOM при этом изменится только текст кнопки. Чтобы React пропустил <code>Header</code> и <code>List</code>, их оборачивают в <code>memo</code> (ниже по уроку) или выносят состояние ниже.</p>
+</div></details>
 <h3 id="pf-types">Три разные болезни</h3>
 <div class="tbl"><table><thead><tr><th>Симптом</th><th>Причина</th><th>Лекарство</th></tr></thead><tbody><tr><td>Компонент медленно считает</td><td>тяжёлое вычисление при каждом рендере</td><td><code>useMemo</code></td></tr><tr><td>Рендерится то, что не менялось</td><td>новые ссылки в пропсах, нет <code>memo</code></td><td><code>memo</code> вместе с <code>useCallback</code></td></tr><tr><td>Элементов слишком много</td><td>тысячи узлов DOM</td><td>виртуализация</td></tr></tbody></table></div>
 </section>
