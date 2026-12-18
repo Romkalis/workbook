@@ -43,6 +43,25 @@ export function useTheme(): ThemeContextValue {
 }</code></pre>
 <ol class="plain"><li><code>createContext(null)</code> создаёт контекст без значения. <code>null</code> нужен, чтобы отличить «провайдера нет».</li><li><code>useState(getInitialTheme)</code> получает <b>функцию</b>, а не результат: чтение <code>localStorage</code> случится один раз. Порядок: выбор пользователя, затем системная настройка.</li><li>Эффект ставит <code>data-theme</code> на <code>&lt;html&gt;</code>. Это единственная прямая работа с DOM, которую условие разрешает, и именно в <code>useEffect</code>.</li><li><code>useMemo</code> держит один и тот же объект, пока тема не изменилась. Без него любой рендер провайдера создавал бы новый объект и перерисовывал всех читателей.</li><li><code>useTheme</code> бросает понятную ошибку, если забыли провайдер.</li></ol>
 <p>Запись <code>&lt;ThemeContext value={…}&gt;</code> без <code>.Provider</code> и функция <a href="https://react.dev/reference/react/use"><code>use</code></a> появились в React 19. В отличие от <code>useContext</code>, <code>use</code> можно вызывать внутри условия.</p>
+<details class="q"><summary>Context API и matchMedia: все части</summary><div class="a">
+<pre><code>const Ctx = createContext(defaultValue);  // defaultValue — если провайдера выше нет
+
+&lt;Ctx value={v}&gt;…&lt;/Ctx&gt;                  // React 19
+&lt;Ctx.Provider value={v}&gt;…&lt;/Ctx.Provider&gt; // до React 19, работает и сейчас
+
+const v1 = useContext(Ctx);               // только на верхнем уровне компонента
+const v2 = use(Ctx);                      // можно внутри if; use принимает и промис</code></pre>
+<p>Ближайший провайдер выше по дереву побеждает: вложенный <code>&lt;ThemeContext value=…&gt;</code> переопределит тему для своей части страницы.</p>
+<p><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/matchMedia"><code>matchMedia(query)</code></a> возвращает объект <code>MediaQueryList</code>: <code>matches</code> отвечает, подходит ли запрос сейчас, а событие <code>change</code> сообщает о переключении. Если тема должна следовать за системой и после загрузки страницы, подпишитесь:</p>
+<pre><code>useEffect(() =&gt; {
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const onChange = (e: MediaQueryListEvent) =&gt; {
+    if (!localStorage.getItem('theme')) setTheme(e.matches ? 'dark' : 'light');
+  };
+  mq.addEventListener('change', onChange);
+  return () =&gt; mq.removeEventListener('change', onChange);
+}, []);</code></pre>
+</div></details>
 <p>Дальше работает CSS: цвета берутся из переменных, и компонентам не нужно знать о теме.</p>
 <pre><code>:root { --bg: #fff; --text: #1b1b1b; }
 [data-theme='dark'] { --bg: #16181c; --text: #f1f1f1; }
