@@ -3,4 +3,17 @@
 <p>Без рабочей ссылки снимают 20 баллов (кроме Task 7, там деплоя нет). Подойдут Netlify, Vercel или GitHub Pages. Частая беда: главная открывается, а <code>/about</code> после обновления страницы отдаёт 404. Сервер ищет файл <code>about</code>, но в SPA есть только <code>index.html</code>, остальное рисует JavaScript. Нужен <b>fallback</b>: на любой незнакомый адрес отдавать <code>index.html</code>. Что такое SPA, объяснено в уроке <a href="/lessons/single-page-application">Single Page Application</a>.</p>
 <div class="tbl"><table><thead><tr><th>Хостинг</th><th>Настройка</th></tr></thead><tbody><tr><td>Netlify</td><td>файл <code>public/_redirects</code> со строкой <code>/* /index.html 200</code></td></tr><tr><td>Vercel</td><td><code>vercel.json</code>: <code>{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }</code></td></tr><tr><td>GitHub Pages</td><td>после сборки скопировать <code>dist/index.html</code> в <code>dist/404.html</code>; в <code>vite.config.ts</code> задать <code>base: '/имя-репозитория/'</code></td></tr></tbody></table></div>
 <p>На GitHub Pages приложение живёт в подпапке, поэтому роутеру тоже нужен префикс: <code>basename: import.meta.env.BASE_URL</code>. Страница из <code>404.html</code> откроется, но с кодом ответа 404: пользователь не заметит, а вкладка Network покажет.</p>
+<details class="q"><summary>Пример: basename в роутере и base в Vite</summary><div class="a">
+<pre><code>// vite.config.ts
+export default defineConfig({
+  base: '/rs-react-app/',        // все пути к JS и CSS получат этот префикс
+  plugins: [react()],
+});
+
+// router.tsx
+const router = createBrowserRouter(routes, {
+  basename: import.meta.env.BASE_URL, // '/rs-react-app/' в сборке, '/' в dev
+});</code></pre>
+<p>Vite подставляет значение <code>base</code> в <code>import.meta.env.BASE_URL</code>, так что префикс указывается в одном месте. Без <code>basename</code> роутер увидит адрес <code>/rs-react-app/about</code>, не найдёт такого маршрута и покажет 404 уже внутри приложения.</p>
+</div></details>
 </section>

@@ -7,6 +7,24 @@ test('страница открывается', async ({ page }) =&gt; {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Рецепты' })).toBeVisible();
 });</code></pre>
+<details class="q"><summary>Основные методы Playwright</summary><div class="a">
+<p>Тест получает объект <code>page</code> — вкладку браузера. Элементы ищутся <b>локаторами</b>: локатор не ищет элемент сразу, а описывает, как его найти, и ищет заново при каждом действии. Поэтому он не «протухает», если React перерисовал узел.</p>
+<pre><code>await page.goto('/characters?page=2');     // относительно baseURL из конфига
+
+const search = page.getByRole('searchbox'); // те же роли, что в RTL
+await search.fill('rick');                  // очистить и вписать
+await search.press('Enter');
+await page.getByRole('link', { name: 'Rick Sanchez' }).click();
+await page.getByLabel('Status').selectOption('alive');
+await page.goBack();                        // кнопка «Назад»
+
+const cards = page.getByRole('listitem');
+await expect(cards).toHaveCount(20);
+await expect(cards.first()).toContainText('Rick');
+await expect(page).toHaveURL(/page=2/);
+await expect(page.getByRole('alert')).toBeHidden();</code></pre>
+<p>Если по роли найдено больше одного элемента, действие упадёт с ошибкой strict mode. Уточняйте <code>name</code> или берите <code>.first()</code>, <code>.nth(i)</code>, <code>.filter({ hasText: '…' })</code>. Код теста можно записать мышью: <code>pnpm exec playwright codegen localhost:4173</code>.</p>
+</div></details>
 <h3 id="rcs-wait">Ожидание без пауз</h3>
 <p>Проверки вида <code>await expect(locator).toBeVisible()</code> повторяются сами, пока условие не выполнится или не выйдет время. Клик тоже ждёт, пока кнопка станет видимой и активной. Поэтому <code>page.waitForTimeout(1000)</code> не нужен: на быстрой машине он тратит секунду зря, на медленной её не хватает, и тест становится <b>flaky</b> (падает через раз).</p>
 <h3 id="rcs-mock">Подмена сети</h3>
@@ -14,6 +32,23 @@ test('страница открывается', async ({ page }) =&gt; {
 <pre><code>await page.route('https://api.example.com/**', (route) =&gt;
   route.fulfill({ json: { items: [], total: 0 } }),
 );</code></pre>
+<details class="q"><summary>page.route: что принимает и что можно ответить</summary><div class="a">
+<p><code>page.route(url, handler)</code> принимает шаблон адреса (glob-строку с <code>*</code> и <code>**</code>, регулярное выражение или функцию от <code>URL</code>) и обработчик. Обработчик получает объект <code>route</code> и обязан вызвать один из трёх методов:</p>
+<div class="tbl"><table><thead><tr><th>Метод</th><th>Что делает</th></tr></thead><tbody>
+<tr><td><code>route.fulfill({ status?, json?, body?, headers? })</code></td><td>отвечает сам, запрос в сеть не уходит</td></tr>
+<tr><td><code>route.abort()</code></td><td>обрывает запрос, как при пропавшем интернете (<code>fetch</code> отклонится с ошибкой)</td></tr>
+<tr><td><code>route.continue()</code></td><td>пропускает запрос дальше, можно поменять адрес или заголовки</td></tr>
+</tbody></table></div>
+<pre><code>// разные ответы в зависимости от параметров запроса
+await page.route('**/api/character/**', async (route) =&gt; {
+  const url = new URL(route.request().url());
+  if (url.searchParams.get('name') === 'zzz') {
+    return route.fulfill({ status: 404, json: { error: 'There is nothing here' } });
+  }
+  await new Promise((r) =&gt; setTimeout(r, 300)); // успеть увидеть «Загрузка…»
+  return route.fulfill({ json: fixture });
+});</code></pre>
+</div></details>
 <p>Подмену включают <b>до</b> <code>page.goto</code>, иначе первый запрос успеет уйти в сеть. Так же проверяют ошибку (<code>route.fulfill({ status: 500 })</code>) и загрузку (небольшая пауза внутри обработчика).</p>
 <div class="note"><p>Каждый тест получает чистый профиль браузера: <code>localStorage</code> и cookie от соседнего теста не видны. Специально очищать их не надо.</p></div>
 </section>
