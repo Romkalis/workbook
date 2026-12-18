@@ -33,4 +33,28 @@ export function FilteredList({ items }: { items: string[] }) {
 <p><code>memo</code> тут обязателен, и это не нарушение правил задания: без него список рендерился бы уже в первом, срочном проходе, и весь приём терял бы смысл. Документация React говорит об этом прямо.</p>
 <div class="tbl"><table><thead><tr><th></th><th>Что откладывает</th><th>Ждёт фиксированное время</th></tr></thead><tbody><tr><td><code>useDeferredValue</code></td><td>рендер по готовому значению</td><td>нет</td></tr><tr><td><code>useTransition</code></td><td>обновление, которое вы сами запускаете; даёт <code>isPending</code></td><td>нет</td></tr><tr><td>debounce</td><td>вызов функции, например запрос</td><td>да</td></tr></tbody></table></div>
 <p>Число запросов к серверу <code>useDeferredValue</code> не уменьшает, для этого нужен debounce.</p>
+<details class="q"><summary>Примеры: useTransition и debounce рядом</summary><div class="a">
+<pre><code>// useTransition: вы сами помечаете обновление как несрочное
+const [isPending, startTransition] = useTransition();
+
+function handleChange(e) {
+  setQuery(e.target.value);            // срочно: поле
+  startTransition(() =&gt; {
+    setFilter(e.target.value);         // несрочно: список, можно прервать
+  });
+}
+// isPending === true, пока несрочный рендер не закончен
+
+// debounce: ждём паузу в наборе, потом один раз запускаем
+function useDebounced&lt;T&gt;(value: T, ms: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() =&gt; {
+    const id = setTimeout(() =&gt; setDebounced(value), ms);
+    return () =&gt; clearTimeout(id);    // новая буква — старый таймер отменён
+  }, [value, ms]);
+  return debounced;
+}
+const debouncedQuery = useDebounced(query, 300); // в ключ запроса</code></pre>
+<p><code>useDeferredValue</code> берёт значение, которое у вас уже есть, а <code>useTransition</code> оборачивает сам вызов <code>setState</code>, поэтому подходит, когда значение рождается в обработчике. Оба не ждут фиксированное время: на быстром компьютере отложенный рендер случится почти сразу.</p>
+</div></details>
 </section>

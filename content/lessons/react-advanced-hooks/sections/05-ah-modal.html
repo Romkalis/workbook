@@ -76,5 +76,35 @@ export function Modal({ title, onClose, children }: ModalProps) {
 <p>Эффект запоминает <code>document.activeElement</code> — элемент, который был в фокусе до открытия, — и переводит фокус на окно. Функция очистки при закрытии возвращает его назад. Поэтому окно показывают условием <code>{isOpen &amp;&amp; &lt;Modal /&gt;}</code>: закрытие равно размонтированию.</p>
 <p><code>handleKeyDown</code> вмешивается только на краях. На последнем элементе Tab ведёт на первый, на первом Shift+Tab — на последний. В середине работает браузер. <code>event.stopPropagation()</code> на Escape нужен для вложенных окон: закроется только верхнее.</p>
 <div class="note"><b>А как же dialog?</b><p>Браузерный <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog"><code>&lt;dialog&gt;</code></a> с <code>showModal()</code> многое делает сам, и в обычном проекте разумно начать с него. Задание прямо просит портал и фокус через <code>useRef</code>, потому что тренирует их.</p></div>
+<details class="q"><summary>Как то же окно выглядит на &lt;dialog&gt;</summary><div class="a">
+<pre><code>function Dialog({ open, title, onClose, children }) {
+  const ref = useRef&lt;HTMLDialogElement&gt;(null);
+
+  useEffect(() =&gt; {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open &amp;&amp; !dialog.open) dialog.showModal(); // модально: фон неактивен, фокус внутри
+    if (!open &amp;&amp; dialog.open) dialog.close();
+  }, [open]);
+
+  return (
+    &lt;dialog ref={ref} aria-labelledby="dlg-title" onClose={onClose}&gt;
+      &lt;h2 id="dlg-title"&gt;{title}&lt;/h2&gt;
+      {children}
+      &lt;form method="dialog"&gt;&lt;button&gt;Закрыть&lt;/button&gt;&lt;/form&gt;
+    &lt;/dialog&gt;
+  );
+}</code></pre>
+<div class="tbl"><table><thead><tr><th>API</th><th>Что делает</th></tr></thead><tbody>
+<tr><td><code>showModal()</code></td><td>открыть поверх всего (top layer), остальная страница становится инертной, Escape закрывает</td></tr>
+<tr><td><code>show()</code></td><td>открыть без модальности</td></tr>
+<tr><td><code>close(returnValue?)</code></td><td>закрыть, фокус вернётся на прежний элемент</td></tr>
+<tr><td><code>open</code></td><td>открыт ли сейчас</td></tr>
+<tr><td>событие <code>close</code></td><td>окно закрылось любым способом</td></tr>
+<tr><td>событие <code>cancel</code></td><td>нажали Escape, можно отменить через <code>preventDefault</code></td></tr>
+<tr><td><code>::backdrop</code></td><td>CSS-псевдоэлемент для затемнения фона</td></tr>
+</tbody></table></div>
+<p>Порталу не нужен: top layer и так выше любого <code>z-index</code>. Ловушку фокуса и возврат фокуса браузер делает сам. Сравните с ручным вариантом выше — это хорошая тема для журнала.</p>
+</div></details>
 <p>Прокрутку страницы под окном наш пример не блокирует: это одна из <a href="#ah-t-lock">задач</a>.</p>
 </section>

@@ -2,6 +2,15 @@
 <h2>Подсказка: измерить до показа</h2>
 <p>Чтобы поставить подсказку рядом с кнопкой, нужно знать её размер, а он известен только после появления в DOM. С <code>useEffect</code> пользователь на миг увидел бы её в углу. <a href="https://react.dev/reference/react/useLayoutEffect"><code>useLayoutEffect</code></a> срабатывает <b>после</b> изменения DOM, но <b>до</b> отрисовки на экране:</p>
 <ol class="plain"><li>React вставил подсказку в точку <code>0, 0</code>.</li><li><code>useLayoutEffect</code> измерил её и вызвал <code>setPosition</code>.</li><li>React сразу перерисовал с новыми координатами.</li><li>Браузер показал только последний результат.</li></ol>
+<details class="q"><summary>useEffect и useLayoutEffect по шагам, getBoundingClientRect</summary><div class="a">
+<div class="tbl"><table><thead><tr><th>Шаг</th><th>useEffect</th><th>useLayoutEffect</th></tr></thead><tbody>
+<tr><td>1. React вычислил разметку</td><td colspan="2">одинаково</td></tr>
+<tr><td>2. Изменения записаны в DOM</td><td colspan="2">одинаково</td></tr>
+<tr><td>3.</td><td>браузер рисует кадр</td><td>эффект: измерить, вызвать setState, React перерисовывает синхронно</td></tr>
+<tr><td>4.</td><td>эффект: измерить, setState, ещё один кадр — видно «прыжок»</td><td>браузер рисует уже правильный кадр</td></tr>
+</tbody></table></div>
+<p><code>element.getBoundingClientRect()</code> возвращает <code>DOMRect</code> с полями <code>top</code>, <code>left</code>, <code>right</code>, <code>bottom</code>, <code>width</code>, <code>height</code>, <code>x</code>, <code>y</code>. Координаты считаются от видимой области окна (viewport), а не от начала документа, поэтому они меняются при прокрутке и подходят к <code>position: fixed</code>.</p>
+</div></details>
 <pre><code>import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 

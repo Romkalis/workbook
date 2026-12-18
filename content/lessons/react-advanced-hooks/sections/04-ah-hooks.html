@@ -1,6 +1,18 @@
 <section id="ah-hooks">
 <h2>Свои хуки</h2>
 <p><b>Свой хук</b> — функция, которая использует другие хуки и начинается с <code>use</code>. Имя важно: по нему линтер проверяет правила. Хуки вызывают только на верхнем уровне, не в условиях и циклах, потому что React узнаёт их по порядку вызова.</p>
+<details class="q"><summary>Почему хук нельзя вызвать в условии</summary><div class="a">
+<pre><code>function Profile({ user }) {
+  if (!user) return null;           // ранний выход
+  const [tab, setTab] = useState(); // ✗ на одних рендерах вызывается, на других нет
+}
+
+function Profile({ user }) {
+  const [tab, setTab] = useState(); // ✓ хуки всегда в одном порядке
+  if (!user) return null;
+}</code></pre>
+<p>React хранит состояния компонента списком: первый <code>useState</code> — ячейка 0, второй — ячейка 1. Если один вызов пропадёт, все следующие получат чужие ячейки. Линтер ловит это правилом <code>rules-of-hooks</code>, а единственное исключение — <code>use</code>, его можно вызывать в условии.</p>
+</div></details>
 <pre><code>import { useEffect, useEffectEvent, useSyncExternalStore, type RefObject } from 'react';
 
 export function useOnClickOutside(ref: RefObject&lt;HTMLElement | null&gt;, handler: () =&gt; void) {
@@ -40,4 +52,25 @@ export function useMediaQuery(query: string): boolean {
 }</code></pre>
 <p><a href="https://react.dev/reference/react/useEffectEvent"><code>useEffectEvent</code></a> (стабилен с React 19.2) решает старую проблему: обработчик хочет видеть свежие пропсы, но подписываться заново на каждый рендер не нужно. Эффект подписан один раз, а <code>onOutside</code> всегда вызывает последнюю версию. Такую функцию не указывают в зависимостях и вызывают только из эффекта.</p>
 <p><code>useMediaQuery</code> построен на <a href="https://react.dev/reference/react/useSyncExternalStore"><code>useSyncExternalStore</code></a>. Первая функция подписывается и возвращает отписку, вторая читает значение. React сам гарантирует, что в одном рендере все компоненты увидят одно и то же. Обратное называют <b>tearing</b> («разрыв»).</p>
+<details class="q"><summary>Сигнатура useSyncExternalStore и пример со своим стором</summary><div class="a">
+<pre><code>const value = useSyncExternalStore(
+  subscribe,          // (onChange) =&gt; unsubscribe: вызывайте onChange при каждом изменении
+  getSnapshot,        // () =&gt; текущее значение; одинаковое значение — одна и та же ссылка
+  getServerSnapshot?, // () =&gt; значение при серверном рендере (Next.js)
+);</code></pre>
+<pre><code>// онлайн или офлайн: источник — события браузера
+function subscribe(onChange: () =&gt; void) {
+  window.addEventListener('online', onChange);
+  window.addEventListener('offline', onChange);
+  return () =&gt; {
+    window.removeEventListener('online', onChange);
+    window.removeEventListener('offline', onChange);
+  };
+}
+
+export function useOnline() {
+  return useSyncExternalStore(subscribe, () =&gt; navigator.onLine, () =&gt; true);
+}</code></pre>
+<p><code>subscribe</code> объявлен вне компонента: если создавать его заново в каждом рендере, React будет отписываться и подписываться каждый раз. Так же устроены Zustand и Redux внутри.</p>
+</div></details>
 </section>

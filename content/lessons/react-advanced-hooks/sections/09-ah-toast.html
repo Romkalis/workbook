@@ -32,4 +32,25 @@ export function showToast(text: string, duration = 3000) {
 export const useToasts = () =&gt; useSyncExternalStore(subscribe, () =&gt; toasts);</code></pre>
 <p><code>showToast</code> можно вызвать откуда угодно, даже не из компонента. Важная деталь: <code>emit</code> всегда создаёт новый массив. React сравнивает снимки по ссылке, и <code>push</code> в старый массив он бы не заметил. А если функция чтения создаёт новый массив при каждом вызове, рендер уйдёт в бесконечный цикл.</p>
 <p><b>Render props</b> — старый способ делиться логикой: компонент получает функцию и вызывает её вместо <code>children</code>, <code>&lt;Mouse&gt;{(pos) =&gt; …}&lt;/Mouse&gt;</code>. Сейчас то же делает свой хук, <code>const pos = useMouse()</code>, без лишней вложенности. Знать паттерн нужно, чтобы читать чужой код.</p>
+<details class="q"><summary>Render props и хук: одна логика двумя способами</summary><div class="a">
+<pre><code>// render props
+function Mouse({ children }: { children: (pos: { x: number; y: number }) =&gt; ReactNode }) {
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  return &lt;div onPointerMove={(e) =&gt; setPos({ x: e.clientX, y: e.clientY })}&gt;{children(pos)}&lt;/div&gt;;
+}
+&lt;Mouse&gt;{(pos) =&gt; &lt;p&gt;{pos.x}, {pos.y}&lt;/p&gt;}&lt;/Mouse&gt;
+
+// свой хук
+function useMouse() {
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  useEffect(() =&gt; {
+    const onMove = (e: PointerEvent) =&gt; setPos({ x: e.clientX, y: e.clientY });
+    window.addEventListener('pointermove', onMove);
+    return () =&gt; window.removeEventListener('pointermove', onMove);
+  }, []);
+  return pos;
+}
+const pos = useMouse();</code></pre>
+<p>Render props до сих пор встречаются там, где компоненту нужно отдать данные и одновременно добавить разметку, например в виртуальных списках: <code>&lt;List&gt;{({ index, style }) =&gt; …}&lt;/List&gt;</code>.</p>
+</div></details>
 </section>
