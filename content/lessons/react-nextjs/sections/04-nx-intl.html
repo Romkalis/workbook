@@ -32,6 +32,28 @@ export const config = {
   "Catalog": { "page": "Страница {page} из {pages}", "search": "Поиск" }
 }</code></pre>
 <p>Подстановка делается вторым аргументом: <code>t('page', { page: 2, pages: 9 })</code>. Не склеивайте фразу из кусков: в другом языке порядок слов иной.</p>
+<details class="q"><summary>API next-intl: переводы на сервере и клиенте, множественное число</summary><div class="a">
+<pre><code>// клиентский или синхронный серверный компонент
+const t = useTranslations('Catalog');
+t('title');                           // "Рецепты"
+t('page', { page: 2, pages: 9 });     // "Страница 2 из 9"
+
+// async серверный компонент, generateMetadata, server action
+const t = await getTranslations('Catalog');
+const locale = await getLocale();     // в компоненте: useLocale()
+
+// форматирование по правилам языка
+const format = useFormatter();
+format.number(1234.5, { style: 'currency', currency: 'EUR' }); // "1 234,50 €" в ru
+format.dateTime(date, { dateStyle: 'long' });</code></pre>
+<p>Множественное число пишется в самом сообщении в формате ICU: в русском у числа три формы, в английском две, и код компонента об этом не знает.</p>
+<pre><code>// ru.json
+"found": "{count, plural, =0 {Ничего не найдено} one {Найден # рецепт} few {Найдено # рецепта} many {Найдено # рецептов} other {Найдено # рецепта}}"
+// en.json
+"found": "{count, plural, =0 {Nothing found} one {# recipe found} other {# recipes found}}"
+
+t('found', { count: 22 }); // "Найдено 22 рецепта"</code></pre>
+</div></details>
 <h3 id="nx-navigation">Ссылки и переключатель</h3>
 <pre><code>import { createNavigation } from 'next-intl/navigation';
 import { routing } from './routing';

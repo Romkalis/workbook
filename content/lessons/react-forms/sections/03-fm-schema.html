@@ -1,6 +1,32 @@
 <section id="fm-schema">
 <h2>Одна схема на две формы</h2>
 <p><b>Схема</b> описывает правильные данные, и из неё получается и проверка, и тип TypeScript. Основы есть в <a href="/lessons/zod">уроке о Zod</a>, здесь — то, что нужно формам.</p>
+<details class="q"><summary>Шпаргалка Zod для форм</summary><div class="a">
+<pre><code>import { z } from 'zod';
+
+const schema = z.object({
+  name: z.string().trim().min(1, 'Введите имя').regex(/^\p{Lu}/u, 'С заглавной буквы'),
+  email: z.email('Неверная почта'),
+  age: z.coerce.number().int().min(0),     // coerce: Number(значение) перед проверкой
+  gender: z.enum(['male', 'female']),
+  terms: z.literal(true, 'Нужно согласие'),
+  password: z.string().min(8),
+  confirm: z.string(),
+}).refine((d) =&gt; d.password === d.confirm, { message: 'Пароли не совпадают', path: ['confirm'] });
+
+type Data = z.infer&lt;typeof schema&gt;;       // то же, что z.output
+
+const result = schema.safeParse(input);
+if (result.success) {
+  result.data;                             // проверенные и преобразованные данные
+} else {
+  z.flattenError(result.error);
+  // { formErrors: [], fieldErrors: { email: ['Неверная почта'], confirm: ['Пароли не совпадают'] } }
+}
+
+schema.parse(input);                       // то же, но бросает ZodError при ошибке</code></pre>
+<p>Цепочки читаются слева направо: <code>z.string().trim().min(1)</code> — «строка, обрезать пробелы, потом проверить длину». <code>pipe</code> соединяет две схемы: выход первой становится входом второй, так сделан «непустая строка → число» для возраста.</p>
+</div></details>
 <pre><code>import { z } from 'zod';
 
 export const MAX_PHOTO_BYTES = 1024 * 1024;
@@ -60,6 +86,27 @@ export type FieldErrors = Partial&lt;Record&lt;keyof MemberData, string[]&gt;&gt
 <p>Почему <code>makeMemberSchema</code> — функция? Список городов лежит в сторе и может загрузиться позже, поэтому схема получает его аргументом.</p>
 <p><code>z.input</code> и <code>z.output</code> — два разных типа. На входе возраст строка, на выходе число. <code>FieldErrors</code> берёт имена полей из выхода схемы, и опечатка в имени станет ошибкой компиляции.</p>
 <h3 id="fm-yup">Вариант на Yup</h3>
+<details class="q"><summary>Та же схема на Yup</summary><div class="a">
+<pre><code>import * as yup from 'yup';
+
+const schema = yup.object({
+  name: yup.string().trim().required('Введите имя').matches(/^\p{Lu}/u, 'С заглавной буквы'),
+  email: yup.string().email('Неверная почта').required(),
+  age: yup.number().typeError('Введите число').integer().min(0).required(),
+  password: yup.string().min(8).required(),
+  confirm: yup.string().oneOf([yup.ref('password')], 'Пароли не совпадают').required(),
+});
+
+type Data = yup.InferType&lt;typeof schema&gt;;
+
+try {
+  const data = await schema.validate(input, { abortEarly: false }); // промис
+} catch (err) {
+  if (err instanceof yup.ValidationError) {
+    err.inner.map((e) =&gt; [e.path, e.message]); // все ошибки по полям
+  }
+}</code></pre>
+</div></details>
 <pre><code>import * as yup from 'yup';
 
 export const makeYupSchema = (cities: string[]) =&gt;

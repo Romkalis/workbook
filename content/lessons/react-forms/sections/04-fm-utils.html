@@ -14,6 +14,23 @@ export function passwordStrength(password: string): number {
   return checks.filter((check) =&gt; check.test(password)).length;
 }</code></pre>
 <p><b>base64</b> — запись двоичных данных буквами и цифрами. Такую строку можно положить в стор и сразу отдать в <code>&lt;img src&gt;</code>. <a href="https://developer.mozilla.org/en-US/docs/Web/API/FileReader"><code>FileReader</code></a> читает файл асинхронно и сообщает о готовности событием, мы оборачиваем его в <a href="/lessons/async-js">промис</a>.</p>
+<details class="q"><summary>FileReader и альтернатива URL.createObjectURL</summary><div class="a">
+<pre><code>function readAsDataUrl(file: File): Promise&lt;string&gt; {
+  return new Promise((resolve, reject) =&gt; {
+    const reader = new FileReader();
+    reader.onload = () =&gt; resolve(reader.result as string); // 'data:image/png;base64,iVBOR…'
+    reader.onerror = () =&gt; reject(reader.error);
+    reader.readAsDataURL(file);   // также readAsText(file), readAsArrayBuffer(file)
+  });
+}
+
+// у File (наследник Blob) есть свои поля
+file.name;   // 'cat.png'
+file.size;   // байты
+file.type;   // 'image/png' — по расширению
+await file.text(); await file.arrayBuffer(); // современные промис-методы без FileReader</code></pre>
+<p>Для одного только предпросмотра base64 не нужен: <code>URL.createObjectURL(file)</code> сразу даёт короткую ссылку вида <code>blob:http://…</code>, которую можно отдать в <code>&lt;img src&gt;</code>. Но она живёт только до перезагрузки страницы и требует <code>URL.revokeObjectURL(url)</code>, когда больше не нужна. В стор и <code>localStorage</code> её класть бесполезно, поэтому в задании base64.</p>
+</div></details>
 <p>Строка base64 примерно на треть длиннее файла, а в <code>localStorage</code> всего около 5 МБ. Отсюда ограничение в 1 МБ, и поэтому сохранять историю с фотографиями между перезагрузками рискованно.</p>
 <p><code>passwordStrength</code> считает, сколько видов символов есть: цифра, заглавная, строчная, специальный. <code>\p{Lu}</code> — любая заглавная буква Unicode, работает и для кириллицы.</p>
 </section>

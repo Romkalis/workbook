@@ -17,6 +17,25 @@ src/app/
     [...rest]/page.tsx           все остальные адреса</code></pre>
 <p><code>[locale]</code> — динамический сегмент: <code>/ru</code> даст <code>locale = 'ru'</code>. <code>[...rest]</code> ловит любой остаток пути. Стартовые <code>src/app/layout.tsx</code> и <code>page.tsx</code> переносятся внутрь <code>[locale]</code>, тест <code>page.test.tsx</code> — вместе с ними.</p>
 <h3 id="nx-config">Настройки</h3>
+<details class="q"><summary>Специальные файлы App Router</summary><div class="a">
+<div class="tbl"><table><thead><tr><th>Файл</th><th>Роль</th></tr></thead><tbody>
+<tr><td><code>page.tsx</code></td><td>делает папку адресом, содержимое страницы</td></tr>
+<tr><td><code>layout.tsx</code></td><td>общая рамка, не перерисовывается при переходах внутри</td></tr>
+<tr><td><code>loading.tsx</code></td><td>показывается, пока страница грузится (неявный <code>Suspense</code>)</td></tr>
+<tr><td><code>error.tsx</code></td><td>ловит исключения в сегменте, клиентский</td></tr>
+<tr><td><code>not-found.tsx</code></td><td>показывается при вызове <code>notFound()</code></td></tr>
+<tr><td><code>route.ts</code></td><td>обработчик HTTP-запросов вместо страницы (API)</td></tr>
+<tr><td><code>template.tsx</code></td><td>как layout, но создаётся заново при каждом переходе</td></tr>
+</tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Папка</th><th>Адрес</th><th>params</th></tr></thead><tbody>
+<tr><td><code>about/</code></td><td><code>/about</code></td><td>—</td></tr>
+<tr><td><code>[locale]/</code></td><td><code>/ru</code></td><td><code>{ locale: 'ru' }</code></td></tr>
+<tr><td><code>[...rest]/</code></td><td><code>/a/b</code></td><td><code>{ rest: ['a', 'b'] }</code></td></tr>
+<tr><td><code>[[...rest]]/</code></td><td>и <code>/</code>, и <code>/a/b</code></td><td><code>{ rest?: string[] }</code></td></tr>
+<tr><td><code>(group)/</code></td><td>в адрес не входит</td><td>— группирует файлы, свой layout</td></tr>
+<tr><td><code>_private/</code></td><td>не маршрут</td><td>— для компонентов рядом со страницами</td></tr>
+</tbody></table></div>
+</div></details>
 <pre><code>import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
@@ -34,4 +53,23 @@ const nextConfig: NextConfig = {
 export default createNextIntlPlugin()(nextConfig);</code></pre>
 <p>Первые три опции пришли из шаблона. Самая заметная — <a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheComponents"><code>cacheComponents</code></a>. Она меняет правила, и многие статьи под неё не подходят:</p>
 <ul><li>Запросы по умолчанию <b>не кешируются</b>. Хотите кеш — пишете <code>'use cache'</code>.</li><li>Страница собирается из частей: статическая оболочка готова заранее, а динамическое подставляется при запросе. Это Partial Prerendering.</li><li>Всё, что зависит от запроса (<code>searchParams</code>, <code>cookies()</code>), должно лежать внутри <code>&lt;Suspense&gt;</code>. Иначе сборка остановится с ошибкой.</li><li><code>export const dynamic = 'force-static'</code> и <code>revalidate</code> из старых статей с этой опцией не работают.</li></ul>
+<details class="q"><summary>Пример: статическая оболочка и динамическая часть</summary><div class="a">
+<pre><code>export default function Page({ searchParams }: PageProps&lt;'/[locale]'&gt;) {
+  return (
+    &lt;&gt;
+      &lt;h1&gt;Рецепты&lt;/h1&gt;                         {/* попадёт в оболочку при сборке */}
+      &lt;Suspense fallback={&lt;p&gt;Загрузка…&lt;/p&gt;}&gt;  {/* fallback тоже в оболочке */}
+        &lt;Results searchParams={searchParams} /&gt; {/* рендерится на каждый запрос */}
+      &lt;/Suspense&gt;
+    &lt;/&gt;
+  );
+}
+
+async function Results({ searchParams }: { searchParams: Promise&lt;Record&lt;string, string | string[] | undefined&gt;&gt; }) {
+  const { search } = await searchParams;    // зависит от запроса — значит, динамика
+  const data = await searchRecipes(String(search ?? ''));
+  return &lt;ul&gt;{data.map((r) =&gt; &lt;li key={r.id}&gt;{r.name}&lt;/li&gt;)}&lt;/ul&gt;;
+}</code></pre>
+<p>Если убрать <code>Suspense</code>, Next.js не сможет отделить статическую часть и остановит сборку с ошибкой про доступ к данным запроса вне границы <code>Suspense</code>. <code>Suspense</code> здесь — граница между «готово заранее» и «считаем при запросе».</p>
+</div></details>
 </section>

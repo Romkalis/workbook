@@ -3,6 +3,22 @@
 <p><b>Состояние</b> — данные, при изменении которых меняется экран. Прежде чем выбирать библиотеку, разложите данные по видам:</p>
 <div class="tbl"><table><thead><tr><th>Вид</th><th>Пример</th><th>Где держать</th></tr></thead><tbody><tr><td>Локальное</td><td>открыта ли подсказка</td><td><code>useState</code> в компоненте</td></tr><tr><td>Общее клиентское</td><td>корзина</td><td>стор</td></tr><tr><td>Окружение интерфейса</td><td>тема, язык</td><td>Context</td></tr><tr><td>Серверное</td><td>список товаров</td><td>библиотека запросов, это <a href="/lessons/react-queries">Task 4</a></td></tr></tbody></table></div>
 <p><b>Стор</b> (store) — объект с данными вне дерева компонентов. Компонент подписывается на нужный ему кусочек. <b>Context</b> — способ передать значение всем потомкам, минуя промежуточные компоненты. Без него значение тащат через каждый уровень пропсами, это называют <b>prop drilling</b>.</p>
+<details class="q"><summary>Пример: prop drilling, Context и стор на одной задаче</summary><div class="a">
+<pre><code>// 1. Prop drilling: Page и List сами корзину не используют, но обязаны передать
+function Page({ cart }) { return &lt;List cart={cart} /&gt;; }
+function List({ cart }) { return &lt;Card cart={cart} /&gt;; }
+function Card({ cart }) { return &lt;span&gt;{cart.count}&lt;/span&gt;; }
+
+// 2. Context: значение «висит» над деревом, любой потомок достаёт его сам
+const CartContext = createContext(null);
+&lt;CartContext value={cart}&gt;&lt;Page /&gt;&lt;/CartContext&gt;
+function Card() { const cart = use(CartContext); return &lt;span&gt;{cart.count}&lt;/span&gt;; }
+
+// 3. Стор: данные вне React, компонент подписан на одно поле
+const useCart = create(() =&gt; ({ count: 0, total: 0 }));
+function Card() { const count = useCart((s) =&gt; s.count); return &lt;span&gt;{count}&lt;/span&gt;; }</code></pre>
+<p>Во втором варианте любое изменение <code>cart</code> перерисует всех, кто вызвал <code>use(CartContext)</code>, даже если поменялся только <code>total</code>. В третьем карточка перерисуется, только когда изменится именно <code>count</code>.</p>
+</div></details>
 <h3 id="rst-why">Почему корзина не в Context</h3>
 <p>У Context нет <b>выборочной подписки</b>. Изменилось значение — React перерисует каждого, кто его читает, даже если компоненту нужно только одно поле. <code>React.memo</code> не спасает: обновление контекста проходит сквозь него.</p>
 <p>Пусть на экране 50 карточек и все читают корзину из Context. Клик «Добавить» перерисует все 50. Со стором карточка подписана на количество <b>своего</b> товара, и перерисуется одна. Тема, наоборот, меняется редко, и обновить нужно весь интерфейс, поэтому недостаток Context здесь не мешает.</p>

@@ -2,4 +2,27 @@
 <h2>Какой хук для чего</h2>
 <div class="tbl"><table><thead><tr><th>Хук</th><th>Задача</th><th>Где в уроке</th></tr></thead><tbody><tr><td><code>useRef</code></td><td>достать DOM-узел или хранить значение без рендера</td><td>окно, вкладки</td></tr><tr><td><code>useLayoutEffect</code></td><td>измерить элемент до показа</td><td>подсказка</td></tr><tr><td><code>useId</code></td><td>уникальный id для связи <code>label</code> и поля</td><td>везде</td></tr><tr><td><code>useImperativeHandle</code></td><td>дать родителю команду <code>focus()</code></td><td>комбобокс</td></tr><tr><td><code>useDeferredValue</code></td><td>тяжёлую часть обновить позже</td><td>список</td></tr><tr><td><code>useSyncExternalStore</code></td><td>подписаться на источник вне React</td><td>медиазапрос, уведомления</td></tr></tbody></table></div>
 <p><b>Доступность</b> (accessibility, a11y) здесь часть оценки: всё должно работать с клавиатуры, а скринридер — понимать, что за элемент перед ним. Для этого есть атрибуты <b>ARIA</b>: <code>role</code> говорит, что это, <code>aria-expanded</code> — раскрыто ли. Они только описывают элемент. Поведение клавиш пишете вы.</p>
+<details class="q"><summary>useRef: две роли на примере</summary><div class="a">
+<pre><code>function Search() {
+  const inputRef = useRef&lt;HTMLInputElement&gt;(null); // 1. ссылка на DOM-узел
+  const renders = useRef(0);                        // 2. «коробка» для значения
+
+  renders.current += 1;  // меняется, но новый рендер не вызывает
+
+  return (
+    &lt;&gt;
+      &lt;input ref={inputRef} /&gt;
+      &lt;button onClick={() =&gt; inputRef.current?.focus()}&gt;К поиску&lt;/button&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p><code>useRef(initial)</code> возвращает объект <code>{ current }</code>, один и тот же на всё время жизни компонента. Если отдать его в проп <code>ref</code>, React после монтирования положит в <code>current</code> DOM-узел, а при размонтировании вернёт <code>null</code>. В остальном это просто изменяемая переменная: таймер, прошлое значение, флаг «уже отправили». Правило одно: не читать и не менять <code>current</code> во время рендера, только в обработчиках и эффектах (счётчик выше нарушает это ради наглядности).</p>
+</div></details>
+<details class="q"><summary>ARIA на примере кнопки-раскрывашки</summary><div class="a">
+<pre><code>&lt;button aria-expanded={open} aria-controls="filters" onClick={() =&gt; setOpen(!open)}&gt;
+  Фильтры
+&lt;/button&gt;
+&lt;div id="filters" hidden={!open}&gt;…&lt;/div&gt;</code></pre>
+<p>Скринридер прочитает «Фильтры, кнопка, свёрнуто». <code>aria-expanded</code> сам ничего не открывает: он только сообщает состояние, которое вы меняете в коде. Первое правило ARIA — не использовать её, если есть подходящий HTML-элемент: <code>&lt;button&gt;</code> уже фокусируется и нажимается пробелом и Enter, а <code>&lt;div role="button"&gt;</code> придётся учить всему этому вручную.</p>
+</div></details>
 </section>

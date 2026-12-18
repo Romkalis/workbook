@@ -63,4 +63,26 @@ export function UncontrolledForm({ onDone }: { onDone: () =&gt; void }) {
 <div class="note"><b>Почему фото читаем через ref</b><p>В браузере <code>FormData</code> отдаёт файл нормально. Но <code>userEvent.upload</code> в тестах подменяет свойство <code>files</code> у поля, и <code>FormData</code> из jsdom этого не видит: файл выглядит невыбранным. Мы наткнулись на это при проверке. Ref работает везде, и это живая иллюстрация выбора «FormData или refs».</p></div>
 <h3 id="fm-action">А action из React 19?</h3>
 <p>В React 19 можно написать <code>&lt;form action={fn}&gt;</code>: функция получит готовый <code>FormData</code>, а <a href="https://react.dev/reference/react/useActionState"><code>useActionState</code></a> сохранит результат и <code>pending</code>. После успешного выполнения React сам очистит неконтролируемые поля. Но он очистит их и тогда, когда функция вернула ошибки проверки, и введённое пропадёт. Поэтому здесь обычный <code>onSubmit</code>. <code>action</code> пригодится в <a href="/lessons/react-nextjs#nx-actions">Next.js</a>.</p>
+<details class="q"><summary>Как выглядит форма на action и useActionState</summary><div class="a">
+<pre><code>type State = { errors?: Record&lt;string, string[]&gt;; ok?: boolean };
+
+async function save(prev: State, formData: FormData): Promise&lt;State&gt; {
+  const result = schema.safeParse(Object.fromEntries(formData));
+  if (!result.success) return { errors: z.flattenError(result.error).fieldErrors };
+  await api.save(result.data);
+  return { ok: true };
+}
+
+function Form() {
+  const [state, formAction, isPending] = useActionState(save, {});
+  return (
+    &lt;form action={formAction}&gt;
+      &lt;input name="email" /&gt;
+      {state.errors?.email &amp;&amp; &lt;p role="alert"&gt;{state.errors.email[0]}&lt;/p&gt;}
+      &lt;button disabled={isPending}&gt;Сохранить&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre>
+<p><code>useActionState(fn, initialState)</code> возвращает текущее состояние, функцию для <code>action</code> и флаг выполнения. Функция получает прошлое состояние и <code>FormData</code>. Внутри любого потомка формы флаг можно достать через <code>useFormStatus()</code> из <code>react-dom</code>, удобно для отдельного компонента кнопки.</p>
+</div></details>
 </section>

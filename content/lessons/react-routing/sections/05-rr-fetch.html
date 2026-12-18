@@ -39,6 +39,31 @@ export function useFetch&lt;T&gt;(url: string): FetchState&lt;T&gt; {
 }</code></pre>
 <p>Здесь две защиты:</p>
 <ol class="plain"><li>При смене <code>url</code> React сначала вызывает функцию очистки, и <a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortController"><code>AbortController</code></a> отменяет старый запрос.</li><li>Вместе с данными хранится адрес, для которого они получены. Если он не равен текущему, хук отвечает <code>loading</code>. Поэтому старый список ни на один рендер не покажется под новым номером.</li></ol>
+<details class="q"><summary>AbortController и fetch: что есть в API</summary><div class="a">
+<pre><code>const controller = new AbortController();
+controller.signal;            // AbortSignal — отдаём в fetch, addEventListener и т. п.
+controller.abort();           // отменить; можно передать причину: abort(new Error('…'))
+controller.signal.aborted;    // true после abort()
+controller.signal.reason;     // переданная причина, по умолчанию DOMException 'AbortError'
+
+AbortSignal.timeout(5000);    // сигнал, который сработает сам через 5 секунд
+AbortSignal.any([a, b]);      // сработает, когда сработает любой из сигналов
+
+try {
+  const res = await fetch(url, { signal: controller.signal });
+} catch (err) {
+  if (err instanceof DOMException &amp;&amp; err.name === 'AbortError') {
+    // отменили мы сами — это не ошибка для пользователя
+  }
+}</code></pre>
+<p>Важная деталь про <code>fetch</code>: промис отклоняется только при сетевой ошибке или отмене. Ответ 404 или 500 — это успешный промис с <code>response.ok === false</code>, поэтому статус в хуке проверяется вручную.</p>
+<div class="tbl"><table><thead><tr><th>Response</th><th>Что это</th></tr></thead><tbody>
+<tr><td><code>ok</code></td><td><code>true</code>, если статус 200–299</td></tr>
+<tr><td><code>status</code>, <code>statusText</code></td><td>код ответа и его текст</td></tr>
+<tr><td><code>headers.get(name)</code></td><td>заголовок ответа</td></tr>
+<tr><td><code>json()</code>, <code>text()</code>, <code>blob()</code></td><td>промис с телом; прочитать тело можно только один раз</td></tr>
+</tbody></table></div>
+</div></details>
 <p>Три состояния описаны <b>размеченным объединением</b>: поле <code>status</code> говорит, какие поля есть ещё. Обратиться к <code>data</code> во время загрузки не даст TypeScript.</p>
 <p>Адреса и типы лежат отдельно. <a href="https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams"><code>URLSearchParams</code></a> сам кодирует пробелы и кириллицу:</p>
 <pre><code>const API = 'https://dummyjson.com/recipes';
@@ -74,4 +99,26 @@ export function recipesUrl(page: number, search: string): string {
 export const recipeUrl = (id: string): string =&gt; `${API}/${encodeURIComponent(id)}`;</code></pre>
 <h3 id="rr-loader">А если loader?</h3>
 <p>В data-режиме запрос можно вынести в <code>loader</code> маршрута: роутер загрузит данные до показа страницы и сам отменит устаревший переход. Это хороший вариант, но индикатор загрузки тогда берут из <code>useNavigation()</code>, а детали «с индикатором рядом со списком» потребуют отложенной загрузки. Запишите в журнал, что выбрали и почему.</p>
+<details class="q"><summary>Как выглядел бы список на loader</summary><div class="a">
+<pre><code>import { useLoaderData, useNavigation, type LoaderFunctionArgs } from 'react-router';
+
+export async function catalogLoader({ request }: LoaderFunctionArgs) {
+  const url = new URL(request.url);                 // адрес, на который переходим
+  const page = parsePage(url.searchParams.get('page'));
+  const search = url.searchParams.get('search') ?? '';
+  const res = await fetch(recipesUrl(page, search), { signal: request.signal });
+  if (!res.ok) throw new Response('Ошибка сервера', { status: res.status });
+  return { page, data: (await res.json()) as RecipePage };
+}
+
+// в routes: { path: '/', loader: catalogLoader, element: &lt;CatalogPage /&gt;, errorElement: &lt;ErrorPage /&gt; }
+
+function CatalogPage() {
+  const { page, data } = useLoaderData&lt;typeof catalogLoader&gt;();
+  const navigation = useNavigation();
+  const busy = navigation.state === 'loading';      // идёт переход на другой адрес
+  // …
+}</code></pre>
+<p>Ручная защита от гонок исчезает: <code>request.signal</code> роутер отменяет сам, если пользователь ушёл дальше. Ошибку, брошенную в loader, ловит <code>errorElement</code>, а внутри него её достаёт <code>useRouteError()</code>. Но и старый список остаётся на экране, пока грузится новый: роутер меняет страницу только после загрузки.</p>
+</div></details>
 </section>

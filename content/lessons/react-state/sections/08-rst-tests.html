@@ -20,6 +20,18 @@ test('повторное добавление увеличивает число 
 });</code></pre>
 <p><code>getInitialState()</code> возвращает начальное состояние, а второй аргумент <code>true</code> означает «заменить целиком».</p>
 <p>Выборочную подписку тоже можно доказать тестом. <a href="https://react.dev/reference/react/Profiler"><code>Profiler</code></a> вызывает <code>onRender</code> при каждом обновлении своего поддерева:</p>
+<details class="q"><summary>Что передаётся в onRender и зачем act</summary><div class="a">
+<pre><code>function onRender(
+  id,             // строка из пропса id
+  phase,          // 'mount' | 'update' | 'nested-update'
+  actualDuration, // мс на этот рендер поддерева
+  baseDuration,   // мс, сколько занял бы рендер без мемоизации
+  startTime,
+  commitTime,
+) {}</code></pre>
+<p>Первый вызов приходит с <code>phase: 'mount'</code>, поэтому в тесте ниже у планки два вызова (монтирование и обновление), а у приседаний один.</p>
+<p><code>act(() =&gt; …)</code> говорит React: «внутри меняется состояние, примени все обновления до выхода». Без него проверка может увидеть экран до перерисовки, и React напишет предупреждение. Действия через <code>userEvent</code> и <code>render</code> уже обёрнуты в <code>act</code>, оборачивать вручную нужно прямые вызовы стора.</p>
+</div></details>
 <pre><code>test('добавление одного упражнения не рендерит карточку другого', () =&gt; {
   const plankRender = vi.fn();
   const squatsRender = vi.fn();

@@ -45,6 +45,21 @@ export async function getRecipe(id: string): Promise&lt;Recipe | null&gt; {
   return response.json();
 }</code></pre>
 <ul><li><a href="https://nextjs.org/docs/app/api-reference/directives/use-cache"><code>'use cache'</code></a> кеширует результат функции. Ключ складывается из аргументов, <code>cacheLife('minutes')</code> задаёт срок.</li><li><code>import 'server-only'</code> уронит сборку, если файл случайно импортирует клиентский компонент. Так защищают ключи и внутренние адреса.</li><li>404 превращаем в <code>null</code>: рецепта нет — это ответ, а не авария.</li></ul>
+<details class="q"><summary>'use cache', cacheLife и сброс кеша по тегу</summary><div class="a">
+<pre><code>import { cacheLife, cacheTag, revalidateTag } from 'next/cache';
+
+export async function getRecipe(id: number) {
+  'use cache';                 // результат кешируется; ключ — id и код функции
+  cacheLife('hours');          // профиль срока: 'seconds' | 'minutes' | 'hours' | 'days' | 'weeks' | 'max'
+  cacheTag(`recipe-${id}`);    // ярлык для точечного сброса
+  const res = await fetch(`https://dummyjson.com/recipes/${id}`);
+  return res.ok ? res.json() : null;
+}
+
+// после изменения рецепта, например в server action
+revalidateTag(`recipe-${id}`, 'max');</code></pre>
+<p>Директиву можно поставить в начало функции, компонента или целого файла. Кешированная функция не может сама читать <code>cookies()</code> или <code>searchParams</code>: всё, от чего зависит результат, передаётся аргументами, и аргументы становятся частью ключа. Сигнатуру <code>revalidateTag</code> сверяйте с документацией своей версии Next.js: в 16-й у неё появился второй аргумент с профилем.</p>
+</div></details>
 <p>Параметры адреса могут прийти какими угодно, даже массивом (<code>?page=1&amp;page=2</code>):</p>
 <pre><code>export type RawParams = Record&lt;string, string | string[] | undefined&gt;;
 

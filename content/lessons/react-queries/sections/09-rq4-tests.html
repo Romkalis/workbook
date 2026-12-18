@@ -1,6 +1,29 @@
 <section id="rq4-tests">
 <h2>Тесты: доказать, что кеш работает</h2>
 <p>Сеть подменяет <a href="https://mswjs.io/">MSW</a>: он перехватывает запросы на уровне <code>fetch</code>, поэтому код приложения выполняется целиком. Обработчик записывает каждый запрос в массив, и по нему видно, был ли поход в сеть.</p>
+<details class="q"><summary>Основные функции MSW</summary><div class="a">
+<pre><code>import { http, HttpResponse, delay } from 'msw';
+import { setupServer } from 'msw/node';   // в Node и Vitest; в браузере — setupWorker из 'msw/browser'
+
+http.get(url, resolver);                  // также http.post, http.put, http.delete, http.all
+// url: строка с параметрами '/works/:id', с '*' или RegExp
+
+// resolver получает { request, params, cookies } и возвращает ответ
+http.get('/works/:id', async ({ request, params }) =&gt; {
+  const q = new URL(request.url).searchParams.get('q');
+  await delay(100);                                    // имитация задержки сети
+  if (params.id === 'none') return new HttpResponse(null, { status: 404 });
+  return HttpResponse.json({ id: params.id, q });       // также HttpResponse.text(), .xml()
+});
+
+HttpResponse.error();                     // сетевая ошибка: fetch отклонится
+
+server.listen();                          // включить перехват
+server.use(handler);                      // временно добавить обработчик поверх (для одного теста)
+server.resetHandlers();                   // убрать добавленные через use
+server.close();                           // выключить</code></pre>
+<p>Обработчики из <code>server.use</code> проверяются раньше основных, а с опцией <code>{ once: true }</code> срабатывают один раз. Так в тесте ниже первый запрос получает 429, а «Повторить» — уже обычный ответ.</p>
+</div></details>
 <pre><code>const requests: string[] = [];
 
 const server = setupServer(

@@ -1,0 +1,188 @@
+<section id="rr-solution">
+<h2>Решение задания по шагам</h2>
+<p>Здесь весь Task 2 собран в одну последовательность на API из условия, <a href="https://rickandmortyapi.com/documentation">Rick &amp; Morty</a>. Код из разделов выше переиспользуется, а по шагам видно, что за чем делать и чем проверить каждый шаг, прежде чем идти дальше. Если хотите сначала попробовать сами, откройте только заголовки шагов.</p>
+
+<h3 id="rr-s1">Шаг 1. Ветка и запуск шаблона</h3>
+<pre><code>git switch routing
+git switch -c routing_myGithubName
+corepack enable
+pnpm install
+pnpm add react-router
+pnpm dev</code></pre>
+<p><b>Проверка:</b> стартовая страница открылась на <code>localhost:5173</code>. Сразу сделайте первую запись в <code>CHANGELOG.md</code>: «React Router или TanStack Router и почему» (разбор вариантов в разделе <a href="#rr-choice">о выборе роутера</a>).</p>
+
+<h3 id="rr-s2">Шаг 2. Слой API под Rick &amp; Morty</h3>
+<p>У этого API своя пагинация (<code>?page=</code>, по 20 персонажей, готовое <code>info.pages</code>) и неожиданный ответ на пустой поиск: 404 вместо пустого массива. Учитываем это в одном месте, чтобы компоненты об этом не знали.</p>
+<pre><code>// src/api.ts
+const API = 'https://rickandmortyapi.com/api/character';
+
+export interface CharacterShort {
+  id: number;
+  name: string;
+  image: string;
+}
+
+export interface Character extends CharacterShort {
+  status: 'Alive' | 'Dead' | 'unknown';
+  species: string;
+  gender: string;
+  origin: { name: string };
+  location: { name: string };
+}
+
+export interface CharacterPage {
+  info: { count: number; pages: number };
+  results: CharacterShort[];
+}
+
+export const EMPTY_PAGE: CharacterPage = { info: { count: 0, pages: 0 }, results: [] };
+
+export function charactersUrl(page: number, search: string): string {
+  const params = new URLSearchParams({ page: String(page) });
+  if (search) params.set('name', search);
+  return `${API}/?${params}`;
+}
+
+export const characterUrl = (id: string): string =&gt; `${API}/${encodeURIComponent(id)}`;</code></pre>
+<p>Хук <code>useFetch</code> из <a href="#rr-fetch">раздела о загрузке</a> бросает ошибку на любой 404. Добавим ему опцию: что вернуть, если сервер ответил «не найдено».</p>
+<pre><code>export function useFetch&lt;T&gt;(url: string, options: { notFound?: T } = {}): FetchState&lt;T&gt; {
+  // …как раньше, но вместо строки с 404:
+  if (response.status === 404) {
+    if (options.notFound !== undefined) {
+      setSettled({ url, data: options.notFound });
+      return;
+    }
+    throw new Error('Ничего не найдено');
+  }
+  // …
+}</code></pre>
+<p>Объект <code>options</code> не попадает в зависимости эффекта: <code>EMPTY_PAGE</code> — константа модуля, а в зависимостях остаётся только <code>url</code>. <b>Проверка:</b> откройте в браузере <code>https://rickandmortyapi.com/api/character/?name=zzz</code> и убедитесь, что ответ действительно 404 с <code>{"error":"There is nothing here"}</code>.</p>
+
+<h3 id="rr-s3">Шаг 3. Дерево маршрутов и точка входа</h3>
+<pre><code>// src/routes.tsx
+export const routes: RouteObject[] = [
+  {
+    element: &lt;Layout /&gt;,
+    children: [
+      {
+        path: '/',
+        element: &lt;CatalogPage /&gt;,
+        children: [{ path: 'character/:characterId', element: &lt;CharacterDetails /&gt; }],
+      },
+      { path: 'about', element: &lt;AboutPage /&gt; },
+      { path: '*', element: &lt;NotFoundPage /&gt; },
+    ],
+  },
+];
+
+// src/main.tsx
+const router = createBrowserRouter(routes, { basename: import.meta.env.BASE_URL });
+createRoot(document.getElementById('root')!).render(
+  &lt;StrictMode&gt;
+    &lt;RouterProvider router={router} /&gt;
+  &lt;/StrictMode&gt;,
+);</code></pre>
+<p><code>Layout</code>, <code>AboutPage</code> и <code>NotFoundPage</code> берите из <a href="#rr-tree">раздела о дереве маршрутов</a>, заменив тексты. <b>Проверка:</b> <code>/about</code> показывает автора и ссылку на курс, <code>/qwe</code> — 404 с меню сверху, переходы по меню не перезагружают страницу (вкладка Network не показывает новый запрос документа).</p>
+
+<h3 id="rr-s4">Шаг 4. Страница и поиск в адресе</h3>
+<p>Хук <code>useCatalogParams</code> из <a href="#rr-url">раздела об адресе</a> подходит без изменений: он не знает про API, только про <code>?page</code> и <code>?search</code>.</p>
+<p><b>Проверка:</b> временно выведите на страницу <code>{page}</code> и <code>{search}</code>, руками впишите <code>?page=3&amp;search=rick</code> — числа на экране совпадают с адресом. <code>?page=abc</code> пока не исправляется, это следующий шаг.</p>
+
+<h3 id="rr-s5">Шаг 5. Список, пагинация, исправление адреса</h3>
+<pre><code>export function CatalogPage() {
+  const { pathname, search: queryString } = useLocation();
+  const { page, search, isCanonical, setPage, setSearch } = useCatalogParams();
+  const state = useFetch&lt;CharacterPage&gt;(charactersUrl(page, search), { notFound: EMPTY_PAGE });
+
+  if (!isCanonical) {
+    const fixed = new URLSearchParams(queryString);
+    fixed.set('page', String(page));
+    return &lt;Navigate to={{ pathname, search: `?${fixed}` }} replace /&gt;;
+  }
+
+  return (
+    &lt;div className="catalog"&gt;
+      &lt;section aria-label="Персонажи"&gt;
+        &lt;SearchForm key={search} initial={search} onSearch={setSearch} /&gt;
+        {state.status === 'loading' &amp;&amp; &lt;p role="status"&gt;Загружаем персонажей…&lt;/p&gt;}
+        {state.status === 'error' &amp;&amp; &lt;p role="alert"&gt;{state.error}&lt;/p&gt;}
+        {state.status === 'success' &amp;&amp; state.data.results.length === 0 &amp;&amp; &lt;p&gt;Никого не нашлось&lt;/p&gt;}
+        {state.status === 'success' &amp;&amp; state.data.results.length &gt; 0 &amp;&amp; (
+          &lt;&gt;
+            &lt;ul&gt;
+              {state.data.results.map((c) =&gt; (
+                &lt;li key={c.id}&gt;
+                  &lt;Link to={{ pathname: `/character/${c.id}`, search: queryString }}&gt;{c.name}&lt;/Link&gt;
+                &lt;/li&gt;
+              ))}
+            &lt;/ul&gt;
+            &lt;Pagination page={page} pages={state.data.info.pages} onChange={setPage} /&gt;
+          &lt;/&gt;
+        )}
+      &lt;/section&gt;
+      &lt;Outlet /&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>Отличия от варианта с рецептами две: число страниц берётся готовым из <code>info.pages</code>, а пустой поиск приходит через <code>notFound</code> как обычный пустой список. Ещё один крайний случай этого API: <code>?page=99</code> при 42 страницах тоже отвечает 404, и пользователь увидит «Никого не нашлось» — это честно, но можно и перенаправить на последнюю страницу. Решение запишите в журнал. <b>Проверка:</b> <code>/</code> и <code>/?page=abc</code> превращаются в <code>/?page=1</code>, а «Назад» после этого не возвращает на кривой адрес.</p>
+
+<h3 id="rr-s6">Шаг 6. Поиск</h3>
+<p><code>SearchForm</code> из <a href="#rr-search">раздела о поиске</a> переносится как есть. <b>Проверка:</b> на третьей странице ищем «rick» — адрес стал <code>/?page=1&amp;search=rick</code>; ищем «zzz» — «Никого не нашлось», а не ошибка; «Назад» возвращает и старый список, и старый текст в поле.</p>
+
+<h3 id="rr-s7">Шаг 7. Детали рядом со списком</h3>
+<pre><code>export function CharacterDetails() {
+  const { characterId = '' } = useParams();
+  const { search } = useLocation();
+  const state = useFetch&lt;Character&gt;(characterUrl(characterId));
+
+  return (
+    &lt;aside aria-label="Персонаж"&gt;
+      &lt;Link to={{ pathname: '/', search }}&gt;Закрыть&lt;/Link&gt;
+      {state.status === 'loading' &amp;&amp; &lt;p role="status"&gt;Загружаем…&lt;/p&gt;}
+      {state.status === 'error' &amp;&amp; &lt;p role="alert"&gt;Такого персонажа нет&lt;/p&gt;}
+      {state.status === 'success' &amp;&amp; (
+        &lt;article&gt;
+          &lt;h2&gt;{state.data.name}&lt;/h2&gt;
+          &lt;img src={state.data.image} alt={state.data.name} width={150} height={150} /&gt;
+          &lt;dl&gt;
+            &lt;dt&gt;Статус&lt;/dt&gt;&lt;dd&gt;{state.data.status}&lt;/dd&gt;
+            &lt;dt&gt;Вид&lt;/dt&gt;&lt;dd&gt;{state.data.species}&lt;/dd&gt;
+            &lt;dt&gt;Откуда&lt;/dt&gt;&lt;dd&gt;{state.data.origin.name}&lt;/dd&gt;
+          &lt;/dl&gt;
+        &lt;/article&gt;
+      )}
+    &lt;/aside&gt;
+  );
+}</code></pre>
+<p>Здесь <code>notFound</code> не передаём: для одного персонажа 404 действительно означает «нет такого». <b>Проверка:</b> на <code>/?page=2&amp;search=rick</code> откройте персонажа и закройте — адрес вернулся к <code>/?page=2&amp;search=rick</code>, список не мигнул; <code>/character/99999</code> показывает «Такого персонажа нет».</p>
+
+<h3 id="rr-s8">Шаг 8. Юнит-тесты</h3>
+<p>Возьмите <code>renderAt</code> и <code>currentUrl</code> из <a href="#rr-tests">раздела о тестах</a>, а <code>fakeApi</code> перепишите под новый API:</p>
+<pre><code>function fakeApi(input: string): Response {
+  const url = new URL(input);
+  const id = url.pathname.match(/\/character\/(\d+)$/)?.[1];
+  if (id === '99999') return Response.json({ error: 'Character not found' }, { status: 404 });
+  if (id) {
+    return Response.json({
+      id: Number(id), name: `Персонаж ${id}`, image: '', status: 'Alive',
+      species: 'Human', gender: 'Male', origin: { name: 'Earth' }, location: { name: 'Earth' },
+    });
+  }
+  const name = url.searchParams.get('name');
+  if (name === 'zzz') return Response.json({ error: 'There is nothing here' }, { status: 404 });
+  if (name === 'сбой') return new Response('', { status: 500 });
+  const page = Number(url.searchParams.get('page'));
+  return Response.json({
+    info: { count: 60, pages: 3 },
+    results: [{ id: page * 100, name: `Персонаж ${page * 100}`, image: '' }],
+  });
+}</code></pre>
+<p>Минимальный набор: «Вперёд» меняет адрес и список; новый поиск сбрасывает страницу; детали открываются и закрываются с сохранением параметров; <code>test.each</code> по кривым адресам; «zzz» даёт «Никого не нашлось»; «сбой» даёт сообщение об ошибке; <code>/character/99999</code> даёт «Такого персонажа нет»; <code>/qwe</code> даёт 404. <b>Проверка:</b> <code>pnpm coverage</code> показывает не меньше 80% statements.</p>
+
+<h3 id="rr-s9">Шаг 9. Playwright</h3>
+<p>Четыре сценария из <a href="#rr-e2e">раздела E2E</a>: пагинация с <code>goBack()</code>, детали, поиск, прямой заход на 404. Подмену сети меняем на адрес <code>https://rickandmortyapi.com/api/character**</code> и ответы того же вида, что в <code>fakeApi</code>. <b>Проверка:</b> <code>pnpm build &amp;&amp; pnpm e2e</code> зелёный, и тест с <code>goBack()</code> падает, если временно заменить чтение страницы из адреса на <code>useState</code>. Так вы убедитесь, что тест действительно ловит главную ошибку.</p>
+
+<h3 id="rr-s10">Шаг 10. Деплой, журнал, PR</h3>
+<ol class="plain"><li>Настройте fallback для хостинга по <a href="/lessons/react-course-start#rcs-deploy">таблице из первого урока</a> и задеплойте.</li><li>На деплое откройте прямую ссылку <code>/character/1?page=1</code> и обновите страницу: должна открыться страница, а не 404 хостинга.</li><li>Допишите в <code>CHANGELOG.md</code> решения: роутер, query или путь для деталей, <code>useFetch</code> или loader, что делать с <code>?page=99</code>, нужен ли Page Object.</li><li>Прогоните <code>pnpm lint</code>, <code>pnpm format:fix</code>, <code>pnpm coverage</code>, <code>pnpm build</code>, <code>pnpm e2e</code>.</li><li>Откройте PR <code>routing_myGithubName → routing</code> со ссылкой на деплой и самооценкой. Перед этим пройдите <a href="#rr-check">чек-лист</a>.</li></ol>
+<div class="note"><p>Код шагов собран из разделов урока, которые проверены на версии с рецептами. Адаптацию под Rick &amp; Morty (формат ответа, 404 на пустой поиск и на несуществующий id) мы сверили с документацией API и запросами, но целиком в шаблоне не запускали: если что-то не сойдётся, сверяйтесь с ответом сервера во вкладке Network.</p></div>
+</section>

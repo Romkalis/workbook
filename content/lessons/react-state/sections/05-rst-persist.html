@@ -2,5 +2,22 @@
 <h2>Сохранение между перезагрузками</h2>
 <p>В Zustand это делает обёртка <a href="https://zustand.docs.pmnd.rs/reference/middlewares/persist"><code>persist</code></a>, она уже есть в коде стора:</p>
 <ul><li><code>name</code> — ключ в <a href="/lessons/web-storage"><code>localStorage</code></a>.</li><li><code>partialize</code> оставляет только данные: функции сохранять незачем.</li><li><code>version</code> — номер формата. Поменяли структуру — увеличьте номер, и старые данные не попадут в новый код. Чтобы их перенести, добавьте функцию <code>migrate</code>.</li></ul>
+<details class="q"><summary>Пример migrate и что лежит в localStorage</summary><div class="a">
+<p>Обёртка хранит не голые данные, а объект с версией. После добавления упражнения в <code>localStorage</code> под ключом <code>plan</code> окажется строка:</p>
+<pre><code>{"state":{"items":{"1":{"id":1,"title":"Планка","minutes":2,"sets":1}}},"version":1}</code></pre>
+<p>Допустим, раньше (версия 0) план был массивом, а теперь стал объектом по <code>id</code>:</p>
+<pre><code>persist(storeCreator, {
+  name: 'plan',
+  version: 1,
+  migrate: (persisted, version) =&gt; {
+    if (version === 0) {
+      const old = persisted as { items: PlanItem[] };
+      return { items: Object.fromEntries(old.items.map((i) =&gt; [i.id, i])) };
+    }
+    return persisted as { items: Record&lt;number, PlanItem&gt; };
+  },
+});</code></pre>
+<p>Сам <a href="https://developer.mozilla.org/en-US/docs/Web/API/Storage"><code>localStorage</code></a> умеет немного: <code>setItem(key, string)</code>, <code>getItem(key)</code> (строка или <code>null</code>), <code>removeItem(key)</code>, <code>clear()</code>. Хранит только строки, поэтому объекты проходят через <code>JSON.stringify</code> и <code>JSON.parse</code>. Запись синхронная и может бросить <code>QuotaExceededError</code>, если места (обычно около 5 МБ) не хватило.</p>
+</div></details>
 <p>Битый JSON приложение не роняет: <code>persist</code> ловит ошибку чтения, и стор остаётся с начальным значением. Это проверено тестом. Но если JSON корректный, а форма другая, <code>persist</code> её примет. Полную уверенность даёт проверка схемой, например <a href="/lessons/zod">Zod</a>.</p>
 </section>

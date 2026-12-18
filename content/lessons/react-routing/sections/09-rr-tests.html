@@ -1,6 +1,18 @@
 <section id="rr-tests">
 <h2>Юнит-тесты</h2>
 <p>Массив <code>routes</code> подставляем в <a href="https://reactrouter.com/api/data-routers/createMemoryRouter"><code>createMemoryRouter</code></a>: адрес живёт в памяти, и стартовать можно с любого.</p>
+<details class="q"><summary>createMemoryRouter и объект router</summary><div class="a">
+<pre><code>const router = createMemoryRouter(routes, {
+  initialEntries: ['/', '/?page=2'],  // готовая история, как будто пользователь уже ходил
+  initialIndex: 1,                    // текущая запись — вторая
+});
+
+router.state.location;               // { pathname, search, hash, state, key }
+router.state.navigation.state;       // 'idle' | 'loading' | 'submitting'
+await router.navigate('/about');     // перейти из теста без клика
+await router.navigate(-1);           // «Назад»</code></pre>
+<p>Это тот же роутер, что в браузере, только история хранится в массиве, а не в <code>window.history</code>. Поэтому тест проверяет настоящие маршруты из <code>routes</code>, а не их копию. <code>vi.stubGlobal('fetch', …)</code> подменяет глобальный <code>fetch</code> на время теста, а <code>vi.unstubAllGlobals()</code> возвращает оригинал.</p>
+</div></details>
 <pre><code>import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';

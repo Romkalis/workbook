@@ -42,6 +42,38 @@ export function Layout() {
   );
 }</code></pre>
 <p><code>NavLink</code> отличается от <code>Link</code> тем, что сам ставит активной ссылке класс <code>active</code> и <code>aria-current="page"</code>. Подсветка меню делается одним правилом CSS.</p>
+<details class="q"><summary>Шпаргалка: Link, NavLink, useNavigate, useParams, useLocation</summary><div class="a">
+<p>Пропс <code>to</code> принимает строку или объект <code>{ pathname?, search?, hash? }</code>. Путь без ведущего слэша считается от текущего маршрута, как в файловой системе: <code>to="edit"</code> на <code>/recipes/5</code> ведёт на <code>/recipes/5/edit</code>, <code>to=".."</code> — на уровень выше.</p>
+<pre><code>&lt;Link to="/about"&gt;О проекте&lt;/Link&gt;
+&lt;Link to={{ pathname: '/recipes/5', search: '?page=2' }}&gt;Борщ&lt;/Link&gt;
+&lt;Link to="/login" replace state={{ from: '/cart' }}&gt;Войти&lt;/Link&gt;
+
+// NavLink: className и style могут быть функциями
+&lt;NavLink to="/" end className={({ isActive }) =&gt; (isActive ? 'on' : '')}&gt;
+  Главная
+&lt;/NavLink&gt;</code></pre>
+<p>Без <code>end</code> ссылка на <code>/</code> была бы активной на любой странице: NavLink считает совпадением и вложенные адреса.</p>
+<pre><code>const navigate = useNavigate();
+navigate('/recipes/5');                     // как Link, pushState
+navigate('/?page=1', { replace: true });    // replaceState
+navigate(-1);                               // history.back()
+navigate('/login', { state: { from: pathname } });
+
+const { recipeId } = useParams();           // { recipeId?: string } — всегда строки
+const location = useLocation();
+// { pathname: '/recipes/5', search: '?page=2', hash: '', state: null, key: 'k3x9' }</code></pre>
+<p><code>navigate</code> вызывают в обработчиках событий и эффектах. Чтобы перенаправить прямо во время отрисовки, возвращают компонент <code>&lt;Navigate to="…" replace /&gt;</code>. <code>location.state</code> — те же данные, что History API хранит в <code>history.state</code>: в адресе их не видно, и после открытия ссылки в новой вкладке их не будет.</p>
+</div></details>
+<details class="q"><summary>Какие бывают пути маршрутов</summary><div class="a">
+<div class="tbl"><table><thead><tr><th>path</th><th>Совпадёт с</th><th>Что в useParams</th></tr></thead><tbody>
+<tr><td><code>about</code></td><td><code>/about</code></td><td><code>{}</code></td></tr>
+<tr><td><code>recipes/:recipeId</code></td><td><code>/recipes/5</code></td><td><code>{ recipeId: '5' }</code></td></tr>
+<tr><td><code>:lang?/about</code></td><td><code>/about</code> и <code>/ru/about</code></td><td><code>{ lang: 'ru' }</code> или <code>{}</code></td></tr>
+<tr><td><code>files/*</code></td><td><code>/files/a/b.txt</code></td><td><code>{ '*': 'a/b.txt' }</code></td></tr>
+<tr><td><code>index: true</code> вместо path</td><td>адрес родителя целиком</td><td>—</td></tr>
+</tbody></table></div>
+<p>Индексный маршрут — это «что показать в <code>Outlet</code>, если дочерний адрес не указан». Например, подсказка «Выберите рецепт» на <code>/</code>: <code>{ index: true, element: &lt;Hint /&gt; }</code> рядом с <code>recipes/:recipeId</code>.</p>
+</div></details>
 <pre><code>import { Link } from 'react-router';
 
 export function AboutPage() {

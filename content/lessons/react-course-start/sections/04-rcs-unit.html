@@ -14,6 +14,69 @@ test('счётчик растёт по клику', async () =&gt; {
 });</code></pre>
 <h3 id="rcs-queries">Чем искать элементы</h3>
 <div class="tbl"><table><thead><tr><th>Метод</th><th>Если элемента нет</th><th>Когда нужен</th></tr></thead><tbody><tr><td><code>getBy…</code></td><td>сразу ошибка</td><td>элемент уже на экране</td></tr><tr><td><code>findBy…</code></td><td>ждёт до секунды, потом ошибка</td><td>элемент появится после запроса</td></tr><tr><td><code>queryBy…</code></td><td>вернёт <code>null</code></td><td>проверяем, что элемента <b>нет</b></td></tr></tbody></table></div>
+<details class="q"><summary>Все варианты запросов и примеры</summary><div class="a">
+<p>Имя запроса собирается из двух частей: <b>как</b> искать (<code>get</code>, <code>query</code>, <code>find</code>, плюс <code>All</code>, если элементов несколько) и <b>по чему</b> искать. <code>get</code> и <code>query</code> возвращают элемент сразу, <code>find</code> возвращает промис, поэтому перед ним нужен <code>await</code>.</p>
+<pre><code>// по чему искать, в порядке предпочтения
+screen.getByRole('button', { name: 'Сохранить' }); // роль + доступное имя
+screen.getByLabelText('Email');                    // поле по тексту &lt;label&gt;
+screen.getByPlaceholderText('Поиск');
+screen.getByText(/ничего не найдено/i);            // строка или регулярка
+screen.getByAltText('Аватар');
+screen.getByTestId('chart');                       // data-testid, крайний случай
+
+// несколько элементов: массив
+expect(screen.getAllByRole('listitem')).toHaveLength(3);
+
+// появится после запроса: ждём (по умолчанию до 1000 мс)
+expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
+
+// проверяем отсутствие
+expect(screen.queryByRole('alert')).not.toBeInTheDocument();</code></pre>
+<p>Частые роли: <code>button</code>, <code>link</code>, <code>heading</code> (с опцией <code>level</code>), <code>textbox</code> (input и textarea), <code>checkbox</code>, <code>combobox</code> (select), <code>listitem</code>, <code>dialog</code>, <code>alert</code>, <code>img</code>. Полный список ролей есть в <a href="https://www.w3.org/TR/wai-aria-1.2/#role_definitions">спецификации WAI-ARIA</a>, а подсказку по конкретному экрану даёт <code>screen.logTestingPlaygroundURL()</code>.</p>
+</div></details>
+<details class="q"><summary>userEvent и проверки jest-dom</summary><div class="a">
+<p><a href="https://testing-library.com/docs/user-event/intro">user-event</a> имитирует действия пользователя целиком: клик вызывает и <code>pointerdown</code>, и <code>focus</code>, и <code>click</code>. Все методы асинхронные.</p>
+<pre><code>const user = userEvent.setup();             // один раз в начале теста
+
+await user.click(button);
+await user.type(input, 'рик');              // печатает по символу
+await user.clear(input);
+await user.selectOptions(select, 'alive');  // по value или тексту option
+await user.keyboard('{Escape}');            // клавиши в фигурных скобках
+await user.tab();                           // фокус на следующий элемент</code></pre>
+<p>Проверки вроде <code>toBeInTheDocument</code> добавляет пакет <a href="https://github.com/testing-library/jest-dom">jest-dom</a>, в шаблоне он подключён:</p>
+<pre><code>expect(el).toBeVisible();
+expect(el).toHaveTextContent('Всего: 2');
+expect(input).toHaveValue('рик');
+expect(button).toBeDisabled();
+expect(checkbox).toBeChecked();
+expect(link).toHaveAttribute('href', '/about');
+expect(el).toHaveFocus();</code></pre>
+</div></details>
+<details class="q"><summary>Vitest: describe, моки, таймеры</summary><div class="a">
+<pre><code>import { describe, test, expect, vi, beforeEach } from 'vitest';
+
+describe('formatPrice', () =&gt; {          // группа тестов
+  beforeEach(() =&gt; vi.restoreAllMocks()); // перед каждым тестом
+
+  test('округляет', () =&gt; {
+    expect(formatPrice(9.999)).toBe('10.00');        // строгое ===
+    expect({ a: 1 }).toEqual({ a: 1 });              // сравнение по содержимому
+  });
+});
+
+const onSave = vi.fn();                    // функция-шпион
+render(&lt;Form onSave={onSave} /&gt;);
+// …клик…
+expect(onSave).toHaveBeenCalledWith({ name: 'Рик' });
+
+vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ results: [] }));
+
+vi.useFakeTimers();                         // для debounce и setTimeout
+vi.advanceTimersByTime(300);
+vi.useRealTimers();</code></pre>
+<p><code>vi.fn()</code> запоминает каждый вызов и его аргументы. <code>vi.spyOn</code> подменяет метод существующего объекта, а <code>restoreAllMocks</code> возвращает оригинал. С фейковыми таймерами <code>userEvent.setup</code> нужно создавать с опцией <code>advanceTimers: vi.advanceTimersByTime</code>, иначе ввод зависнет.</p>
+</div></details>
 <p>Первым пробуйте <code>getByRole</code>: роль и имя элемента видит и скринридер (программа, которая читает страницу вслух). Если кнопку не найти по роли и имени, проблема, скорее всего, в разметке, и тест подсказал её бесплатно.</p>
 <h3 id="rcs-coverage">Покрытие</h3>
 <p>Порог задания: не меньше 80% statements, то есть выполненных в тестах инструкций. Ниже 80% снимают 10 баллов, ниже 70% — 30. Покрытие показывает, какой код <b>запускался</b>, но не доказывает, что результат проверен. Начинайте с путей пользователя, а потом смотрите отчёт <code>pnpm coverage</code> и закрывайте забытые ветки: ошибку сети, пустой список.</p>

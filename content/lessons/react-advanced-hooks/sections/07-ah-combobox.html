@@ -130,5 +130,18 @@ export function Combobox({ label, hint, options, onSelect, ref }: ComboboxProps)
 <pre><code>const cityRef = useRef&lt;ComboboxHandle&gt;(null);
 &lt;Combobox ref={cityRef} … /&gt;
 cityRef.current?.reset();</code></pre>
+<details class="q"><summary>Сигнатура useImperativeHandle</summary><div class="a">
+<pre><code>useImperativeHandle(
+  ref,                    // ref, пришедший пропсом от родителя
+  () =&gt; ({ focus, clear }), // что увидит родитель в ref.current
+  [deps],                 // когда пересоздать объект, как у useMemo
+);
+
+// родитель
+const comboRef = useRef&lt;{ focus(): void; clear(): void }&gt;(null);
+&lt;Combobox ref={comboRef} /&gt;
+&lt;button onClick={() =&gt; comboRef.current?.focus()}&gt;Выбрать город&lt;/button&gt;</code></pre>
+<p>Без этого хука родитель получил бы сам <code>&lt;input&gt;</code> и мог бы делать с ним что угодно, например менять <code>value</code> в обход React. Хук сужает контракт до двух команд.</p>
+</div></details>
 <p>В React 19 <code>ref</code> — обычный проп, <code>forwardRef</code> не нужен. Антипаттерн — методы вроде <code>open()</code> и <code>setValue()</code>, которыми родитель дублирует то, что выражается пропсами. Проверьте себя: если действие можно описать словом «состояние», это проп.</p>
 </section>

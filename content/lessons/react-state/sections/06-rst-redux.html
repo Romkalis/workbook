@@ -1,6 +1,27 @@
 <section id="rst-redux">
 <h2>Вариант 2: Redux Toolkit</h2>
 <p><a href="https://redux-toolkit.js.org/">Redux Toolkit</a> (RTK) — официальный способ писать на Redux. Данные меняются так: компонент отправляет <b>action</b> (объект «что случилось»), <b>reducer</b> вычисляет новое состояние, подписчики обновляются. Путь всегда один, поэтому в Redux DevTools видна вся история действий.</p>
+<details class="q"><summary>Как выглядят action, reducer и dispatch без Toolkit</summary><div class="a">
+<pre><code>// action — обычный объект: тип и данные
+const action = { type: 'plan/added', payload: { id: 1, title: 'Планка', minutes: 2 } };
+
+// reducer — чистая функция: (старое состояние, action) =&gt; новое состояние
+function planReducer(state = { items: {} }, action) {
+  switch (action.type) {
+    case 'plan/added': {
+      const ex = action.payload;
+      const sets = (state.items[ex.id]?.sets ?? 0) + 1;
+      return { items: { ...state.items, [ex.id]: { ...ex, sets } } };
+    }
+    default:
+      return state;   // чужие action не меняют состояние
+  }
+}
+
+store.dispatch(action);   // стор вызывает reducer и оповещает подписчиков
+store.getState();         // { items: { 1: { …, sets: 1 } } }</code></pre>
+<p><code>createSlice</code> пишет всё это за вас: из ключа <code>added</code> в <code>reducers</code> и <code>name: 'plan'</code> он собирает тип <code>'plan/added'</code> и функцию <code>added(payload)</code>, которая возвращает готовый объект action. Поэтому в компоненте пишут <code>dispatch(added(exercise))</code>, а не объект руками.</p>
+</div></details>
 <pre><code>import { createSelector, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { Exercise } from './data';
 

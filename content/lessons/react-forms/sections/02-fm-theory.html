@@ -3,6 +3,34 @@
 <p><b>Контролируемое</b> поле берёт значение из состояния React: <code>value={name}</code> и <code>onChange</code>. Каждая буква — рендер, зато значение всегда под рукой. <b>Неконтролируемое</b> хранит значение само, как в обычном HTML. React узнаёт его, когда спросит.</p>
 <div class="tbl"><table><thead><tr><th></th><th>Контролируемое</th><th>Неконтролируемое</th></tr></thead><tbody><tr><td>Начальное значение</td><td><code>value</code></td><td><code>defaultValue</code>, <code>defaultChecked</code></td></tr><tr><td>Рендер на каждую букву</td><td>да</td><td>нет</td></tr><tr><td>Подсказки на ходу</td><td>легко</td><td>только при отправке</td></tr><tr><td>Прочитать</td><td>из состояния</td><td><code>FormData</code> или ref</td></tr></tbody></table></div>
 <p>Передавать <code>value</code> и <code>defaultValue</code> вместе нельзя: React предупредит, потому что непонятно, кто главный.</p>
+<details class="q"><summary>Оба вида поля в коде</summary><div class="a">
+<pre><code>// контролируемое: значение живёт в state
+function Controlled() {
+  const [name, setName] = useState('');
+  return (
+    &lt;&gt;
+      &lt;input value={name} onChange={(e) =&gt; setName(e.target.value)} /&gt;
+      &lt;p&gt;Привет, {name || 'гость'}&lt;/p&gt; {/* обновляется на каждую букву */}
+    &lt;/&gt;
+  );
+}
+
+// неконтролируемое: значение живёт в DOM, читаем при отправке
+function Uncontrolled() {
+  function handleSubmit(e: FormEvent&lt;HTMLFormElement&gt;) {
+    e.preventDefault();
+    const name = new FormData(e.currentTarget).get('name');
+    console.log(name);
+  }
+  return (
+    &lt;form onSubmit={handleSubmit}&gt;
+      &lt;input name="name" defaultValue="" /&gt;
+      &lt;button&gt;Отправить&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre>
+<p>Если написать <code>value={name}</code> без <code>onChange</code>, поле станет «замороженным»: React будет возвращать в него старое значение после каждой буквы и напишет предупреждение. Для полей только для чтения есть атрибут <code>readOnly</code>.</p>
+</div></details>
 <h3 id="fm-rhf-where">Где здесь React Hook Form</h3>
 <p>Условие называет форму на RHF «controlled», и это требует уточнения. <a href="https://react-hook-form.com/">React Hook Form</a> по умолчанию работает с <b>неконтролируемыми</b> полями: <code>register</code> подключает ref и слушает события, а рендер случается только при изменении того, на что вы подписались. Управляет формой библиотека, но не через <code>value</code>. Ментор спрашивает об этом в теории.</p>
 </section>

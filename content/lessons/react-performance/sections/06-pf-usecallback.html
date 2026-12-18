@@ -5,5 +5,22 @@
     setState((prev) =&gt; ({ ...prev, searchQuery: value }));
   }, []);</code></pre>
 <p>Главное тут — <code>setState((prev) =&gt; …)</code>. Исходный код читал <code>state</code>, и его пришлось бы указать в зависимостях. Состояние меняется на каждой букве, значит функция тоже менялась бы, и <code>useCallback</code> не давал бы ничего. Функциональное обновление получает свежее состояние аргументом, зависимости пусты.</p>
+<details class="q"><summary>useCallback и функциональное обновление на примере</summary><div class="a">
+<pre><code>// useCallback(fn, deps) — то же самое, что useMemo(() =&gt; fn, deps)
+const handleSearch = useCallback((search: string) =&gt; {
+  setState((prev) =&gt; ({ ...prev, search }));  // prev — всегда актуальное состояние
+}, []);                                       // функция одна на всю жизнь компонента
+
+// плохо: замыкание держит state того рендера, где функция создана
+const handleSearch = useCallback((search: string) =&gt; {
+  setState({ ...state, search });
+}, []);  // забыли state в зависимостях: после второй буквы потеряем изменения других полей
+
+// работает, но бесполезно: state меняется на каждую букву, функция тоже
+const handleSearch = useCallback((search: string) =&gt; {
+  setState({ ...state, search });
+}, [state]);</code></pre>
+<p>Линтер с правилом <code>react-hooks/exhaustive-deps</code> подсветит второй вариант. Функциональная форма <code>setState(prev =&gt; …)</code> — самый простой способ сделать зависимости честно пустыми.</p>
+</div></details>
 <p>Обработчики сортировки в нашем варианте остались обычными: они уходят в <code>&lt;select&gt;</code> и <code>&lt;button&gt;</code>, которым всё равно, новая ли функция. Мемоизировать их бесполезно, и это хороший пункт для журнала решений.</p>
 </section>

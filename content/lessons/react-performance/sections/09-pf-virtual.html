@@ -1,6 +1,29 @@
 <section id="pf-virtual">
 <h2>Виртуализация: рисовать только видимое</h2>
 <p>Даже без лишних рендеров 250 карточек — это тысячи узлов DOM. <b>Виртуализация</b> (windowing) держит в DOM только те, что попали в окно, и небольшой запас. Высоту остальных заменяет пустое место, поэтому полоса прокрутки выглядит как обычно.</p>
+<details class="q"><summary>Как это устроено: виртуальный список в 25 строк</summary><div class="a">
+<pre><code>function VirtualList&lt;T&gt;({ items, rowHeight, height, renderRow }: {
+  items: T[]; rowHeight: number; height: number; renderRow: (item: T) =&gt; ReactNode;
+}) {
+  const [scrollTop, setScrollTop] = useState(0);
+  const overscan = 3;                                       // запас строк сверху и снизу
+  const first = Math.max(0, Math.floor(scrollTop / rowHeight) - overscan);
+  const last = Math.min(items.length, Math.ceil((scrollTop + height) / rowHeight) + overscan);
+
+  return (
+    &lt;div style={{ height, overflowY: 'auto' }} onScroll={(e) =&gt; setScrollTop(e.currentTarget.scrollTop)}&gt;
+      &lt;div style={{ height: items.length * rowHeight, position: 'relative' }}&gt;
+        {items.slice(first, last).map((item, i) =&gt; (
+          &lt;div key={first + i} style={{ position: 'absolute', top: (first + i) * rowHeight, height: rowHeight, width: '100%' }}&gt;
+            {renderRow(item)}
+          &lt;/div&gt;
+        ))}
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>Внутренний блок высотой «все строки × высота строки» даёт правильную полосу прокрутки. По <code>scrollTop</code> вычисляется, какие строки видны, и только они попадают в DOM с абсолютными координатами. При 250 странах и окне на 8 строк в DOM около 14 строк вместо 250. Библиотека делает то же, плюс разную высоту строк, изменение размера окна и доступность. (Ключ по позиции тут ради краткости, в настоящем списке берите id.)</p>
+</div></details>
 <pre><code>type RowProps = {
   countries: Country[];
   selectedYear: number;

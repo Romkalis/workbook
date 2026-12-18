@@ -1,6 +1,19 @@
 <section id="pf-memo">
 <h2>React.memo: пропустить рендер</h2>
 <p><a href="https://react.dev/reference/react/memo"><code>memo</code></a> сравнивает новые пропсы со старыми поверхностно, по ссылке. Всё совпало — рендер пропущен.</p>
+<details class="q"><summary>Что значит «поверхностно» и второй аргумент memo</summary><div class="a">
+<pre><code>Object.is(1, 1);                 // true
+Object.is('a', 'a');             // true
+Object.is({ a: 1 }, { a: 1 });   // false — разные объекты
+Object.is(fn, fn);               // true — одна и та же ссылка
+Object.is(() =&gt; {}, () =&gt; {});   // false
+
+const Card = memo(CountryCard);                    // сравнить каждый проп через Object.is
+const Card2 = memo(CountryCard, (prev, next) =&gt;    // своя проверка: true — пропустить рендер
+  prev.country.id === next.country.id &amp;&amp; prev.year === next.year,
+);</code></pre>
+<p>Своя функция сравнения опасна: забудете проп, и компонент перестанет обновляться при его изменении. Чаще правильнее сделать пропсы стабильными, чем писать сравнение. В React 19 есть <a href="https://react.dev/learn/react-compiler">React Compiler</a>, который сам расставляет мемоизацию при сборке, но в задании её нужно сделать руками.</p>
+</div></details>
 <pre><code>import { memo } from 'react';
 import styles from './search-bar.module.css';
 
@@ -34,4 +47,40 @@ export const SearchBar = memo(function SearchBar({ value, onChange }: SearchBarP
 <ul><li>Объект или функция прямо в JSX: <code>style={{ margin: 8 }}</code>, <code>onClick={() =&gt; …}</code>.</li><li>Массив, собранный при рендере: <code>columns={all.filter(…)}</code>.</li><li><code>children</code>: JSX внутри тегов — каждый раз новый объект.</li><li>Контекст: его изменение проходит сквозь <code>memo</code>.</li></ul>
 <h3 id="pf-alternatives">Сначала попробуйте структуру</h3>
 <p>Иногда <code>memo</code> не нужен. Если <code>isColumnModalOpen</code> перенести из общего <code>state</code> в маленький компонент с кнопкой и окном, открытие вообще не затронет <code>App</code>. Это называют «опустить состояние вниз» (state colocation). Второй приём: передать тяжёлую часть через <code>children</code>, тогда она создаётся выше и не рендерится вместе с обёрткой.</p>
+<details class="q"><summary>Оба приёма в коде</summary><div class="a">
+<pre><code>// было: открытие окна рендерит App и весь список
+function App() {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    &lt;&gt;
+      &lt;button onClick={() =&gt; setOpen(true)}&gt;Колонки&lt;/button&gt;
+      {isOpen &amp;&amp; &lt;ColumnModal onClose={() =&gt; setOpen(false)} /&gt;}
+      &lt;CountryList /&gt;
+    &lt;/&gt;
+  );
+}
+
+// 1. состояние опущено: App о модалке не знает
+function ColumnsButton() {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    &lt;&gt;
+      &lt;button onClick={() =&gt; setOpen(true)}&gt;Колонки&lt;/button&gt;
+      {isOpen &amp;&amp; &lt;ColumnModal onClose={() =&gt; setOpen(false)} /&gt;}
+    &lt;/&gt;
+  );
+}
+function App() {
+  return (&lt;&gt;&lt;ColumnsButton /&gt;&lt;CountryList /&gt;&lt;/&gt;);
+}
+
+// 2. тяжёлое передано через children
+function ScrollTracker({ children }) {
+  const [y, setY] = useState(0);   // меняется часто
+  // …подписка на scroll…
+  return &lt;div data-y={y}&gt;{children}&lt;/div&gt;;
+}
+&lt;ScrollTracker&gt;&lt;CountryList /&gt;&lt;/ScrollTracker&gt;</code></pre>
+<p>Во втором случае элемент <code>&lt;CountryList /&gt;</code> создаёт компонент, который стоит выше <code>ScrollTracker</code>. Когда меняется <code>y</code>, <code>children</code> остаётся тем же объектом, и React не вызывает <code>CountryList</code> заново.</p>
+</div></details>
 </section>

@@ -2,9 +2,50 @@
 <h2>Где рождается HTML</h2>
 <div class="tbl"><table><thead><tr><th>Подход</th><th>Когда создаётся HTML</th><th>Для чего</th></tr></thead><tbody><tr><td>CSR</td><td>в браузере, после загрузки JavaScript</td><td>внутренние панели</td></tr><tr><td>SSR</td><td>на сервере при каждом запросе</td><td>поиск, личные данные</td></tr><tr><td>SSG</td><td>один раз при сборке</td><td>«О проекте», документация</td></tr><tr><td>ISR</td><td>при сборке, затем обновляется по времени</td><td>каталог, новости</td></tr></tbody></table></div>
 <p>При SSR и SSG пользователь и поисковый робот сразу получают содержимое. Затем загружается JavaScript, и React «оживляет» готовую разметку: подключает обработчики. Это <b>гидратация</b>. Если сервер и браузер нарисовали разное, например из-за <code>Date.now()</code> или <code>window</code>, будет hydration mismatch.</p>
+<details class="q"><summary>Пример hydration mismatch и как его чинить</summary><div class="a">
+<pre><code>'use client';
+// ✗ сервер нарисует одно время, браузер при гидратации — другое
+export function Clock() {
+  return &lt;p&gt;{new Date().toLocaleTimeString()}&lt;/p&gt;;
+}
+
+// ✓ на сервере и при гидратации одинаково, точное значение — после монтирования
+export function Clock() {
+  const [time, setTime] = useState&lt;string | null&gt;(null);
+  useEffect(() =&gt; setTime(new Date().toLocaleTimeString()), []);
+  return &lt;p&gt;{time ?? '—'}&lt;/p&gt;;
+}</code></pre>
+<p>Гидратация ожидает, что первый рендер в браузере совпадёт с HTML от сервера. Всё, что зависит от браузера (<code>window</code>, <code>localStorage</code>, часовой пояс, случайные числа), читают в <code>useEffect</code>, который на сервере не выполняется. Для одного элемента, где расхождение ожидаемо, есть атрибут <code>suppressHydrationWarning</code>.</p>
+</div></details>
 <h3 id="nx-rsc">Серверные и клиентские компоненты</h3>
 <p>В App Router компонент по умолчанию <b>серверный</b> (React Server Component, RSC). Он выполняется только на сервере, может быть <code>async</code> и ждать данные прямо в теле. Его код не попадает в браузер.</p>
 <div class="tbl"><table><thead><tr><th></th><th>Серверный</th><th>Клиентский</th></tr></thead><tbody><tr><td>Как объявить</td><td>по умолчанию</td><td><code>'use client'</code> первой строкой файла</td></tr><tr><td><code>await</code> данных</td><td>да</td><td>нет, данные приходят пропсами</td></tr><tr><td><code>useState</code>, <code>useEffect</code>, <code>onClick</code></td><td>нет</td><td>да</td></tr><tr><td><code>window</code>, <code>localStorage</code></td><td>нет</td><td>да, в эффектах и обработчиках</td></tr></tbody></table></div>
 <p>Клиентский компонент тоже рендерится на сервере при первом запросе. Отличие в том, что его код потом едет в браузер.</p>
 <p><code>'use client'</code> ставит <b>границу</b>: всё, что этот файл импортирует, тоже станет клиентским. Поэтому границу опускают как можно ниже: не страница, а одна кнопка. Серверный компонент можно передать внутрь клиентского через <code>children</code>. Пропсы через границу должны сериализоваться: строки, числа и объекты можно, обычную функцию нельзя, server action можно.</p>
+<details class="q"><summary>Как сочетать серверные и клиентские компоненты</summary><div class="a">
+<pre><code>// app/[locale]/page.tsx — серверный: ждёт данные, кода в браузере нет
+import { LikeButton } from './LikeButton';
+import { Accordion } from './Accordion';
+
+export default async function Page() {
+  const recipe = await getRecipe(1);              // прямо в теле компонента
+  return (
+    &lt;article&gt;
+      &lt;h1&gt;{recipe.name}&lt;/h1&gt;
+      &lt;LikeButton id={recipe.id} /&gt;               {/* клиентский остров */}
+      &lt;Accordion title="Ингредиенты"&gt;
+        &lt;Ingredients list={recipe.ingredients} /&gt;  {/* серверный внутри клиентского */}
+      &lt;/Accordion&gt;
+    &lt;/article&gt;
+  );
+}
+
+// LikeButton.tsx
+'use client';
+export function LikeButton({ id }: { id: number }) {
+  const [liked, setLiked] = useState(false);
+  return &lt;button aria-pressed={liked} onClick={() =&gt; setLiked(!liked)}&gt;♥&lt;/button&gt;;
+}</code></pre>
+<p><code>Accordion</code> клиентский, но <code>Ingredients</code> передан ему как <code>children</code> из серверного файла, поэтому остаётся серверным: сервер уже отрисовал его, а клиентскому компоненту пришёл готовый результат. Если бы <code>Accordion</code> сам импортировал <code>Ingredients</code>, тот стал бы клиентским.</p>
+</div></details>
 </section>

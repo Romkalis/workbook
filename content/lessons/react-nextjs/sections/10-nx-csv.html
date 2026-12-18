@@ -31,6 +31,28 @@ export async function GET(request: NextRequest) {
 }</code></pre>
 <p><code>Content-Disposition: attachment</code> велит браузеру сохранить файл под указанным именем. В интерфейсе хватает ссылки <code>&lt;a href=&quot;/api/export?…" download&gt;</code>, клиентский код не нужен. Здесь обычный <code>&lt;a&gt;</code> уместен: это файл, а не страница.</p>
 <h3 id="nx-csv-action">Вариант 2: server action</h3>
+<details class="q"><summary>Сигнатура route handler</summary><div class="a">
+<pre><code>// app/api/export/route.ts
+import type { NextRequest } from 'next/server';
+
+export async function GET(request: NextRequest) {   // также POST, PUT, DELETE…
+  const search = request.nextUrl.searchParams.get('search') ?? '';
+  const csv = toCsv(await searchRecipes(search));
+  return new Response(csv, {                         // обычный Response из Web API
+    headers: {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="recipes.csv"',
+    },
+  });
+}
+
+// динамический сегмент: app/api/recipes/[id]/route.ts
+export async function GET(_req: Request, { params }: RouteContext&lt;'/api/recipes/[id]'&gt;) {
+  const { id } = await params;
+  return Response.json(await getRecipe(Number(id)));
+}</code></pre>
+<p>Имя экспортируемой функции — HTTP-метод. Обработчик получает стандартный <code>Request</code> (Next добавляет к нему <code>nextUrl</code> и <code>cookies</code>) и возвращает стандартный <code>Response</code>. Файл <code>route.ts</code> и <code>page.tsx</code> не могут лежать в одной папке.</p>
+</div></details>
 <pre><code>'use server';
 
 import { toCsv } from '@/lib/csv';
@@ -67,5 +89,21 @@ export function ExportButton({ search, page }: { search: string; page: number })
     &lt;/button&gt;
   );
 }</code></pre>
-<p>Условие засчитывает оба варианта. Первый короче. Во втором создаётся временная ссылка через DOM, запишите причину в журнал, чтобы её не приняли за прямую работу с DOM.</p>
+<p>Условие засчитывает оба варианта.
+</p>
+<details class="q"><summary>Как браузер собирает файл из строки: Blob и object URL</summary><div class="a">
+<pre><code>'use client';
+async function handleExport() {
+  const csv = await exportCsv(search);                       // server action вернул строку
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);                     // временный адрес blob:…
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'recipes.csv';                                // имя файла
+  a.click();                                                 // браузер начинает скачивание
+  URL.revokeObjectURL(url);                                  // освободить память
+}</code></pre>
+<p><code>Blob</code> — кусок двоичных данных с типом, <code>URL.createObjectURL</code> даёт на него адрес, который понимают <code>&lt;a&gt;</code> и <code>&lt;img&gt;</code>. Атрибут <code>download</code> говорит «скачать», а не «открыть». Ссылку не нужно добавлять на страницу: <code>click()</code> работает и на элементе вне документа.</p>
+</div></details>
+<p> Первый короче. Во втором создаётся временная ссылка через DOM, запишите причину в журнал, чтобы её не приняли за прямую работу с DOM.</p>
 </section>

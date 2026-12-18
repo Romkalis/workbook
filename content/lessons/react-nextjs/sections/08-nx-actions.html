@@ -13,6 +13,25 @@ export async function searchRecipes(formData: FormData): Promise&lt;void&gt; {
   redirect({ href: { pathname: '/', query: search ? { search, page: 1 } : { page: 1 } }, locale });
 }</code></pre>
 <p>Действие читает поле, чистит его и перенаправляет на адрес с параметрами, а результаты рисует уже страница. Так поиском можно поделиться ссылкой. Форма работает даже до загрузки JavaScript.</p>
+<details class="q"><summary>Минимальный server action от начала до конца</summary><div class="a">
+<pre><code>// app/[locale]/actions.ts
+'use server';                       // все экспорты файла — серверные действия
+import { redirect } from 'next/navigation';
+
+export async function search(formData: FormData) {
+  const raw = formData.get('search');
+  const q = typeof raw === 'string' ? raw.trim().slice(0, 100) : '';
+  redirect(`/?search=${encodeURIComponent(q)}&amp;page=1`);
+}
+
+// в серверном компоненте
+&lt;form action={search}&gt;
+  &lt;input name="search" type="search" /&gt;
+  &lt;SubmitButton /&gt;
+&lt;/form&gt;</code></pre>
+<p>При сборке Next.js заменяет функцию на ссылку-идентификатор, а в форму подставляет POST-запрос к ней. Действие выполняется на сервере и может сразу перенаправить, прочитать базу или сбросить кеш через <code>revalidateTag</code>.</p>
+<p><code>useFormStatus()</code> возвращает <code>{ pending, data, method, action }</code>: <code>pending</code> — идёт ли отправка, <code>data</code> — отправляемый <code>FormData</code>.</p>
+</div></details>
 <div class="warn"><b>Это публичный адрес</b><p>Server action может вызвать кто угодно с любыми данными, минуя вашу форму. Проверяйте тип и длину, а в настоящем приложении и права пользователя. <code>redirect</code> внутри бросает особое исключение, поэтому не заворачивайте его в <code>try/catch</code>.</p></div>
 <h3 id="nx-pending">Кнопка «Ищем…»</h3>
 <pre><code>'use client';

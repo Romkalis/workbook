@@ -43,7 +43,7 @@ render();</code></pre>
 <div class="tbl"><table><thead><tr><th></th><th>React Router</th><th>TanStack Router</th></tr></thead><tbody><tr><td>Параметры адреса</td><td>строки, проверяете сами</td><td>типизированы через <code>validateSearch</code></td></tr><tr><td>Порог входа</td><td>ниже, примеров больше</td><td>выше, больше настройки типов</td></tr><tr><td>Дальше по курсу</td><td>часто берут с Redux Toolkit или Zustand</td><td>часто берут с Zustand и TanStack Query</td></tr></tbody></table></div>
 <p>Пример ниже на React Router. Как та же страница выглядит в TanStack Router, показано в <a href="#rr-tanstack">отдельном разделе</a>.</p>
 <h3 id="rr-modes">Режимы React Router</h3>
-<p>У React Router 7 три режима. Это одна библиотека: чем дальше по списку, тем больше роутер берёт на себя.</p>
+<p>У React Router три режима. Это одна библиотека: чем дальше по списку, тем больше роутер берёт на себя.</p>
 <ul><li><b>Declarative</b>: компоненты <code>&lt;BrowserRouter&gt;</code> и <code>&lt;Routes&gt;</code> прямо в JSX. Проще всего, но без загрузчиков.</li></ul>
 <details class="q"><summary>Пример declarative-режима</summary><div class="a">
 <pre><code>import { BrowserRouter, Routes, Route, Link, useParams } from 'react-router';

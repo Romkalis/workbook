@@ -1,6 +1,32 @@
 <section id="rst-zustand">
 <h2>Вариант 1: Zustand</h2>
 <p><a href="https://zustand.docs.pmnd.rs/">Zustand</a> — маленькая библиотека: <code>create</code> возвращает готовый хук, провайдер не нужен, потому что стор лежит в модуле.</p>
+<details class="q"><summary>API Zustand на маленьком примере</summary><div class="a">
+<pre><code>import { create } from 'zustand';
+
+interface CounterState {
+  count: number;
+  inc: () =&gt; void;
+  reset: () =&gt; void;
+  double: () =&gt; number;
+}
+
+export const useCounter = create&lt;CounterState&gt;()((set, get) =&gt; ({
+  count: 0,
+  inc: () =&gt; set((state) =&gt; ({ count: state.count + 1 })), // функция от старого состояния
+  reset: () =&gt; set({ count: 0 }),                          // или готовый кусок
+  double: () =&gt; get().count * 2,                           // get читает текущее состояние
+}));
+
+// в компоненте: хук с селектором
+const count = useCounter((s) =&gt; s.count);
+
+// вне React (тесты, обработчики WebSocket): методы самого хука
+useCounter.getState().inc();
+useCounter.setState({ count: 10 });
+const unsubscribe = useCounter.subscribe((state, prev) =&gt; console.log(prev.count, '→', state.count));</code></pre>
+<p><code>create</code> принимает функцию, которая получает <code>set</code> и <code>get</code> и возвращает начальное состояние вместе с действиями. <code>set(partial)</code> сливает переданный объект с текущим состоянием на верхнем уровне, <code>set(partial, true)</code> заменяет состояние целиком. Двойные скобки <code>create&lt;T&gt;()(…)</code> нужны только TypeScript, чтобы правильно вывести типы при обёртках вроде <code>persist</code>.</p>
+</div></details>
 <p>Сначала данные каталога. В задании они придут из <a href="https://fakestoreapi.com/">FakeStore API</a> или файла:</p>
 <pre><code>export interface Exercise {
   id: number;
