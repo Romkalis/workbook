@@ -38,6 +38,25 @@ export const makeStore = () =&gt;
     middleware: (getDefault) =&gt; getDefault().concat(booksApi.middleware),
   });</code></pre>
 <p>Нужны и редьюсер, и middleware: без второго не заработают сроки кеша и инвалидация.</p>
+<details class="q"><summary>Что возвращает хук RTK Query и как выглядит мутация</summary><div class="a">
+<pre><code>const {
+  data,         // последний успешный результат (может быть от прошлых аргументов)
+  currentData,  // результат именно для текущих аргументов, иначе undefined
+  error,
+  isLoading,    // первая загрузка, данных ещё нет
+  isFetching,   // любой запрос, в том числе фоновый
+  isSuccess, isError,
+  refetch,
+} = useGetBooksQuery({ query, page }, { pollingInterval: 0, refetchOnMountOrArgChange: 60 });</code></pre>
+<pre><code>// endpoint на изменение: тег сбросит кеш списка
+addReview: build.mutation&lt;Review, { key: string; text: string }&gt;({
+  query: (body) =&gt; ({ url: '/reviews', method: 'POST', body }),
+  invalidatesTags: ['Books'],
+}),
+
+const [addReview, { isLoading }] = useAddReviewMutation();
+await addReview({ key, text }).unwrap(); // unwrap бросит ошибку, если запрос не удался</code></pre>
+</div></details>
 <pre><code>import { skipToken } from '@reduxjs/toolkit/query/react';
 import { useState } from 'react';
 import { useDispatch } from 'react-redux';

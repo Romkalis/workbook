@@ -21,7 +21,7 @@
 }</code></pre>
 <p>При закрытии компонент исчезает, а запись в кеше остаётся. Открыли ту же книгу, пока не вышел <code>staleTime</code>, — данные на месте, запроса нет. Открыли другую — другой ключ, новый запрос. Специального кода для кеша в компоненте нет, в этом и смысл.</p>
 <h3 id="rq4-invalidate">Обновить: refetch или invalidate</h3>
-<ul><li><code>refetch()</code> повторяет <b>один</b> запрос, который вы держите в руках.</li><li>[<code>invalidateQueries({ queryKey: ['books'] })</code>](https://tanstack.com/query/latest/docs/framework/react/guides/query-invalidation) помечает устаревшими <b>все</b> записи с таким началом. Видимые на экране перезапрашиваются сразу, остальные — когда понадобятся.</li></ul>
+<ul><li><code>refetch()</code> повторяет <b>один</b> запрос, который вы держите в руках.</li><li><a href="https://tanstack.com/query/latest/docs/framework/react/guides/query-invalidation"><code>invalidateQueries({ queryKey: ['books'] })</code></a> помечает устаревшими <b>все</b> записи с таким началом. Видимые на экране перезапрашиваются сразу, остальные — когда понадобятся.</li></ul>
 <p>В задании нужна инвалидация: иначе список обновится, а карточка внутри останется старой до конца <code>staleTime</code>.</p>
 <div class="note"><b>Неточность в условии</b><p>FAQ задания говорит, что invalidate «очищает кеш». В TanStack Query записи не удаляются, а помечаются устаревшими: старые данные видны, пока не придут новые. Полностью удаляет <code>removeQueries</code>. Ментору стоит назвать эту разницу.</p></div>
 </section>

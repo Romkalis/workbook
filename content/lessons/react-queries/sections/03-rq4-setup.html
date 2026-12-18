@@ -38,4 +38,49 @@ createRoot(document.getElementById('root')!).render(
   &lt;/QueryClientProvider&gt;,
 );</code></pre>
 <p><code>QueryClient</code> создаётся один раз вне компонента. Внутри компонента каждый рендер давал бы новый пустой кеш.</p>
+<details class="q"><summary>Типы для import.meta.env</summary><div class="a">
+<p>По умолчанию TypeScript не знает ваших переменных, и <code>import.meta.env.VITE_CACHE_TTL_MS</code> будет иметь тип <code>any</code>. Объявление в <code>src/vite-env.d.ts</code> это исправляет:</p>
+<pre><code>/// &lt;reference types="vite/client" /&gt;
+
+interface ImportMetaEnv {
+  readonly VITE_CACHE_TTL_MS?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}</code></pre>
+<p>Кроме своих переменных Vite всегда кладёт <code>MODE</code> (<code>'development'</code> или <code>'production'</code>), <code>DEV</code>, <code>PROD</code> и <code>BASE_URL</code>. Переменные без префикса <code>VITE_</code> в браузерный код не попадают: так секреты из <code>.env</code> случайно не утекут в сборку.</p>
+</div></details>
+<details class="q"><summary>useQuery: что принимает и что возвращает</summary><div class="a">
+<div class="tbl"><table><thead><tr><th>Опция</th><th>Что задаёт</th></tr></thead><tbody>
+<tr><td><code>queryKey</code></td><td>массив-ключ записи в кеше, обязателен</td></tr>
+<tr><td><code>queryFn</code></td><td>функция, которая возвращает промис с данными; получает <code>{ queryKey, signal }</code></td></tr>
+<tr><td><code>enabled</code></td><td><code>false</code> — не запрашивать автоматически</td></tr>
+<tr><td><code>staleTime</code>, <code>gcTime</code></td><td>сколько данные свежие и когда удалить неиспользуемые, мс</td></tr>
+<tr><td><code>select</code></td><td>преобразовать данные перед выдачей: <code>(data) =&gt; data.docs</code></td></tr>
+<tr><td><code>placeholderData</code></td><td>что показать, пока данных для ключа нет</td></tr>
+<tr><td><code>retry</code>, <code>refetchOnWindowFocus</code>, <code>refetchInterval</code></td><td>повторы при ошибке, перезапрос при возврате на вкладку, опрос по таймеру</td></tr>
+</tbody></table></div>
+<pre><code>const {
+  data,        // данные или undefined
+  error,       // ошибка или null
+  status,      // 'pending' | 'error' | 'success'
+  fetchStatus, // 'fetching' | 'paused' | 'idle' — идёт ли запрос прямо сейчас
+  isPending, isLoading, isFetching, isError, isSuccess, isPlaceholderData,
+  refetch,     // () =&gt; Promise — повторить этот запрос
+} = useQuery(booksQuery(query, page));</code></pre>
+<p><code>status</code> отвечает «есть ли данные», <code>fetchStatus</code> — «идёт ли запрос». Это две независимые оси: данные могут быть (<code>success</code>) и одновременно обновляться (<code>fetching</code>). Отсюда и флаги в таблице ниже по уроку.</p>
+</div></details>
+<details class="q"><summary>Методы QueryClient</summary><div class="a">
+<p>Клиент достают в компоненте через <code>useQueryClient()</code>. Через него читают и меняют кеш напрямую:</p>
+<pre><code>const qc = useQueryClient();
+
+qc.getQueryData(['books', 'detail', key]);          // данные из кеша или undefined
+qc.setQueryData(['books', 'detail', key], newWork); // записать руками
+qc.prefetchQuery(booksQuery(query, page + 1));       // заранее загрузить следующую страницу
+qc.invalidateQueries({ queryKey: ['books'] });       // пометить устаревшими и перезапросить видимые
+qc.removeQueries({ queryKey: ['books', 'list'] });   // удалить из кеша
+qc.cancelQueries({ queryKey: ['books'] });           // отменить идущие запросы</code></pre>
+<p><code>prefetchQuery</code> удобно вызывать по наведению на «Вперёд»: к клику страница уже в кеше. С <code>queryOptions</code> TypeScript знает тип и для <code>getQueryData(booksQuery(q, p).queryKey)</code>.</p>
+</div></details>
 </section>

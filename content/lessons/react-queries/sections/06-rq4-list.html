@@ -74,6 +74,21 @@
   );
 }</code></pre>
 <p>Введённый текст попадает в <code>query</code> по отправке формы, вместе со сбросом страницы. Смена <code>query</code> или <code>page</code> меняет ключ, а дальше всё делает <code>useQuery</code>. Ни одного <code>useEffect</code> нет.</p>
+<details class="q"><summary>А если данные нужно изменить: useMutation</summary><div class="a">
+<p>В задании только чтение, но пару <code>useQuery</code> стоит знать. Изменения на сервере (POST, PUT, DELETE) делает <code>useMutation</code>: он не кеширует и не запускается сам.</p>
+<pre><code>const qc = useQueryClient();
+const addReview = useMutation({
+  mutationFn: (text: string) =&gt;
+    fetch('/api/reviews', { method: 'POST', body: JSON.stringify({ text }) }).then((r) =&gt; r.json()),
+  onSuccess: () =&gt; qc.invalidateQueries({ queryKey: ['reviews'] }), // список отзывов перезапросится
+});
+
+&lt;button disabled={addReview.isPending} onClick={() =&gt; addReview.mutate('Отличная книга')}&gt;
+  Отправить
+&lt;/button&gt;
+{addReview.isError &amp;&amp; &lt;p role="alert"&gt;Не отправилось&lt;/p&gt;}</code></pre>
+<p><code>mutate(переменные)</code> запускает запрос, а колбэки <code>onSuccess</code>, <code>onError</code>, <code>onSettled</code> позволяют после него обновить кеш. В RTK Query то же делает <code>build.mutation</code> с <code>invalidatesTags</code>.</p>
+</div></details>
 <p>В примере страница и поиск лежат в <code>useState</code> ради краткости. В своём приложении лучше держать их в адресе, как в <a href="/lessons/react-routing#rr-url">Task 2</a>: ссылкой можно поделиться, а «Назад» работает.</p>
 <h3 id="rq4-states">Какое состояние когда</h3>
 <div class="tbl"><table><thead><tr><th>Поле</th><th>Когда <code>true</code></th><th>Что показать</th></tr></thead><tbody><tr><td><code>isPending</code></td><td>данных ещё нет (в том числе при <code>enabled: false</code>)</td><td>—</td></tr><tr><td><code>isLoading</code></td><td>данных нет <b>и</b> запрос идёт</td><td>большой индикатор</td></tr><tr><td><code>isFetching</code></td><td>идёт любой запрос</td><td>маленькое «Обновляем…»</td></tr><tr><td><code>isError</code></td><td>запрос не удался</td><td>текст и «Повторить»</td></tr><tr><td><code>isPlaceholderData</code></td><td>на экране прошлая страница</td><td>выключить «Вперёд»</td></tr></tbody></table></div>

@@ -18,6 +18,18 @@ export const workQuery = (key: string) =&gt;
   });</code></pre>
 <p><b>Ключ</b> — массив, по которому библиотека узнаёт запрос. Правило: всё, от чего зависит ответ, входит в ключ. Забудете <code>page</code>, и для второй страницы из кеша достанется первая.</p>
 <p>Ключ устроен от общего к частному: <code>['books', 'list', …]</code> и <code>['books', 'detail', …]</code>. По началу <code>['books']</code> можно найти оба, это пригодится для обновления.</p>
+<details class="q"><summary>Как ключи совпадают по началу</summary><div class="a">
+<pre><code>// в кеше лежат:
+['books', 'list', { query: 'dune', page: 1 }]
+['books', 'list', { query: 'dune', page: 2 }]
+['books', 'detail', '/works/OL1W']
+
+qc.invalidateQueries({ queryKey: ['books'] });                  // все три
+qc.invalidateQueries({ queryKey: ['books', 'list'] });          // две страницы
+qc.invalidateQueries({ queryKey: ['books', 'list', { query: 'dune' }] }); // тоже обе: объект сравнивается по части полей
+qc.invalidateQueries({ queryKey: ['books', 'list'], exact: true }); // ни одной: точного совпадения нет</code></pre>
+<p>Ключи сравниваются по содержимому, а не по ссылке, и порядок полей в объекте не важен: <code>{ page: 1, query: 'dune' }</code> и <code>{ query: 'dune', page: 1 }</code> — один и тот же ключ. Порядок элементов массива важен.</p>
+</div></details>
 <p>Функция <a href="https://tanstack.com/query/latest/docs/framework/react/guides/query-options"><code>queryOptions</code></a> ничего не запрашивает, только связывает ключ, функцию и типы. Описание лежит в одном месте, и ключ не придётся набирать второй раз.</p>
 <ul><li><code>signal</code> передаём в <code>fetch</code>: когда запрос больше никому не нужен, библиотека его отменит.</li><li><code>enabled: query !== ''</code> запрещает запрос без текста.</li><li><code>keepPreviousData</code> оставляет прошлую страницу, пока грузится следующая: список не мигает.</li></ul>
 </section>
