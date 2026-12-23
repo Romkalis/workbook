@@ -1,0 +1,46 @@
+<section id="rf-components">
+<h2>Компоненты, JSX и props</h2>
+<p><b>Компонент</b> — это обычная функция JavaScript, которая возвращает разметку. Имя пишется с большой буквы: так React отличает ваш компонент от обычного тега.</p>
+<pre><code>function Greeting() {
+  return &lt;h1&gt;Привет!&lt;/h1&gt;;
+}</code></pre>
+<p>Разметка внутри JavaScript называется <b>JSX</b>. Это не HTML и не строка. Сборщик (Vite) превращает её в вызовы функций React. Поэтому у JSX есть несколько отличий от HTML, о которые спотыкаются все.</p>
+<div class="tbl"><table><thead><tr><th>HTML</th><th>JSX</th><th>Почему</th></tr></thead><tbody>
+<tr><td><code>class="card"</code></td><td><code>className="card"</code></td><td><code>class</code> — зарезервированное слово в JS</td></tr>
+<tr><td><code>for="city"</code></td><td><code>htmlFor="city"</code></td><td><code>for</code> — тоже слово JS</td></tr>
+<tr><td><code>onclick="go()"</code></td><td><code>onClick={go}</code></td><td>Передаём саму функцию, а не строку</td></tr>
+<tr><td><code>&lt;input&gt;</code></td><td><code>&lt;input /&gt;</code></td><td>Каждый тег надо закрыть</td></tr>
+<tr><td>несколько корневых тегов</td><td>один корень или <code>&lt;&gt;…&lt;/&gt;</code></td><td>Функция возвращает одно значение</td></tr>
+</tbody></table></div>
+<p>В фигурных скобках <code>{ }</code> пишется любое выражение JavaScript: переменная, вызов функции, тернарный оператор. Инструкции вроде <code>if</code> или <code>for</code> туда не пишут: вместо них — тернарник, <code>&amp;&amp;</code> и <code>map</code>.</p>
+<pre><code>function Temperature({ value, units }: { value: number; units: string }) {
+  return (
+    &lt;p&gt;
+      {value} {units === 'metric' ? '°C' : '°F'}
+      {value &lt; 0 &amp;&amp; &lt;span&gt; — мороз&lt;/span&gt;}
+    &lt;/p&gt;
+  );
+}</code></pre>
+
+<h3 id="rf-props">Props: данные сверху вниз</h3>
+<p><b>Props</b> (от properties, «свойства») — это аргументы компонента. Родитель передаёт их как атрибуты, ребёнок получает одним объектом. Обычно его сразу разбирают на части деструктуризацией, как в примере выше: <code>{ value, units }</code>.</p>
+<pre><code>&lt;Temperature value={-3} units="metric" /&gt;</code></pre>
+<p>Главное правило: <b>компонент не меняет свои props</b>. Они принадлежат родителю. Если ребёнку нужно что-то поменять, родитель передаёт ему функцию, а ребёнок её вызывает. Так данные текут сверху вниз, а события — снизу вверх.</p>
+<figure class="dg"><div class="dg-title">Данные вниз, события вверх</div>
+<ol class="seqlist" aria-hidden="true">
+<li class="card lit" style="--i:0"><span class="hd">App</span><span class="ln">хранит список городов и передаёт его вниз: items={saved}</span></li>
+<li class="card lit" style="--i:1"><span class="hd">SavedLocations → SavedItem</span><span class="ln">получают props и рисуют строку списка</span></li>
+<li class="card lit" style="--i:2"><span class="hd">Клик «Удалить»</span><span class="ln">SavedItem вызывает функцию, которую дал родитель</span></li>
+<li class="card lit" style="--i:3"><span class="hd">App меняет список</span><span class="ln">React перерисовывает только изменившиеся строки</span></li>
+</ol>
+<figcaption>Компонент App владеет данными. Дочерние компоненты получают их через props и сами их не меняют. Когда пользователь нажимает кнопку, ребёнок вызывает функцию родителя, родитель меняет данные, и React перерисовывает нужные части экрана.</figcaption></figure>
+
+<h3 id="rf-lists">Списки и key</h3>
+<p>Массив превращают в список разметки через <code>map</code>. Каждому элементу нужен <code>key</code> — постоянный уникальный ключ. По нему React понимает, какой элемент удалили, а какой просто сдвинулся.</p>
+<pre><code>&lt;ul&gt;
+  {items.map((item) =&gt; (
+    &lt;li key={item.id}&gt;{item.name}&lt;/li&gt;
+  ))}
+&lt;/ul&gt;</code></pre>
+<div class="warn"><b>Не используйте индекс как key</b><p>Если удалить первый элемент, у всех остальных индексы сдвинутся, и React перепутает строки: например, текст в полях ввода «перепрыгнет» на соседнюю строку. Берите <code>id</code> из данных. Подробнее о ключах — в <a href="/lessons/react-performance#pf-keys">уроке о производительности</a>.</p></div>
+</section>

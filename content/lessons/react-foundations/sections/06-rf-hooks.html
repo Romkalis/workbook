@@ -1,0 +1,36 @@
+<section id="rf-hooks">
+<h2>Правила хуков и свои хуки</h2>
+<h3 id="rf-rules">Два правила</h3>
+<ol>
+<li><b>Вызывайте хуки только на верхнем уровне компонента.</b> Не внутри <code>if</code>, циклов и вложенных функций. React различает хуки по порядку вызова: если на одном рендере хук пропустить, все следующие получат чужое состояние.</li>
+<li><b>Вызывайте хуки только из компонентов и из своих хуков.</b> Не из обычных функций и не из обработчиков событий.</li>
+</ol>
+<pre><code>// Плохо: на каком-то рендере хук не вызовется
+if (isOpen) {
+  const [x, setX] = useState(0);
+}
+
+// Хорошо: хук всегда вызывается, условие — внутри
+const [x, setX] = useState(0);
+if (isOpen) { /* используем x */ }</code></pre>
+
+<h3 id="rf-other-hooks">Ещё два хука, которые встретятся</h3>
+<div class="tbl"><table><thead><tr><th>Хук</th><th>Что делает</th><th>Пример</th></tr></thead><tbody>
+<tr><td><code>useRef</code></td><td>«Коробка» для значения, которое живёт между рендерами, но не вызывает перерисовку. Ещё через неё получают DOM-элемент.</td><td>фокус на поле: <code>inputRef.current.focus()</code></td></tr>
+<tr><td><code>useContext</code></td><td>Достаёт значение, которое родитель положил «на всё дерево», без передачи через каждый уровень props.</td><td>тема, язык; подробно в <a href="/lessons/react-state#rst-theme">Task 3</a></td></tr>
+</tbody></table></div>
+
+<h3 id="rf-custom">Свой хук</h3>
+<p>Если одну и ту же связку хуков приходится повторять, её выносят в функцию с именем на <code>use</code>. Это и есть <b>свой (кастомный) хук</b>. Он может вызывать другие хуки и возвращает то, что нужно компоненту.</p>
+<pre><code>function useToggle(initial = false) {
+  const [on, setOn] = useState(initial);
+  const toggle = () =&gt; setOn((prev) =&gt; !prev);
+  return [on, toggle] as const;
+}
+
+// в компоненте
+const [isOpen, toggleOpen] = useToggle();</code></pre>
+<p>Важно: каждый компонент, вызвавший хук, получает <b>своё</b> состояние. Хук делится логикой, а не данными. Если двум компонентам нужно общее значение, его поднимают в общего родителя или кладут в контекст.</p>
+<div class="note"><b>Когда выносить в хук</b><p>Хорошие признаки: логика повторяется в двух местах; у неё есть понятное имя («сохранять в localStorage», «искать погоду»); компонент стал длинным, и хук делает его читаемее. Плохой признак: вы выносите одну строку <code>useState</code> только ради «красоты». В Task 1 хук <code>useLocalStorage</code> обязателен, разбор — в <a href="/lessons/react-weather#rw-storage">решении</a>.</p></div>
+<p>Готовые примеры полезных хуков собраны на сайте <a href="https://usehooks.com/">usehooks.com</a>. Более сложные хуки (<code>useMemo</code>, <code>useCallback</code>, <code>useId</code>, <code>useSyncExternalStore</code>) разбираются в <a href="/lessons/react-advanced-hooks">Task 5</a> и <a href="/lessons/react-performance">Task 7</a>.</p>
+</section>

@@ -1,0 +1,52 @@
+<section id="rf-state">
+<h2>Состояние: useState</h2>
+<p><b>Состояние</b> (state) — это данные, которые меняются, пока пользователь работает со страницей: текст в поле, выбранная вкладка, загруженный список. Обычная переменная для этого не подходит: React не узнает, что она поменялась, и не перерисует экран.</p>
+<p><b>Хук</b> — функция с именем на <code>use</code>, которая подключает компонент к возможностям React. Первый и главный хук — <code>useState</code>.</p>
+<pre><code>import { useState } from 'react';
+
+function Counter() {
+  const [count, setCount] = useState(0);
+  return &lt;button onClick={() =&gt; setCount(count + 1)}&gt;Нажато: {count}&lt;/button&gt;;
+}</code></pre>
+<p>Разберём по словам. <code>useState(0)</code> — начальное значение ноль. Хук возвращает пару: текущее значение <code>count</code> и функцию <code>setCount</code>, которая его меняет. Квадратные скобки — деструктуризация массива, имена выбираете вы.</p>
+
+<h3 id="rf-render">Что происходит после клика</h3>
+<figure class="dg"><div class="dg-title">Один цикл обновления</div>
+<ol class="seqlist" aria-hidden="true">
+<li class="card lit" style="--i:0"><span class="hd">1. Событие</span><span class="ln">пользователь нажал кнопку, вызван setCount(1)</span></li>
+<li class="card lit" style="--i:1"><span class="hd">2. Рендер</span><span class="ln">React заново вызывает функцию Counter; теперь count = 1</span></li>
+<li class="card lit" style="--i:2"><span class="hd">3. Сравнение</span><span class="ln">новая разметка сравнивается со старой: поменялась одна цифра</span></li>
+<li class="card lit" style="--i:3"><span class="hd">4. Коммит</span><span class="ln">React меняет в DOM только эту цифру</span></li>
+</ol>
+<figcaption>Вызов setCount не меняет переменную сразу. Он просит React запустить компонент ещё раз. При новом запуске useState вернёт новое значение, React сравнит результат с прошлым и обновит в DOM только отличия. Слово «рендер» в React значит именно «вызвать функцию компонента», а не «нарисовать пиксели».</figcaption></figure>
+
+<h3 id="rf-snapshot">Ловушка: значение — снимок</h3>
+<p>Внутри одного рендера <code>count</code> — константа. Это снимок на момент запуска функции. Поэтому такой код увеличит счётчик на 1, а не на 3:</p>
+<pre><code>function handleClick() {
+  setCount(count + 1); // 0 + 1
+  setCount(count + 1); // всё ещё 0 + 1
+  setCount(count + 1); // всё ещё 0 + 1
+}</code></pre>
+<p>Если новое значение зависит от старого, передайте в сеттер <b>функцию</b>. React вызовет её с самым свежим значением:</p>
+<pre><code>setCount((prev) =&gt; prev + 1); // 1
+setCount((prev) =&gt; prev + 1); // 2
+setCount((prev) =&gt; prev + 1); // 3</code></pre>
+<p>Код проверен тестом: первый вариант даёт 1, второй 3.</p>
+
+<h3 id="rf-immutable">Объекты и массивы — только новой копией</h3>
+<p>React сравнивает старое и новое значение по ссылке. Если вы поменяли массив «на месте» (<code>push</code>, присваивание полю), ссылка та же — React решит, что ничего не изменилось, и экран не обновится. Всегда создавайте новую копию.</p>
+<div class="tbl"><table><thead><tr><th>Задача</th><th>Нельзя (меняет на месте)</th><th>Можно (новая копия)</th></tr></thead><tbody>
+<tr><td>Добавить</td><td><code>list.push(x)</code></td><td><code>[...list, x]</code></td></tr>
+<tr><td>Удалить</td><td><code>list.splice(i, 1)</code></td><td><code>list.filter((l) =&gt; l.id !== id)</code></td></tr>
+<tr><td>Изменить один</td><td><code>list[i].name = 'Б'</code></td><td><code>list.map((l) =&gt; l.id === id ? { ...l, name: 'Б' } : l)</code></td></tr>
+<tr><td>Поле объекта</td><td><code>user.age = 30</code></td><td><code>{ ...user, age: 30 }</code></td></tr>
+</tbody></table></div>
+<p>Три точки <code>...</code> — оператор spread: он копирует все элементы или поля в новый массив или объект. Повторить его можно в уроке <a href="/lessons/core-js-arrays">о массивах</a> и <a href="/lessons/core-js-objects">об объектах</a>.</p>
+
+<h3 id="rf-controlled">Управляемое поле ввода</h3>
+<p>В Task 1 поле поиска должно быть <b>управляемым</b> (controlled). Это значит: значение поля хранится в состоянии, а поле только показывает его и сообщает об изменениях.</p>
+<pre><code>const [city, setCity] = useState('');
+
+&lt;input value={city} onChange={(e) =&gt; setCity(e.target.value)} /&gt;</code></pre>
+<p>Цикл такой: пользователь нажал клавишу → <code>onChange</code> → <code>setCity</code> → новый рендер → поле показывает новый <code>city</code>. Плюс: значение всегда под рукой, его легко проверить, очистить или обрезать пробелы. Если забыть <code>onChange</code>, поле «замёрзнет» и не даст печатать — это частый вопрос новичков. Неуправляемые поля разобраны в <a href="/lessons/react-forms#fm-uncontrolled">уроке о формах</a>.</p>
+</section>

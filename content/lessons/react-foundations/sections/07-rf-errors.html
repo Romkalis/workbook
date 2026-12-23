@@ -1,0 +1,38 @@
+<section id="rf-errors">
+<h2>Error Boundary: ошибка не должна ронять всё</h2>
+<p>Если компонент бросил ошибку во время рендера, React по умолчанию убирает со страницы <b>всё приложение</b>. Пользователь видит пустой белый экран. <b>Error Boundary</b> («граница ошибок») — компонент-обёртка, который ловит ошибку у своих детей и показывает вместо них запасной интерфейс (fallback). Остальное приложение продолжает работать.</p>
+<p>Это единственное место, где в 2026 году всё ещё нужен <b>классовый компонент</b>: у хуков нет замены методам <code>getDerivedStateFromError</code> и <code>componentDidCatch</code>.</p>
+<pre><code>import { Component, type ErrorInfo, type ReactNode } from 'react';
+
+class ErrorBoundary extends Component&lt;{ children: ReactNode }, { hasError: boolean }&gt; {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true }; // 1. переключаемся на запасной экран
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error(error, info.componentStack); // 2. записываем, что случилось
+  }
+
+  render() {
+    if (this.state.hasError) return &lt;p role="alert"&gt;Что-то сломалось&lt;/p&gt;;
+    return this.props.children;
+  }
+}</code></pre>
+<div class="tbl"><table><thead><tr><th>Метод</th><th>Когда вызывается</th><th>Что делать в нём</th></tr></thead><tbody>
+<tr><td><code>static getDerivedStateFromError</code></td><td>сразу после ошибки, во время рендера</td><td>вернуть новое состояние: «есть ошибка»</td></tr>
+<tr><td><code>componentDidCatch</code></td><td>после того, как запасной экран показан</td><td>записать ошибку в лог или отправить в сервис мониторинга</td></tr>
+</tbody></table></div>
+
+<h3 id="rf-boundary-limits">Что граница НЕ ловит</h3>
+<p>Это самый частый вопрос на защите. Граница ловит ошибки только при <b>рендере</b> детей.</p>
+<div class="tbl"><table><thead><tr><th>Где ошибка</th><th>Поймает?</th><th>Что делать</th></tr></thead><tbody>
+<tr><td>В JSX или теле компонента-ребёнка</td><td>да</td><td>—</td></tr>
+<tr><td>В обработчике клика</td><td>нет</td><td><code>try/catch</code> и состояние ошибки</td></tr>
+<tr><td>В промисе, <code>fetch</code>, <code>setTimeout</code></td><td>нет</td><td><code>.catch</code> и состояние ошибки</td></tr>
+<tr><td>В самой границе</td><td>нет</td><td>нужна граница уровнем выше</td></tr>
+</tbody></table></div>
+<p>Поэтому в Task 1 кнопка «Сломать приложение» не бросает ошибку прямо в <code>onClick</code>. Она меняет состояние, и ошибка вылетает на следующем рендере — тогда граница её ловит. Разбор кода — в <a href="/lessons/react-weather#rw-boundary">решении Task 1</a>.</p>
+<p>Для реальных проектов есть готовая библиотека <a href="https://github.com/bvaughn/react-error-boundary">react-error-boundary</a> (из общих знаний). В Task 1 её брать не стоит: задача проверяет, что вы понимаете механизм сами.</p>
+</section>

@@ -1,0 +1,52 @@
+<section id="rf-effect">
+<h2>Эффекты: useEffect</h2>
+<p>Функция компонента должна быть «чистой»: получила props и состояние — вернула разметку. Никаких запросов в сеть, таймеров и записи в localStorage прямо в теле функции. Ведь React может вызвать её много раз.</p>
+<p>Но приложению нужно общаться с внешним миром. Для этого есть <b>эффект</b> — код, который React запускает <b>после</b> того, как показал результат на экране.</p>
+<pre><code>useEffect(() =&gt; {
+  document.title = `Найдено: ${count}`;
+}, [count]);</code></pre>
+<p>Первый аргумент — функция-эффект. Второй — <b>массив зависимостей</b>: список значений, при изменении которых эффект надо запустить снова.</p>
+<div class="tbl"><table><thead><tr><th>Второй аргумент</th><th>Когда запускается эффект</th><th>Пример</th></tr></thead><tbody>
+<tr><td>нет вообще</td><td>после каждого рендера</td><td>почти никогда не нужно</td></tr>
+<tr><td><code>[]</code></td><td>один раз, после первого показа</td><td>подписка на событие окна</td></tr>
+<tr><td><code>[query]</code></td><td>после первого показа и каждый раз, когда поменялся <code>query</code></td><td>загрузка погоды для нового города</td></tr>
+</tbody></table></div>
+<p>В массив надо включить <b>всё</b>, что эффект берёт из компонента: props, состояние, функции. Иначе эффект будет работать со старыми значениями. Линтер подсказывает пропуски.</p>
+
+<h3 id="rf-cleanup">Уборка за эффектом</h3>
+<p>Эффект может вернуть функцию <b>очистки</b>. React вызовет её перед следующим запуском эффекта и когда компонент исчезнет со страницы.</p>
+<figure class="dg"><div class="dg-title">Жизнь эффекта при смене города</div>
+<ol class="seqlist" aria-hidden="true">
+<li class="card lit" style="--i:0"><span class="hd">query = «Минск»</span><span class="ln">эффект запускает запрос №1</span></li>
+<li class="card lit" style="--i:1"><span class="hd">пользователь ищет «Москва»</span><span class="ln">React вызывает очистку: запрос №1 отменён</span></li>
+<li class="card lit" style="--i:2"><span class="hd">query = «Москва»</span><span class="ln">эффект запускает запрос №2</span></li>
+<li class="card lit no" style="--i:3"><span class="hd">ответ №1 опоздал</span><span class="ln">он отменён и не перезапишет экран</span></li>
+</ol>
+<figcaption>Без очистки возможна гонка: старый медленный ответ приходит после нового и показывает погоду не того города. Функция очистки отменяет прошлый запрос через AbortController, поэтому на экран попадает только ответ на последний поиск.</figcaption></figure>
+<pre><code>useEffect(() =&gt; {
+  const controller = new AbortController();
+  fetch(url, { signal: controller.signal })
+    .then((res) =&gt; res.json())
+    .then(setData)
+    .catch((error) =&gt; {
+      if (controller.signal.aborted) return; // отменили сами — это не ошибка
+      setError('Не удалось загрузить');
+    });
+  return () =&gt; controller.abort();
+}, [url]);</code></pre>
+<p><code>AbortController</code> — встроенный объект браузера. Его <code>signal</code> передают в <code>fetch</code>, а вызов <code>abort()</code> обрывает запрос. Про промисы и <code>fetch</code> можно освежить в уроках <a href="/lessons/core-js-promises">о промисах</a> и <a href="/lessons/fetch-ui">о загрузке данных в интерфейс</a>.</p>
+
+<h3 id="rf-strict">Почему эффект запускается дважды</h3>
+<p>В режиме разработки React оборачивает приложение в <code>&lt;StrictMode&gt;</code> и нарочно делает лишний цикл: запуск → очистка → запуск. Так он проверяет, что очистка написана правильно. В Network вы увидите два запроса, первый отменён. Это нормально, в собранной версии такого нет. Не отключайте StrictMode, чтобы «починить» двойной запрос: чините очистку.</p>
+
+<h3 id="rf-no-effect">Когда эффект не нужен</h3>
+<p>Самая частая ошибка новичков — эффект там, где хватит обычного вычисления. Правило: эффект нужен, только чтобы <b>синхронизироваться с чем-то вне React</b> — сетью, таймером, localStorage, DOM-API.</p>
+<div class="tbl"><table><thead><tr><th>Хочется</th><th>Эффект?</th><th>Как правильно</th></tr></thead><tbody>
+<tr><td>Посчитать «полное имя» из имени и фамилии</td><td>нет</td><td>посчитать прямо в теле: <code>const full = first + ' ' + last</code></td></tr>
+<tr><td>Отправить форму по клику</td><td>нет</td><td>в обработчике <code>onSubmit</code></td></tr>
+<tr><td>Показать «загрузку», пока нет ответа</td><td>нет</td><td>вычислить из состояния (так сделано в <a href="/lessons/react-weather#rw-search">Task 1</a>)</td></tr>
+<tr><td>Загрузить данные, когда поменялся город</td><td>да</td><td>эффект с <code>[query]</code> и очисткой</td></tr>
+<tr><td>Сохранять список в localStorage</td><td>да</td><td>эффект с <code>[value]</code></td></tr>
+</tbody></table></div>
+<p>Подробно — статья <a href="https://react.dev/learn/you-might-not-need-an-effect">You Might Not Need an Effect</a>. Линтер шаблона курса (Oxlint) ругается на <code>setState</code>, вызванный прямо в теле эффекта: это и есть признак лишнего эффекта.</p>
+</section>

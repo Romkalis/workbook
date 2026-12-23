@@ -1,0 +1,39 @@
+<section id="rf-start">
+<h2>Зачем нужен React</h2>
+<p>Это первый теоретический урок курса <a href="https://github.com/rolling-scopes-school/tasks/blob/master/react/README.md">React AI Era</a>. Он закрывает теорию первой недели: <a href="https://github.com/rolling-scopes-school/tasks/blob/master/react/modules/react-evolution/README.md">историю React</a>, <a href="https://github.com/rolling-scopes-school/tasks/blob/master/react/modules/hooks/README.md">хуки</a>, <a href="https://github.com/rolling-scopes-school/tasks/blob/master/react/modules/error-boundary/README.md">Error Boundary</a> и <a href="https://github.com/rolling-scopes-school/tasks/blob/master/react/modules/testing/README.md">тесты</a>. Практика по этой теории — <a href="/lessons/react-weather">Task 1, погодное приложение</a>. Как устроены сдача, шаблон и журнал решений, рассказано в уроке <a href="/lessons/react-course-start">«Как устроен React-курс»</a>.</p>
+
+<h3 id="rf-problem">Какую боль он снимает</h3>
+<p>Вспомните урок про <a href="/lessons/dom-state">состояние и DOM</a>. Без библиотеки вы делаете две вещи: храните данные в переменных и <b>руками</b> меняете страницу, когда данные поменялись. Нашли элемент, поменяли текст, добавили класс, удалили узел. Когда таких мест десятки, легко забыть одно, и страница показывает не то, что лежит в данных.</p>
+<p>React меняет подход. Вы описываете, <b>как должна выглядеть страница при таких-то данных</b>. Данные поменялись — React сам вычисляет, что изменилось, и правит только эти места в DOM. Вы больше не пишете «найди элемент и поменяй текст».</p>
+<div class="tbl"><table><thead><tr><th></th><th>Чистый JS</th><th>React</th></tr></thead><tbody>
+<tr><td>Что вы пишете</td><td>Шаги: найти, поменять, добавить</td><td>Результат: «при таких данных — такой вид»</td></tr>
+<tr><td>Кто меняет DOM</td><td>Вы, руками</td><td>React</td></tr>
+<tr><td>Как разбить на части</td><td>Как получится</td><td>Компоненты: маленькие функции</td></tr>
+<tr><td>Частая ошибка</td><td>Данные и экран разошлись</td><td>Забыли, что состояние меняется не сразу (разберём ниже)</td></tr>
+</tbody></table></div>
+<p>Такой подход называется <b>декларативным</b>: вы объявляете результат, а не перечисляете шаги. Противоположный, пошаговый, называют <b>императивным</b>.</p>
+
+<h3 id="rf-history">Коротко об истории</h3>
+<p>Подробная история есть в <a href="https://github.com/rolling-scopes-school/tasks/blob/master/react/modules/react-evolution/README.md">материале модуля</a>. Для работы хватит нескольких вех: они объясняют, почему в старых статьях код выглядит иначе.</p>
+<div class="tbl"><table><thead><tr><th>Год</th><th>Что случилось</th><th>Что это значит для вас</th></tr></thead><tbody>
+<tr><td>2011–2013</td><td>Джордан Уолк делает React в Facebook, в 2013 код открывают</td><td>React придумали для больших интерфейсов, где всё постоянно меняется</td></tr>
+<tr><td>2015</td><td>Выходит React Native</td><td>Те же идеи работают в мобильных приложениях</td></tr>
+<tr><td>2017</td><td>React 16, новый движок Fiber, появляются Error Boundary</td><td>Отсюда классовый компонент для ловли ошибок, он нужен и сейчас</td></tr>
+<tr><td>2019</td><td>React 16.8 — хуки</td><td>Компоненты-функции вместо классов. Статьи с <code>class ... extends Component</code> и <code>this.setState</code> — до этой эпохи</td></tr>
+<tr><td>2022</td><td>React 18 — одновременный (concurrent) рендеринг</td><td>React может отложить неважное обновление ради важного</td></tr>
+<tr><td>2024</td><td>React 19, React Compiler</td><td>Новые хуки для форм, серверные компоненты, автоматическая оптимизация</td></tr>
+</tbody></table></div>
+<div class="note"><b>Если читаете старый туториал</b><p>Увидели <code>componentDidMount</code>, <code>this.state</code> или <code>ReactDOM.render</code> — это код до 2019–2022 годов. В заданиях курса классы запрещены (штраф −50 за каждый), кроме одного случая: Error Boundary.</p></div>
+
+<h3 id="rf-videos">Видео первой недели</h3>
+<p>Ролики взяты из материалов модуля, все на английском. Если английский пока трудный, включите автоматические субтитры с переводом. Смотреть лучше после чтения соответствующего раздела: так видео закрепит, а не запутает.</p>
+<div class="tbl"><table><thead><tr><th>Видео</th><th>К какому разделу</th></tr></thead><tbody>
+<tr><td><a href="https://www.youtube.com/watch?v=8Xwq35cPwYg">React Testing for Beginners: Start Here!</a></td><td><a href="#rf-testing">Тесты</a></td></tr>
+<tr><td><a href="https://www.youtube.com/watch?v=kCR3JAR7CHE">TDD with React Testing Library</a></td><td><a href="#rf-testing">Тесты</a></td></tr>
+<tr><td><a href="https://www.youtube.com/watch?v=ahrvE062Kv4">Kent C. Dodds — How to know what to test</a></td><td><a href="#rf-what-to-test">Что тестировать</a></td></tr>
+<tr><td><a href="https://www.youtube.com/watch?v=XDkSaCgR8g4">Component Unit Testing (and mocking) with react-testing-library</a></td><td><a href="#rf-mocks">Моки</a></td></tr>
+<tr><td><a href="https://www.youtube.com/watch?v=4-_0aTlkqK0">Stop Writing So Many Tests</a></td><td><a href="#rf-what-to-test">Что тестировать</a></td></tr>
+<tr><td><a href="https://www.youtube.com/watch?v=Jv2uxzhPFl4">Test-Driven Development: Fun TDD Introduction with JavaScript</a></td><td><a href="/lessons/testing">Урок о тестировании JS</a></td></tr>
+</tbody></table></div>
+<p>Про хуки и Error Boundary в модуле видео нет, только документация. Для хуков лучший источник — раздел <a href="https://react.dev/learn">Learn на react.dev</a>: там есть интерактивные примеры прямо в браузере.</p>
+</section>
