@@ -1,0 +1,105 @@
+<section id="fp-e2e">
+<h2>Тесты, видео, сдача</h2>
+<h3 id="fp-unit">Юнит-тесты и покрытие</h3>
+<p>Покрытие ниже 80% — штраф от 50 до 250 баллов. Проще всего держать его высоким, если логика лежит в чистых функциях, как ядро из этого урока. Его тесты:</p>
+<pre><code>// lib/all.test.ts
+import { describe, expect, it } from 'vitest';
+import { convert, detectFormat, fillPath, listEndpoints, parseSpec } from './spec';
+import { toCurl } from './curl';
+import { runRequest } from './proxy';
+import { passwordProblems } from './password';
+
+const yamlSpec = `openapi: 3.0.0
+info:
+  title: Pets
+  version: '1'
+paths:
+  /pets/{id}:
+    get:
+      summary: One pet
+    delete: {}
+  /pets:
+    post: {}
+    parameters: []
+`;
+
+describe('spec', () =&gt; {
+  it('detects format', () =&gt; {
+    expect(detectFormat('  {"a":1}')).toBe('json');
+    expect(detectFormat(yamlSpec)).toBe('yaml');
+  });
+  it('validates', () =&gt; {
+    expect(parseSpec(yamlSpec).ok).toBe(true);
+    expect(parseSpec('{"openapi":"3.0.0"}')).toMatchObject({ ok: false, error: 'Нет раздела info' });
+    expect(parseSpec('{oops').ok).toBe(false);
+    expect(parseSpec('a: [').ok).toBe(false);
+  });
+  it('round-trips json &lt;-&gt; yaml without loss', () =&gt; {
+    const json = convert(yamlSpec, 'json');
+    const back = convert(json, 'yaml');
+    expect(JSON.parse(convert(back, 'json'))).toEqual(JSON.parse(json));
+  });
+  it('lists endpoints, skipping non-methods', () =&gt; {
+    const r = parseSpec(yamlSpec);
+    if (!r.ok) throw new Error();
+    expect(listEndpoints(r.doc).map((e) =&gt; `${e.method} ${e.path}`)).toEqual([
+      'get /pets/{id}', 'delete /pets/{id}', 'post /pets',
+    ]);
+  });
+  it('fills path params', () =&gt; {
+    expect(fillPath('/pets/{id}/x/{n}', { id: 'a b', n: '2' })).toBe('/pets/a%20b/x/2');
+  });
+});
+
+describe('curl', () =&gt; {
+  it('quotes safely', () =&gt; {
+    expect(toCurl({ method: 'post', url: 'https://x.io/a?q=1', headers: { 'Content-Type': 'application/json' }, body: `{"n":"it's"}` }))
+      .toBe(`curl -X POST 'https://x.io/a?q=1' \\\n  -H 'Content-Type: application/json' \\\n  --data-raw '{"n":"it'\\''s"}'`);
+  });
+});
+
+describe('password', () =&gt; {
+  it('unicode', () =&gt; {
+    expect(passwordProblems('пароль1!')).toEqual([]);
+    expect(passwordProblems('abc')).toHaveLength(3);
+  });
+});
+
+describe('proxy (real network)', () =&gt; {
+  it('returns 404 as data, not as error', async () =&gt; {
+    const r = await runRequest({ method: 'GET', url: 'https://dummyjson.com/http/404', headers: {} });
+    expect(r.status).toBe(404);
+    expect(r.error).toBeUndefined();
+    expect(r.durationMs).toBeGreaterThan(0);
+  });
+  it('network failure becomes error field', async () =&gt; {
+    const r = await runRequest({ method: 'GET', url: 'https://nonexistent.invalid/', headers: {} });
+    expect(r.status).toBe(0);
+    expect(r.error).toBeTruthy();
+  });
+});</code></pre>
+<p>Последние два теста ходят в настоящую сеть — мы проверяли так поведение <code>fetch</code>. В проекте замените их моком, как в <a href="/lessons/react-weather#rw-mock">Task 1</a>: тесты в CI не должны зависеть от чужих сайтов.</p>
+<h3 id="fp-e2e-list">Playwright (50 баллов)</h3>
+<p>Тесты лежат в папке <code>e2e/</code> и запускаются в CI против собранного приложения. Как настроить Playwright, разобрано в <a href="/lessons/react-course-start#rcs-e2e">общем уроке</a> и <a href="/lessons/react-routing#rr-e2e">Task 2</a>.</p>
+<div class="tbl"><table><thead><tr><th>Сценарий</th><th>Баллы</th><th>Что проверить</th></tr></thead><tbody>
+<tr><td>Настройка и CI</td><td>10</td><td><code>webServer</code> в конфиге запускает <code>build</code> и <code>start</code></td></tr>
+<tr><td>Вход</td><td>10</td><td>ошибки проверки; удачный вход ведёт на главную; вошедшего уводит с <code>/sign-in</code></td></tr>
+<tr><td>Редактор</td><td>10</td><td>вставили YAML — в просмотрщике появились эндпоинты</td></tr>
+<tr><td>Try-It-Out</td><td>10</td><td>выполнили запрос — виден статус ответа</td></tr>
+<tr><td>Общее</td><td>10</td><td>переключение языка; гостя уводит с <code>/history</code></td></tr>
+</tbody></table></div>
+<p>Для входа в e2e заведите отдельного тестового пользователя в базе разработки, его почту и пароль храните в секретах CI, а не в коде. Для Try-It-Out надёжнее свой маленький эндпоинт <code>/api/echo</code>, чем чужой сайт.</p>
+<h3 id="fp-video">Видео (50 баллов)</h3>
+<p>Ролик на YouTube 5–7 минут, ссылка в PR. Идите строго по пунктам условия: «Feature 3, автоопределение формата — вставляю YAML, вот определился». Проверяющему так проще ставить баллы, а вам — не забыть пункт. Покажите Network с 401 и запрос через свой сервер. Достаточно доступа «по ссылке».</p>
+<h3 id="fp-final-check">Перед сдачей</h3>
+<div class="tbl"><table><thead><tr><th>Проверка</th><th>Чем</th></tr></thead><tbody>
+<tr><td>Нет <code>any</code>, <code>@ts-ignore</code>, закомментированного кода</td><td>поиск по репозиторию</td></tr>
+<tr><td>Консоль чистая на всех страницах</td><td>DevTools, в режиме production</td></tr>
+<tr><td>404 от чужого API показан в блоке ответа</td><td>Try-It-Out на несуществующий адрес</td></tr>
+<tr><td>Гость не скачивает код истории</td><td>Network → JS, перейти на <code>/history</code> гостем</td></tr>
+<tr><td>Покрытие ≥ 80%</td><td>отчёт покрытия в CI</td></tr>
+<tr><td>Иконка своя</td><td>вкладка браузера</td></tr>
+<tr><td>PR из <code>develop</code> в <code>main</code> с самооценкой по пунктам</td><td>ссылка открывается в инкогнито</td></tr>
+</tbody></table></div>
+<p>После финального проекта в программе — <a href="https://github.com/rolling-scopes-school/tasks/blob/master/react/interview.md">техническое собеседование</a> по React. Готовьтесь по уроку <a href="/lessons/react-interview">«65 вопросов с собеседования»</a>.</p>
+</section>

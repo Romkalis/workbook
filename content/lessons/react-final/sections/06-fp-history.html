@@ -1,0 +1,31 @@
+<section id="fp-history">
+<h2>История и аналитика (70 баллов)</h2>
+<p>Каждый запрос вошедшего пользователя сервер записывает в базу. Страница истории рендерится <b>на сервере</b> и показывает записи от новых к старым. Если записей нет — сообщение и ссылки на редактор и просмотрщик.</p>
+<div class="tbl"><table><thead><tr><th>Поле аналитики (45 баллов за все)</th><th>Откуда взять</th></tr></thead><tbody>
+<tr><td>Длительность запроса</td><td><code>durationMs</code> из <code>runRequest</code></td></tr>
+<tr><td>Код ответа</td><td><code>status</code> (0, если сервер недоступен)</td></tr>
+<tr><td>Время запроса</td><td>время сервера на момент запроса</td></tr>
+<tr><td>Метод</td><td><code>draft.method</code></td></tr>
+<tr><td>Размер запроса</td><td><code>requestSize</code>, в байтах</td></tr>
+<tr><td>Размер ответа</td><td><code>responseSize</code>, в байтах</td></tr>
+<tr><td>Детали ошибки</td><td><code>error</code></td></tr>
+<tr><td>Адрес</td><td><code>draft.url</code></td></tr>
+</tbody></table></div>
+<p>Все поля уже возвращает проверенная функция <code>runRequest</code> из раздела о <a href="#fp-proxy">прокси</a>. Таблица в Supabase для них:</p>
+<pre><code>create table history (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users,
+  created_at timestamptz not null default now(),
+  method text not null,
+  url text not null,
+  status int not null,
+  duration_ms int not null,
+  request_size int not null,
+  response_size int not null,
+  error text
+);
+alter table history enable row level security;
+create policy "own rows" on history for all using (auth.uid() = user_id);</code></pre>
+<p>Последние две строки включают защиту на уровне строк (Row Level Security): даже с ошибкой в коде пользователь не прочитает чужую историю. SQL — из общих знаний по <a href="https://supabase.com/docs/guides/database/postgres/row-level-security">документации Supabase</a>, в проекте не запускался.</p>
+<p>Сводку сверху страницы (сколько запросов, средняя длительность, доля ошибок) удобно считать на сервере. Это не обязательно по условию, но хорошо смотрится на защите. Каждая запись ведёт на подробную страницу или раскрывается в <code>&lt;details&gt;</code>.</p>
+</section>

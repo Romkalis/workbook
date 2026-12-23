@@ -1,0 +1,110 @@
+<section id="fp-viewer">
+<h2>Просмотрщик и Try-It-Out (120 баллов)</h2>
+<p>Просмотрщик показывает список эндпоинтов, сгруппированных по пути и методу. У каждого — параметры (в пути, в строке запроса, в заголовках, в cookie), схема тела запроса с примером и ответы со всеми кодами.</p>
+<div class="tbl"><table><thead><tr><th>Где параметр (<code>in</code>)</th><th>Куда подставлять</th><th>Пример</th></tr></thead><tbody>
+<tr><td><code>path</code></td><td>в адрес вместо <code>{id}</code></td><td><code>/pets/{id}</code> → <code>/pets/7</code></td></tr>
+<tr><td><code>query</code></td><td>после <code>?</code></td><td><code>?status=sold</code></td></tr>
+<tr><td><code>header</code></td><td>в заголовки</td><td><code>X-Api-Key: …</code></td></tr>
+<tr><td><code>cookie</code></td><td>в заголовок <code>Cookie</code></td><td><code>Cookie: session=…</code></td></tr>
+</tbody></table></div>
+<p>Подстановку в путь делает <code>fillPath</code> из кода выше. Она экранирует значение через <code>encodeURIComponent</code>: пробел станет <code>%20</code>, и адрес не сломается. Адрес сервера берётся из <code>servers[0].url</code> схемы.</p>
+<div class="warn"><b>Ссылки <code>$ref</code></b><p>В настоящих схемах тела запросов и ответов часто задаются ссылкой: <code>{"$ref": "#/components/schemas/Pet"}</code>. Чтобы показать схему и пример, ссылку нужно «развернуть» — найти объект по пути внутри документа. Напишите маленькую функцию по пути после <code>#/</code> или возьмите библиотеку. Не забудьте о защите от циклических ссылок (схема ссылается сама на себя).</p></div>
+<h3 id="fp-proxy">Запрос через сервер</h3>
+<p>Браузер не даст странице на <code>your-app.vercel.app</code> прочитать ответ <code>api.example.com</code>, если тот не разрешил это заголовками CORS. Поэтому страница отправляет описание запроса на <b>свой</b> сервер, сервер делает настоящий запрос (на сервере CORS нет) и возвращает результат. Заодно сервер замеряет аналитику.</p>
+<figure class="dg"><div class="dg-title">Try-It-Out через сервер</div>
+<ol class="seqlist n5" aria-hidden="true">
+<li class="card lit" style="--i:0"><span class="hd">Браузер</span><span class="ln">POST /api/proxy { method, url, headers, body }</span></li>
+<li class="card lit" style="--i:1"><span class="hd">Ваш сервер</span><span class="ln">засекает время и вызывает fetch(url)</span></li>
+<li class="card lit" style="--i:2"><span class="hd">Чужой API</span><span class="ln">отвечает, например, 404 и JSON</span></li>
+<li class="card lit" style="--i:3"><span class="hd">Ваш сервер</span><span class="ln">если пользователь вошёл — пишет аналитику в базу</span></li>
+<li class="card lit" style="--i:4"><span class="hd">Браузер</span><span class="ln">показывает статус, заголовки и тело в блоке ответа</span></li>
+</ol>
+<figcaption>Страница никогда не обращается к чужому API напрямую. Она отправляет описание запроса на свой сервер. Сервер выполняет запрос, замеряет длительность и размеры, сохраняет запись в историю для вошедшего пользователя и возвращает результат странице. Так обходится CORS и собирается аналитика для Feature 5.</figcaption></figure>
+<pre><code>// lib/proxy.ts
+import type { RequestDraft } from './curl';
+
+export interface ProxyResult {
+  status: number;
+  headers: Record&lt;string, string&gt;;
+  body: string;
+  durationMs: number;
+  requestSize: number;
+  responseSize: number;
+  error?: string;
+}
+
+const bytes = (s: string) =&gt; new TextEncoder().encode(s).length;
+
+export async function runRequest(draft: RequestDraft): Promise&lt;ProxyResult&gt; {
+  const started = performance.now();
+  const requestSize = bytes(draft.body ?? '');
+  try {
+    const res = await fetch(draft.url, {
+      method: draft.method,
+      headers: draft.headers,
+      body: draft.body || undefined,
+      signal: AbortSignal.timeout(15_000),
+    });
+    const body = await res.text();
+    return {
+      status: res.status,
+      headers: Object.fromEntries(res.headers),
+      body,
+      durationMs: Math.round(performance.now() - started),
+      requestSize,
+      responseSize: bytes(body),
+    };
+  } catch (e) {
+    return {
+      status: 0,
+      headers: {},
+      body: '',
+      durationMs: Math.round(performance.now() - started),
+      requestSize,
+      responseSize: 0,
+      error: e instanceof Error ? e.message : String(e),
+    };
+  }
+}</code></pre>
+<ul>
+<li><b>404 и 500 — это данные, а не ошибка.</b> <code>fetch</code> не бросает исключение на такие статусы, и мы тоже не бросаем. Показывать 4xx/5xx как сбой приложения — штраф 50 баллов. Ошибкой считается только недоступность сервера (поле <code>error</code>, статус 0).</li>
+<li><b>Таймаут 15 секунд</b> через <code>AbortSignal.timeout</code>, чтобы зависший API не держал сервер.</li>
+<li><b>Размер в байтах</b>, а не в символах: <code>TextEncoder</code> считает кириллицу по два байта.</li>
+</ul>
+<p>Обёртка для Next.js App Router — <a href="https://nextjs.org/docs/app/api-reference/file-conventions/route">route handler</a> (разбор в <a href="/lessons/react-nextjs#nx-route">Task 8</a>). Этот файл мы целиком в Next.js не запускали:</p>
+<pre><code>// app/api/proxy/route.ts
+import { runRequest } from '@/lib/proxy';
+import { getUser } from '@/lib/auth';
+import { saveHistory } from '@/lib/history';
+
+export async function POST(request: Request) {
+  const draft = await request.json(); // проверьте схемой Zod перед использованием
+  const result = await runRequest(draft);
+  const user = await getUser();
+  if (user) await saveHistory(user.id, draft, result);
+  return Response.json(result);
+}</code></pre>
+<div class="warn"><b>Безопасность прокси</b><p>Сервер, который ходит по любому адресу, могут использовать во зло: например, обратиться к внутренним адресам вашего хостинга (атака SSRF). Как минимум запретите <code>localhost</code>, <code>127.*</code>, <code>10.*</code>, <code>192.168.*</code> и протоколы кроме http/https. Подробнее — в уроке <a href="/lessons/web-security">о веб-безопасности</a>. Это из общих знаний, в условии такого требования нет, но на защите про это спросят.</p></div>
+<p>Проверено на живом API: <code>https://dummyjson.com/http/404</code> вернул статус 404 без ошибки, несуществующий домен — <code>status: 0</code> и текст в <code>error</code>. Демо-Petstore для этого не годится: на несуществующего питомца он отвечает 200.</p>
+<h3 id="fp-curl">Генерация cURL</h3>
+<p><a href="https://curl.se/">cURL</a> — консольная программа для HTTP-запросов. Кнопка «Generate cURL» собирает команду из текущих полей, чтобы её можно было вставить в терминал.</p>
+<pre><code>// lib/curl.ts
+export interface RequestDraft {
+  method: string;
+  url: string;
+  headers: Record&lt;string, string&gt;;
+  body?: string;
+}
+
+const quote = (s: string) =&gt; `'${s.replace(/'/g, `'\\''`)}'`;
+
+export function toCurl({ method, url, headers, body }: RequestDraft): string {
+  const parts = [`curl -X ${method.toUpperCase()} ${quote(url)}`];
+  for (const [name, value] of Object.entries(headers)) {
+    parts.push(`-H ${quote(`${name}: ${value}`)}`);
+  }
+  if (body) parts.push(`--data-raw ${quote(body)}`);
+  return parts.join(' \\\n  ');
+}</code></pre>
+<p>Главная тонкость — кавычки. Значения заворачиваются в одинарные кавычки, а одинарная кавычка внутри превращается в <code>'\''</code>: закрыть строку, вставить экранированную кавычку, открыть снова. Без этого тело <code>{"n":"it's"}</code> сломает команду. Копирование — <code>navigator.clipboard.writeText(text)</code>; после копирования покажите «Скопировано».</p>
+</section>

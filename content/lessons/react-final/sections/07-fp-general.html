@@ -1,0 +1,12 @@
+<section id="fp-general">
+<h2>About, языки, шапка, ошибки (80 баллов)</h2>
+<div class="tbl"><table><thead><tr><th>Требование</th><th>Как сделать</th></tr></thead><tbody>
+<tr><td>About открыт всем: курс, участники с ролями и GitHub, описание, технологии</td><td>Статическая серверная страница, оформление как у остального приложения</td></tr>
+<tr><td>Минимум 2 языка, переключатель в шапке (30 баллов)</td><td><a href="https://next-intl.dev/">next-intl</a>, как в <a href="/lessons/react-nextjs#nx-intl">Task 8</a>; переведите и сообщения ошибок проверки</td></tr>
+<tr><td>Липкая шапка с анимацией (10)</td><td><code>position: sticky; top: 0</code>; класс «прокручено» ставит <code>IntersectionObserver</code> на пустом элементе над шапкой; анимация цвета или высоты через <code>transition</code></td></tr>
+<tr><td>Понятные ошибки (10)</td><td>Тосты для ошибок приложения (компонент из <a href="/lessons/react-advanced-hooks">Task 5</a>), <code>error.tsx</code> в Next.js для упавших страниц</td></tr>
+<tr><td>Закрытые маршруты отвечают 401 (5)</td><td>См. <a href="#fp-guard">защиту маршрутов</a></td></tr>
+<tr><td>Своя иконка вкладки</td><td>Файл <code>app/icon.png</code> или <code>favicon.ico</code>; иначе −50</td></tr>
+</tbody></table></div>
+<p>Для липкой шапки обработчик <code>scroll</code> тоже сработает, но <code>IntersectionObserver</code> не нагружает браузер на каждом пикселе прокрутки. Помните про <code>prefers-reduced-motion</code>: для тех, кто отключил анимации, меняйте цвет без перехода.</p>
+</section>

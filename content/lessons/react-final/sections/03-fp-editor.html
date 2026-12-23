@@ -1,0 +1,108 @@
+<section id="fp-editor">
+<h2>Редактор схемы (120 баллов)</h2>
+<p>Редактор — самая «вычислительная» часть, и почти всё в нём можно сделать <b>чистыми функциями без React</b>. Это удобно: их легко покрыть тестами (а покрытие ниже 80% — штраф), и участник B может работать, пока у остальных ещё нет интерфейса.</p>
+<div class="tbl"><table><thead><tr><th>Требование</th><th>Баллы</th><th>Функция</th></tr></thead><tbody>
+<tr><td>Вставка JSON и YAML</td><td>25</td><td><code>parseSpec</code></td></tr>
+<tr><td>Автоопределение формата</td><td>20</td><td><code>detectFormat</code></td></tr>
+<tr><td>Переключение формата без потерь</td><td>20</td><td><code>convert</code></td></tr>
+<tr><td>Проверка с показом ошибок</td><td>15</td><td><code>validateSpec</code></td></tr>
+<tr><td>Сохранение и восстановление после входа</td><td>10</td><td>база данных, см. <a href="#fp-auth">вход</a></td></tr>
+<tr><td>Просмотрщик сам заполняется</td><td>10</td><td><code>listEndpoints</code> от результата <code>parseSpec</code></td></tr>
+<tr><td>Разделение экрана по ориентации</td><td>20</td><td>CSS, ниже</td></tr>
+</tbody></table></div>
+<p>Для YAML нужна библиотека: писать свой разборщик YAML бессмысленно. Берём <a href="https://eemeli.org/yaml/">yaml</a> (<code>pnpm add yaml</code>) — у неё нет зависимостей и есть типы.</p>
+<pre><code>// lib/spec.ts
+import { parse, stringify } from 'yaml';
+
+export type Format = 'json' | 'yaml';
+
+export function detectFormat(text: string): Format {
+  const first = text.trimStart()[0];
+  return first === '{' || first === '[' ? 'json' : 'yaml';
+}
+
+export type ParseResult =
+  | { ok: true; format: Format; doc: Record&lt;string, unknown&gt; }
+  | { ok: false; format: Format; error: string };
+
+export function parseSpec(text: string): ParseResult {
+  const format = detectFormat(text);
+  try {
+    const doc: unknown = format === 'json' ? JSON.parse(text) : parse(text);
+    const error = validateSpec(doc);
+    if (error) return { ok: false, format, error };
+    return { ok: true, format, doc: doc as Record&lt;string, unknown&gt; };
+  } catch (e) {
+    return { ok: false, format, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+function isObject(v: unknown): v is Record&lt;string, unknown&gt; {
+  return typeof v === 'object' &amp;&amp; v !== null &amp;&amp; !Array.isArray(v);
+}
+
+export function validateSpec(doc: unknown): string | null {
+  if (!isObject(doc)) return 'Схема должна быть объектом';
+  const version = doc.openapi ?? doc.swagger;
+  if (typeof version !== 'string') return 'Нет поля openapi (или swagger для версии 2.0)';
+  if (!isObject(doc.info)) return 'Нет раздела info';
+  if (typeof doc.info.title !== 'string') return 'В info нет title';
+  if (!isObject(doc.paths)) return 'Нет раздела paths';
+  return null;
+}
+
+export function convert(text: string, to: Format): string {
+  const result = parseSpec(text);
+  if (!result.ok) throw new Error(result.error);
+  return to === 'json' ? JSON.stringify(result.doc, null, 2) : stringify(result.doc);
+}
+
+const METHODS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options'] as const;
+export type Method = (typeof METHODS)[number];
+
+export interface Endpoint {
+  method: Method;
+  path: string;
+  summary?: string;
+  operation: Record&lt;string, unknown&gt;;
+}
+
+export function listEndpoints(doc: Record&lt;string, unknown&gt;): Endpoint[] {
+  const paths = doc.paths as Record&lt;string, Record&lt;string, unknown&gt;&gt;;
+  return Object.entries(paths).flatMap(([path, item]) =&gt;
+    METHODS.filter((m) =&gt; isObject(item[m])).map((method) =&gt; {
+      const operation = item[method] as Record&lt;string, unknown&gt;;
+      const summary = typeof operation.summary === 'string' ? operation.summary : undefined;
+      return { method, path, summary, operation };
+    }),
+  );
+}
+
+export function fillPath(path: string, values: Record&lt;string, string&gt;): string {
+  return path.replace(/\{([^}]+)\}/g, (_, name: string) =&gt; encodeURIComponent(values[name] ?? ''));
+}</code></pre>
+<ul>
+<li><b>Формат по первому символу.</b> JSON-схема всегда начинается с <code>{</code>. YAML-документ — почти никогда. Вариант «попробовать <code>JSON.parse</code>, при ошибке считать YAML» хуже: в JSON с одной опечаткой пользователь получит непонятную ошибку YAML вместо ошибки JSON.</li>
+<li><b>Проверка схемы упрощена.</b> <code>validateSpec</code> проверяет обязательные части: версию, <code>info.title</code>, <code>paths</code>. Для полной проверки по спецификации есть библиотеки вроде <a href="https://github.com/APIDevTools/swagger-parser">@apidevtools/swagger-parser</a> (из общих знаний); решите в команде, нужна ли она, и объясните выбор на защите. Можно описать структуру схемой <a href="/lessons/zod">Zod</a>.</li>
+<li><b>Переключение без потерь</b> проверено тестом «туда и обратно»: YAML → JSON → YAML → JSON даёт тот же объект. Важно: комментарии YAML при переводе в JSON пропадут, в JSON их нет. Предупредите пользователя.</li>
+<li><b><code>listEndpoints</code></b> берёт только HTTP-методы: в объекте пути могут быть и другие ключи, например общий <code>parameters</code>.</li>
+</ul>
+<h3 id="fp-editor-ui">Сам редактор</h3>
+<p>Для поля с подсветкой берут <a href="https://codemirror.net/">CodeMirror 6</a> или <a href="https://microsoft.github.io/monaco-editor/">Monaco</a> (из общих знаний). Monaco — редактор из VS Code, он тяжёлый, его обязательно загружать лениво. CodeMirror легче. Можно начать с обычного <code>&lt;textarea&gt;</code> и заменить позже: ядро от этого не меняется.</p>
+<p>Разбор текста на каждое нажатие клавиши тормозит на больших схемах. Используйте <code>useDeferredValue</code> (разбор в <a href="/lessons/react-advanced-hooks">Task 5</a>) или задержку 300 мс.</p>
+<h3 id="fp-split-view">Разделение экрана</h3>
+<p>Условие: если экран шире, чем выше, — редактор и просмотрщик рядом; если выше — друг под другом. Это одна медиа-функция CSS <code>orientation</code>, без JavaScript:</p>
+<pre><code>.workspace {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 100dvh;
+}
+
+@media (orientation: portrait) {
+  .workspace {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+}</code></pre>
+<p>Повторить медиа-запросы и Grid можно в уроках <a href="/lessons/media-queries">«Медиа-запросы»</a> и <a href="/lessons/css-grid">«CSS Grid»</a>.</p>
+</section>
