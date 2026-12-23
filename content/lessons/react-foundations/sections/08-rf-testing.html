@@ -3,7 +3,7 @@
 <p>Общие идеи тестирования — уровни, пирамида, моки — разобраны в уроке <a href="/lessons/testing">«Тестирование JavaScript»</a>. Здесь только то, что нового приносит React.</p>
 <div class="tbl"><table><thead><tr><th>Инструмент</th><th>Роль</th></tr></thead><tbody>
 <tr><td><a href="https://vitest.dev/">Vitest</a></td><td>запускает тесты: <code>describe</code>, <code>it</code>, <code>expect</code>, моки <code>vi</code></td></tr>
-<tr><td>jsdom</td><td>имитирует браузер в Node.js: есть <code>document</code>, но нет настоящего экрана</td></tr>
+<tr><td>jsdom</td><td>имитирует браузер внутри Node.js (программы, которая запускает JavaScript вне браузера): есть <code>document</code>, но нет настоящего экрана</td></tr>
 <tr><td><a href="https://testing-library.com/docs/react-testing-library/intro/">React Testing Library</a> (RTL)</td><td>рисует компонент и ищет на «экране» элементы так, как их ищет человек</td></tr>
 <tr><td><code>@testing-library/user-event</code></td><td>имитирует действия: печать, клики, выбор в списке</td></tr>
 <tr><td><code>@testing-library/jest-dom</code></td><td>понятные проверки: <code>toBeInTheDocument</code>, <code>toBeDisabled</code></td></tr>
@@ -21,7 +21,7 @@ it('кнопка увеличивает счётчик', async () =&gt; {
 <p>Тест читается как сценарий пользователя: нарисовали, нашли кнопку по её тексту, нажали, проверили, что текст изменился. Это схема <b>Arrange — Act — Assert</b>: подготовить, сделать, проверить.</p>
 
 <h3 id="rf-queries">Как искать элементы</h3>
-<p>Ищите так, как ищет человек или скринридер. Порядок предпочтения из <a href="https://testing-library.com/docs/queries/about/#priority">документации RTL</a>:</p>
+<p>Ищите так, как ищет человек или <b>скринридер</b> — программа, которая читает страницу вслух незрячим людям. Порядок предпочтения из <a href="https://testing-library.com/docs/queries/about/#priority">документации RTL</a>:</p>
 <div class="tbl"><table><thead><tr><th>Запрос</th><th>Когда</th></tr></thead><tbody>
 <tr><td><code>getByRole('button', { name: 'Найти' })</code></td><td>почти всегда, это лучший вариант</td></tr>
 <tr><td><code>getByLabelText('Город')</code></td><td>поля форм с подписью</td></tr>
@@ -31,7 +31,7 @@ it('кнопка увеличивает счётчик', async () =&gt; {
 <div class="tbl"><table><thead><tr><th>Приставка</th><th>Если не нашёл</th><th>Для чего</th></tr></thead><tbody>
 <tr><td><code>getBy…</code></td><td>сразу ошибка</td><td>элемент точно уже есть</td></tr>
 <tr><td><code>queryBy…</code></td><td>возвращает <code>null</code></td><td>проверить, что элемента <b>нет</b></td></tr>
-<tr><td><code>findBy…</code></td><td>ждёт до 1 секунды, потом ошибка</td><td>элемент появится позже, после загрузки</td></tr>
+<tr><td><code>findBy…</code></td><td>ждёт до 1 секунды, потом ошибка</td><td>элемент появится позже — для <b>асинхронного</b> кода, чей результат приходит не сразу (запрос, таймер)</td></tr>
 </tbody></table></div>
 
 <h3 id="rf-mocks">Никакой настоящей сети</h3>
@@ -48,6 +48,6 @@ it('кнопка увеличивает счётчик', async () =&gt; {
 <tr><td>Ошибка сети показывает понятный текст</td><td>Имена CSS-классов</td></tr>
 <tr><td>Редьюсер возвращает правильный новый список</td><td>Внутренние функции компонента</td></tr>
 </tbody></table></div>
-<p>Правило Кента Доддса, автора RTL: <i>чем больше тест похож на то, как пользуются программой, тем больше уверенности он даёт</i>. Если после рефакторинга интерфейс работает так же, а тест упал — тест проверял детали.</p>
-<p>Свой хук без компонента проверяют через <code>renderHook</code>, а изменения состояния оборачивают в <code>act</code>. Пример — тест <code>useLocalStorage</code> в <a href="/lessons/react-weather#rw-tests">разборе Task 1</a>.</p>
+<p>Правило Кента Доддса, автора RTL: <i>чем больше тест похож на то, как пользуются программой, тем больше уверенности он даёт</i>. Если после <b>рефакторинга</b> (переписали код, не меняя, что он делает) интерфейс работает так же, а тест упал — тест проверял детали.</p>
+<p>Свой хук проверяют через <code>renderHook</code> — он запускает хук без вашего компонента. Изменения состояния оборачивают в <code>act</code> — это значит «подожди, пока React всё обновит, потом проверяй». Пример — тест <code>useLocalStorage</code> в <a href="/lessons/react-weather#rw-tests">разборе Task 1</a>.</p>
 </section>

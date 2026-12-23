@@ -13,6 +13,7 @@
 <tr><td>несколько корневых тегов</td><td>один корень или <code>&lt;&gt;…&lt;/&gt;</code></td><td>Функция возвращает одно значение</td></tr>
 </tbody></table></div>
 <p>В фигурных скобках <code>{ }</code> пишется любое выражение JavaScript: переменная, вызов функции, тернарный оператор. Инструкции вроде <code>if</code> или <code>for</code> туда не пишут: вместо них — тернарник, <code>&amp;&amp;</code> и <code>map</code>.</p>
+<p>В примере ниже после параметров стоит <code>: { value: number; units: string }</code> — это подсказка TypeScript о том, какие props ждёт компонент (см. <a href="#rf-ts">таблицу выше</a>).</p>
 <pre><code>function Temperature({ value, units }: { value: number; units: string }) {
   return (
     &lt;p&gt;
@@ -23,7 +24,7 @@
 }</code></pre>
 
 <h3 id="rf-props">Props: данные сверху вниз</h3>
-<p><b>Props</b> (от properties, «свойства») — это аргументы компонента. Родитель передаёт их как атрибуты, ребёнок получает одним объектом. Обычно его сразу разбирают на части деструктуризацией, как в примере выше: <code>{ value, units }</code>.</p>
+<p><b>Props</b> (от properties, «свойства») — это аргументы компонента. Родитель передаёт их как атрибуты, ребёнок получает одним объектом. Обычно его сразу разбирают на части <b>деструктуризацией</b> — короткой записью, которая достаёт поля объекта в переменные: <code>const { value, units } = props</code> значит то же, что <code>const value = props.value; const units = props.units</code>. В параметрах функции это пишут сразу: <code>function Temperature({ value, units })</code>.</p>
 <pre><code>&lt;Temperature value={-3} units="metric" /&gt;</code></pre>
 <p>Главное правило: <b>компонент не меняет свои props</b>. Они принадлежат родителю. Если ребёнку нужно что-то поменять, родитель передаёт ему функцию, а ребёнок её вызывает. Так данные текут сверху вниз, а события — снизу вверх.</p>
 <figure class="dg"><div class="dg-title">Данные вниз, события вверх</div>

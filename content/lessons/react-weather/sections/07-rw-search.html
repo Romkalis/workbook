@@ -41,6 +41,14 @@ export function useWeatherSearch(query: Query | null): SearchState {
   if (answer?.query !== query) return { status: 'loading' };
   return answer.result;
 }</code></pre>
+<h3 id="rw-steps">Один поиск по шагам</h3>
+<div class="tbl"><table><thead><tr><th>Шаг</th><th><code>query</code></th><th><code>answer</code></th><th>Хук вернёт</th></tr></thead><tbody>
+<tr><td>1. Страница открылась</td><td><code>null</code></td><td><code>null</code></td><td>idle</td></tr>
+<tr><td>2. Нажали «Найти»: App создал новый объект запроса</td><td>«Минск»</td><td><code>null</code></td><td>loading (ответа на этот запрос нет)</td></tr>
+<tr><td>3. Эффект отправил запросы</td><td>«Минск»</td><td><code>null</code></td><td>loading</td></tr>
+<tr><td>4. Пришла погода: <code>setAnswer({ query, result })</code></td><td>«Минск»</td><td>для «Минска»</td><td>success (<code>answer.query === query</code>)</td></tr>
+</tbody></table></div>
+<p>Тип <code>Result</code> записан через <code>|</code> — «или успех с погодой, или ошибка с текстом». Запись <code>answer?.query</code> значит: если <code>answer</code> ещё нет, получить <code>undefined</code>, а не упасть.</p>
 <h3 id="rw-derived">Почему «загрузка» не хранится в состоянии</h3>
 <p>Первая версия этого хука делала так: в начале эффекта <code>setState({ status: 'loading' })</code>, потом запрос. Линтер шаблона остановил коммит с ошибкой <code>react(set-state-in-effect)</code>: вызов <code>setState</code> прямо в теле эффекта запускает лишний рендер.</p>
 <p>Решение: хранить только <b>ответ</b> вместе с запросом, на который он пришёл. Тогда «загрузка» вычисляется: запрос есть, а ответа на <b>этот</b> запрос ещё нет.</p>
@@ -51,5 +59,5 @@ export function useWeatherSearch(query: Query | null): SearchState {
 </tbody></table></div>
 <p>Сравнение <code>answer?.query !== query</code> идёт по ссылке: каждый поиск создаёт новый объект запроса в <code>App</code>. Поэтому повторный поиск того же города тоже покажет загрузку и сделает новый запрос.</p>
 <h3 id="rw-race">Гонка запросов и очистка</h3>
-<p>Пользователь ищет «Минск», не дожидаясь ответа ищет «Москва». Запрос меняется → React вызывает очистку прошлого эффекта → <code>controller.abort()</code> отменяет запрос про Минск. Его <code>catch</code> видит <code>signal.aborted</code> и молча выходит: отмена — не ошибка. Поэтому опоздавший ответ никогда не перезапишет новый, а в консоли нет предупреждений. В StrictMode при первом запуске вы увидите в Network один отменённый запрос — это та же очистка в действии.</p>
+<p>В нашем интерфейсе кнопка «Найти» заблокирована во время загрузки, так что руками два поиска подряд не сделать. Но хук защищён и сам по себе: его можно использовать и без блокировки, а тест из <a href="#rw-t-abort-test">задачи 3</a> это доказывает. Представим, что блокировки нет: Пользователь ищет «Минск», не дожидаясь ответа ищет «Москва». Запрос меняется → React вызывает очистку прошлого эффекта → <code>controller.abort()</code> отменяет запрос про Минск. Его <code>catch</code> видит <code>signal.aborted</code> и молча выходит: отмена — не ошибка. Поэтому опоздавший ответ никогда не перезапишет новый, а в консоли нет предупреждений. В StrictMode при первом запуске вы увидите в Network один отменённый запрос — это та же очистка в действии.</p>
 </section>

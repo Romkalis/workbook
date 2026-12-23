@@ -29,7 +29,7 @@ export function ago(fetchedAt: number, now = Date.now()): string {
   return rtf.format(minutes, 'minute');
 }
 // ago(Date.now() - 5 * 60_000) → "5 минут назад"</code></pre>
-<p><code>Intl.RelativeTimeFormat</code> встроен в браузер и сам склоняет слова. Параметр <code>now</code> нужен для теста: можно передать фиксированное время. Чтобы надпись обновлялась сама, понадобится таймер в эффекте — как в задаче про часы из <a href="/lessons/react-foundations#rf-practice">«Основ»</a>.</p>
+<p>Разница <code>fetchedAt - now</code> отрицательная: минус значит «в прошлом», и форматтер сам напишет «назад». <code>Intl.RelativeTimeFormat</code> встроен в браузер и сам склоняет слова. Параметр <code>now</code> нужен для теста: можно передать фиксированное время. Чтобы надпись обновлялась сама, понадобится таймер в эффекте — как в задаче про часы из <a href="/lessons/react-foundations#rf-practice">«Основ»</a>.</p>
 </div></details>
 </article>
 <article class="task" id="rw-t-abort-test" data-task="react-weather/rw-t-abort-test">

@@ -13,7 +13,7 @@
 <tr><td>Вошедший</td><td><code>/sign-in</code>, <code>/sign-up</code></td><td>перенаправление на главную</td></tr>
 <tr><td>Токен истёк</td><td>любая закрытая страница</td><td>перенаправление на главную</td></tr>
 </tbody></table></div>
-<p>Проверку надо делать <b>на сервере</b>, до отправки страницы. Тогда гость не получит ни HTML, ни JavaScript истории — это и закрывает требование «код истории не скачивается». В Next.js 16 для этого есть файл <a href="https://nextjs.org/docs/app/api-reference/file-conventions/proxy">proxy.ts</a> (раньше назывался middleware.ts) и проверка в самой серверной странице. Схема (не запускалась целиком):</p>
+<p>Проверку надо делать <b>на сервере</b>, до отправки страницы. Тогда гость не получит ни HTML, ни данных истории. Код страницы в App Router и так отделён от других маршрутов, но защищает именно проверка на сервере с <code>redirect</code>, а не разбиение кода. В Next.js 16 для этого есть файл <a href="https://nextjs.org/docs/app/api-reference/file-conventions/proxy">proxy.ts</a> (раньше назывался middleware.ts) и проверка в самой серверной странице. Схема (не запускалась целиком):</p>
 <pre><code>// app/[locale]/history/page.tsx — серверный компонент
 import { redirect } from 'next/navigation';
 import { getUser } from '@/lib/auth';
@@ -25,7 +25,7 @@ export default async function HistoryPage() {
   const items = await getHistory(user.id); // уже отсортировано по времени, новые сверху
   return &lt;HistoryTable items={items} /&gt;;
 }</code></pre>
-<p>Про код 401: <a href="https://www.rfc-editor.org/rfc/rfc9110.html#name-401-unauthorized">RFC 9110</a> требует его для «не представился». Обычный <code>redirect</code> отдаёт 307. Чтобы выполнить оба требования, API-маршруты (<code>/api/history</code>) отвечают 401, а страницы перенаправляют. Проверьте это в DevTools → Network и покажите на видео.</p>
+<p>Про код 401: <a href="https://www.rfc-editor.org/rfc/rfc9110.html#name-401-unauthorized">RFC 9110</a> требует его для «не представился». Обычный <code>redirect</code> отдаёт 307 («временно перейдите на другой адрес»). Чтобы выполнить оба требования, API-маршруты (<code>/api/history</code>) отвечают 401, а страницы перенаправляют. Проверьте это в DevTools → Network и покажите на видео.</p>
 <h3 id="fp-password">Проверка пароля</h3>
 <p>Условие: минимум 8 символов, хотя бы одна буква, одна цифра, один спецсимвол, <b>с поддержкой Unicode</b>. Значит, «пароль1!» по-русски — тоже хороший пароль. Для этого в регулярных выражениях используют классы <code>\p{L}</code> (любая буква любого алфавита) и <code>\p{N}</code> (любая цифра) с флагом <code>u</code>.</p>
 <pre><code>// lib/password.ts

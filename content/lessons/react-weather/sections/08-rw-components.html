@@ -131,8 +131,20 @@ export function SavedItem({ item, dispatch }: Props) {
     &lt;/li&gt;
   );
 }</code></pre>
+<div class="tbl"><table><thead><tr><th>#</th><th>Что происходит</th></tr></thead><tbody>
+<tr><td>1</td><td>Клик «Обновить» → <code>dispatch({ type: 'refetchStarted' })</code></td></tr>
+<tr><td>2</td><td>Редьюсер: статус города стал <code>loading</code> → рендер</td></tr>
+<tr><td>3</td><td>Эффект видит <code>loading</code> и отправляет запрос</td></tr>
+<tr><td>4</td><td>Ответ пришёл → <code>refetchSucceeded</code> → статус <code>success</code> → рендер</td></tr>
+<tr><td>5</td><td>Эффект запускается снова (статус поменялся), видит не <code>loading</code> и сразу выходит</td></tr>
+</tbody></table></div>
 <p>Почему так, а не запрос прямо в <code>onClick</code>? Условие прямо требует <code>useEffect</code> для обновления, и так у нас есть очистка: если город удалили во время загрузки, компонент исчезает, очистка отменяет запрос, и в удалённую запись ничего не пишется. Бонус: если перезагрузить страницу во время обновления, город сохранится со статусом <code>loading</code>, и после загрузки страницы эффект сам повторит запрос.</p>
-<p><code>&lt;output&gt;</code> — HTML-тег для результата, скринридер читает его изменения вслух. Ошибка в <code>role="alert"</code> прочитается сразу.</p>
+<div class="tbl"><table><thead><tr><th>Тег или атрибут</th><th>Что делает</th></tr></thead><tbody>
+<tr><td><code>&lt;search&gt;</code></td><td>обозначает область поиска</td></tr>
+<tr><td><code>&lt;output&gt;</code></td><td>результат; скринридер (программа, читающая страницу вслух) озвучивает изменения</td></tr>
+<tr><td><code>role="alert"</code></td><td>важное сообщение, озвучивается сразу</td></tr>
+<tr><td><code>aria-live="polite"</code></td><td>озвучить новое содержимое, когда пользователь закончит действие</td></tr>
+</tbody></table></div>
 <pre><code>// src/components/SavedLocations.tsx
 import type { Action } from '../state/locationsReducer';
 import type { SavedLocation } from '../types';
@@ -213,6 +225,7 @@ export function App() {
     &lt;/ErrorBoundary&gt;
   );
 }</code></pre>
+<p>Большой комментарий AI-COACH-RULES на английском в начале <code>main.tsx</code> и других файлов шаблона — правила для ИИ-наставника. Его нельзя удалять и менять: скрипт проверки остановит коммит.</p>
 <p>В <code>App</code> почти нет логики: он хранит запрос, получает результат из хуков и раздаёт данные компонентам. <code>aria-live="polite"</code> на секции результата просит скринридер прочитать новую погоду, когда она появится.</p>
 <pre><code>// src/main.tsx
 /*

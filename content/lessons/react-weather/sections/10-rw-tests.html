@@ -12,9 +12,16 @@ const forecast = { current: { temperature_2m: 2.4, weather_code: 3 } };
 const json = (body: unknown, status = 200) =&gt;
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
-export function mockWeatherApi(options: { cityFound?: boolean; forecastFails?: boolean } = {}) {
-  const { cityFound = true, forecastFails = false } = options;
-  return vi.spyOn(globalThis, 'fetch').mockImplementation((input) =&gt; {
+interface MockOptions {
+  cityFound?: boolean;
+  forecastFails?: boolean;
+  gate?: Promise&lt;void&gt;;
+}
+
+export function mockWeatherApi(options: MockOptions = {}) {
+  const { cityFound = true, forecastFails = false, gate } = options;
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =&gt; {
+    await gate;
     const url = String(input);
     if (url.includes('geocoding')) return json(cityFound ? geo : {});
     if (forecastFails) return json({ error: true, reason: 'boom' }, 500);
@@ -101,11 +108,7 @@ async function search(city: string) {
 describe('Поиск', () =&gt; {
   it('показывает загрузку, потом погоду', async () =&gt; {
     const gate = deferred();
-    const answer = mockWeatherApi().getMockImplementation()!;
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =&gt; {
-      await gate.promise;
-      return answer(input);
-    });
+    mockWeatherApi({ gate: gate.promise });
     await search('Минск');
     expect(screen.getByText('Загрузка…')).toBeInTheDocument();
     gate.release();
@@ -158,7 +161,7 @@ describe('Error Boundary', () =&gt; {
 });</code></pre>
 <p>Разберём трудные места:</p>
 <ul>
-<li><b>Как увидеть «Загрузка…».</b> Мок отвечает мгновенно, и надпись исчезает раньше проверки. Функция <code>deferred</code> создаёт «ворота»: мок ждёт, пока тест не вызовет <code>gate.release()</code>. Между этими моментами загрузка точно видна.</li>
+<li><b>Как увидеть «Загрузка…».</b> Мок отвечает мгновенно, и надпись исчезает раньше проверки. Функция <code>deferred</code> создаёт «ворота» — промис, который откроется, только когда тест вызовет <code>gate.release()</code>. Мы передаём его в мок параметром <code>gate</code>, и мок перед ответом ждёт: <code>await gate</code>. Пока ворота закрыты, загрузка точно на экране. Запись <code>let release!: () =&gt; void</code> значит «переменная функции, значение появится чуть ниже» — знак <code>!</code> обещает TypeScript, что мы её заполним.</li>
 <li><b>Перезагрузка страницы</b> в тесте — <code>cleanup()</code> и новый <code>render(&lt;App /&gt;)</code>. localStorage при этом не очищается, поэтому сохранённый город должен появиться снова.</li>
 <li><b>Ошибка в консоли от Error Boundary</b> заглушена <code>vi.spyOn(console, 'error')</code>: она ожидаема, а мы проверяем, что лог действительно был.</li>
 <li><b>Очистка между тестами</b> — в <code>vitest.setup.ts</code>: <code>cleanup</code>, <code>localStorage.clear()</code> и <code>vi.restoreAllMocks()</code>, чтобы тесты не влияли друг на друга.</li>

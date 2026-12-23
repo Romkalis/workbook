@@ -2,7 +2,10 @@
 <h2>useReducer: когда состояние сложное</h2>
 <p>Когда в состоянии один флажок или строка, хватает <code>useState</code>. Но представьте список городов, где каждый умеет загружаться, обновляться, падать с ошибкой и удаляться. Если раскидать эту логику по обработчикам, она расползётся по разным компонентам и её трудно проверить.</p>
 <p><b>Редьюсер</b> (reducer) собирает все изменения в одну функцию. Она получает текущее состояние и «действие» (action) — объект с описанием, что случилось, — и возвращает новое состояние.</p>
-<pre><code>type Action = { type: 'added'; name: string } | { type: 'removed'; name: string };
+<p><b>Действие</b> — обычный объект, например <code>{ type: 'added', name: 'Минск' }</code>. Поле <code>type</code> говорит, что случилось, остальные поля — подробности.</p>
+<pre><code>import { useReducer } from 'react';
+
+type Action = { type: 'added'; name: string } | { type: 'removed'; name: string };
 
 function citiesReducer(state: string[], action: Action): string[] {
   switch (action.type) {

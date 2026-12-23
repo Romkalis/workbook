@@ -16,7 +16,7 @@ if (isOpen) { /* используем x */ }</code></pre>
 
 <h3 id="rf-other-hooks">Ещё два хука, которые встретятся</h3>
 <div class="tbl"><table><thead><tr><th>Хук</th><th>Что делает</th><th>Пример</th></tr></thead><tbody>
-<tr><td><code>useRef</code></td><td>«Коробка» для значения, которое живёт между рендерами, но не вызывает перерисовку. Ещё через неё получают DOM-элемент.</td><td>фокус на поле: <code>inputRef.current.focus()</code></td></tr>
+<tr><td><code>useRef</code></td><td>«Коробка» для значения, которое живёт между рендерами, но не вызывает перерисовку. Ещё через неё получают DOM-элемент.</td><td><code>const inputRef = useRef&lt;HTMLInputElement&gt;(null);</code><br><code>&lt;input ref={inputRef} /&gt;</code><br><code>inputRef.current?.focus();</code> — <code>?.</code> на случай, если поля ещё нет</td></tr>
 <tr><td><code>useContext</code></td><td>Достаёт значение, которое родитель положил «на всё дерево», без передачи через каждый уровень props.</td><td>тема, язык; подробно в <a href="/lessons/react-state#rst-theme">Task 3</a></td></tr>
 </tbody></table></div>
 
@@ -30,6 +30,7 @@ if (isOpen) { /* используем x */ }</code></pre>
 
 // в компоненте
 const [isOpen, toggleOpen] = useToggle();</code></pre>
+<p><code>as const</code> говорит TypeScript, что это ровно пара [значение, функция], как у <code>useState</code>.</p>
 <p>Важно: каждый компонент, вызвавший хук, получает <b>своё</b> состояние. Хук делится логикой, а не данными. Если двум компонентам нужно общее значение, его поднимают в общего родителя или кладут в контекст.</p>
 <div class="note"><b>Когда выносить в хук</b><p>Хорошие признаки: логика повторяется в двух местах; у неё есть понятное имя («сохранять в localStorage», «искать погоду»); компонент стал длинным, и хук делает его читаемее. Плохой признак: вы выносите одну строку <code>useState</code> только ради «красоты». В Task 1 хук <code>useLocalStorage</code> обязателен, разбор — в <a href="/lessons/react-weather#rw-storage">решении</a>.</p></div>
 <p>Готовые примеры полезных хуков собраны на сайте <a href="https://usehooks.com/">usehooks.com</a>. Более сложные хуки (<code>useMemo</code>, <code>useCallback</code>, <code>useId</code>, <code>useSyncExternalStore</code>) разбираются в <a href="/lessons/react-advanced-hooks">Task 5</a> и <a href="/lessons/react-performance">Task 7</a>.</p>

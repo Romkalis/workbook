@@ -95,6 +95,7 @@ export function toMessage(error: unknown): string {
   if (error instanceof WeatherError) return error.message;
   return 'Нет связи с сервером. Проверьте интернет.';
 }</code></pre>
+<p>Если TypeScript-записи непонятны, сверяйтесь с <a href="/lessons/react-foundations#rf-ts">таблицей «TypeScript за пять минут»</a>. Коротко: <code>Promise&lt;Place&gt;</code> — функция когда-нибудь вернёт город; <code>class WeatherError extends Error {}</code> — свой вид ошибки, чтобы отличать наши ошибки от чужих; <code>as GeoResponse</code> — «считай ответ таким типом»; <code>data.results?.[0]</code> — первый город, а если списка нет, то <code>undefined</code> без падения; строки в обратных кавычках с <code>${…}</code> — шаблонные строки, в них подставляются переменные.</p>
 <p>Что здесь важно:</p>
 <ul>
 <li><b>Свой класс <code>WeatherError</code>.</b> Ошибки, которые мы бросаем сами, уже содержат понятный текст. Всё остальное (например, <code>TypeError</code> при обрыве сети) <code>toMessage</code> превращает в «Нет связи с сервером». Пользователь никогда не видит «Failed to fetch».</li>

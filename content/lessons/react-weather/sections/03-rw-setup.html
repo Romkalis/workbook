@@ -6,7 +6,7 @@ git switch -c functional-components_myGithubName
 corepack enable
 pnpm install
 pnpm dev</code></pre>
-<p>Вместо <code>myGithubName</code> — ваш логин на GitHub. Шаблон работает только с pnpm: при <code>npm install</code> скрипт <code>only-allow pnpm</code> остановит установку. Команда <code>corepack enable</code> включает pnpm, встроенный в Node.js.</p>
+<p>Вместо <code>myGithubName</code> — ваш логин на GitHub. Шаблон работает только с pnpm: при <code>npm install</code> скрипт <code>only-allow pnpm</code> остановит установку. <b>pnpm</b> — программа для установки библиотек, как npm, только быстрее. Команда <code>corepack enable</code> включает pnpm, который идёт вместе с Node.js. Node.js должен быть установлен заранее, нужная версия записана в файле <code>.nvmrc</code> шаблона.</p>
 <p>В ветке уже есть всё, что требует Feature 1 (5 баллов): Vite с React и TypeScript, Oxlint (линтер), Oxfmt (форматтер), Husky (проверки перед коммитом), Vitest и Testing Library. Пятёрку вы получите, если не сломаете настройку.</p>
 <div class="tbl"><table><thead><tr><th>Команда</th><th>Что делает</th></tr></thead><tbody>
 <tr><td><code>pnpm dev</code></td><td>запуск на <code>localhost:5173</code></td></tr>

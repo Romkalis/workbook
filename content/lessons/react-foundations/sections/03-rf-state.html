@@ -8,15 +8,16 @@ function Counter() {
   const [count, setCount] = useState(0);
   return &lt;button onClick={() =&gt; setCount(count + 1)}&gt;Нажато: {count}&lt;/button&gt;;
 }</code></pre>
-<p>Разберём по словам. <code>useState(0)</code> — начальное значение ноль. Хук возвращает пару: текущее значение <code>count</code> и функцию <code>setCount</code>, которая его меняет. Квадратные скобки — деструктуризация массива, имена выбираете вы.</p>
+<p>Разберём по словам. <code>useState(0)</code> — начальное значение ноль. Хук возвращает пару: текущее значение <code>count</code> и функцию <code>setCount</code>, которая его меняет. Квадратные скобки — деструктуризация массива: <code>const [a, b] = [1, 2]</code> кладёт 1 в <code>a</code> и 2 в <code>b</code>. Имена выбираете вы.</p>
 
 <h3 id="rf-render">Что происходит после клика</h3>
+<p>Запомните главное слово React: <b>рендер</b> — это когда React заново вызывает вашу функцию-компонент, чтобы узнать, как теперь должен выглядеть экран.</p>
 <figure class="dg"><div class="dg-title">Один цикл обновления</div>
 <ol class="seqlist" aria-hidden="true">
 <li class="card lit" style="--i:0"><span class="hd">1. Событие</span><span class="ln">пользователь нажал кнопку, вызван setCount(1)</span></li>
 <li class="card lit" style="--i:1"><span class="hd">2. Рендер</span><span class="ln">React заново вызывает функцию Counter; теперь count = 1</span></li>
 <li class="card lit" style="--i:2"><span class="hd">3. Сравнение</span><span class="ln">новая разметка сравнивается со старой: поменялась одна цифра</span></li>
-<li class="card lit" style="--i:3"><span class="hd">4. Коммит</span><span class="ln">React меняет в DOM только эту цифру</span></li>
+<li class="card lit" style="--i:3"><span class="hd">4. Применение (commit, не путать с git)</span><span class="ln">React меняет в DOM только эту цифру</span></li>
 </ol>
 <figcaption>Вызов setCount не меняет переменную сразу. Он просит React запустить компонент ещё раз. При новом запуске useState вернёт новое значение, React сравнит результат с прошлым и обновит в DOM только отличия. Слово «рендер» в React значит именно «вызвать функцию компонента», а не «нарисовать пиксели».</figcaption></figure>
 
@@ -35,6 +36,14 @@ setCount((prev) =&gt; prev + 1); // 3</code></pre>
 
 <h3 id="rf-immutable">Объекты и массивы — только новой копией</h3>
 <p>React сравнивает старое и новое значение по ссылке. Если вы поменяли массив «на месте» (<code>push</code>, присваивание полю), ссылка та же — React решит, что ничего не изменилось, и экран не обновится. Всегда создавайте новую копию.</p>
+<pre><code>const a = [1];
+const b = a;   // не копия, а вторая ссылка на тот же массив
+b.push(2);
+console.log(a === b); // true — для React «ничего не изменилось»
+
+const c = [...a, 3];  // новый массив
+console.log(a === c); // false — React увидит изменение</code></pre>
+<p>«Сравнение по ссылке» значит: React проверяет не содержимое, а <b>тот ли это самый</b> массив или объект. Эта идея ещё не раз встретится в курсе.</p>
 <div class="tbl"><table><thead><tr><th>Задача</th><th>Нельзя (меняет на месте)</th><th>Можно (новая копия)</th></tr></thead><tbody>
 <tr><td>Добавить</td><td><code>list.push(x)</code></td><td><code>[...list, x]</code></td></tr>
 <tr><td>Удалить</td><td><code>list.splice(i, 1)</code></td><td><code>list.filter((l) =&gt; l.id !== id)</code></td></tr>
@@ -49,4 +58,5 @@ setCount((prev) =&gt; prev + 1); // 3</code></pre>
 
 &lt;input value={city} onChange={(e) =&gt; setCity(e.target.value)} /&gt;</code></pre>
 <p>Цикл такой: пользователь нажал клавишу → <code>onChange</code> → <code>setCity</code> → новый рендер → поле показывает новый <code>city</code>. Плюс: значение всегда под рукой, его легко проверить, очистить или обрезать пробелы. Если забыть <code>onChange</code>, поле «замёрзнет» и не даст печатать — это частый вопрос новичков. Неуправляемые поля разобраны в <a href="/lessons/react-forms#fm-uncontrolled">уроке о формах</a>.</p>
+<details class="q"><summary>Проверьте себя: что выведет консоль после клика, если count был 0?<br><code>setCount(count + 1); console.log(count);</code></summary><div class="a"><p>0. Значение — снимок текущего рендера; новое значение будет только в следующем вызове компонента.</p></div></details>
 </section>

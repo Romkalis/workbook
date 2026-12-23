@@ -67,13 +67,13 @@ function todosReducer(state: Todo[], action: Action): Todo[] {
 
   return &lt;time&gt;{now.toLocaleTimeString('ru-RU')}&lt;/time&gt;;
 }</code></pre>
-<p>Без <code>clearInterval</code> таймер продолжит работать после скрытия, а в StrictMode их будет два. Здесь <code>setNow</code> вызывается в колбэке таймера, а не прямо в теле эффекта, — это правильное место.</p>
+<p>Без <code>clearInterval</code> таймер продолжит работать после скрытия, а в StrictMode их будет два. Здесь <code>setNow</code> вызывается в функции, которую вызывает таймер,, а не прямо в теле эффекта, — это правильное место.</p>
 </div></details>
 </article>
 
 <article class="task" id="rf-t-test" data-task="react-foundations/rf-t-test">
 <h4>Задача 4. Тест на ошибку загрузки <span class="lvl">★★★ сложнее</span></h4>
-<p>Есть компонент, который при монтировании загружает <code>/api/user</code> и показывает имя, а при ошибке — «Не удалось загрузить». Напишите тест на ошибку без настоящей сети.</p>
+<p>Есть компонент, который, когда впервые появляется на странице (это называют <b>монтированием</b>), загружает <code>/api/user</code> и показывает имя, а при ошибке — «Не удалось загрузить». Напишите тест на ошибку без настоящей сети.</p>
 <p class="why"><b>Зачем:</b> мок <code>fetch</code>, <code>findBy</code>.</p>
 <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
 <pre><code>it('показывает ошибку, если сервер ответил 500', async () =&gt; {

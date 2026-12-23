@@ -11,6 +11,15 @@
 <tr><td>Разделение экрана по ориентации</td><td>20</td><td>CSS, ниже</td></tr>
 </tbody></table></div>
 <p>Для YAML нужна библиотека: писать свой разборщик YAML бессмысленно. Берём <a href="https://eemeli.org/yaml/">yaml</a> (<code>pnpm add yaml</code>) — у неё нет зависимостей и есть типы.</p>
+<div class="tbl" id="fp-core-table"><table><thead><tr><th>Функция</th><th>Получает</th><th>Возвращает</th><th>Пример</th></tr></thead><tbody>
+<tr><td><code>detectFormat</code></td><td>текст</td><td><code>'json'</code> или <code>'yaml'</code></td><td><code>' {"a":1}'</code> → <code>'json'</code></td></tr>
+<tr><td><code>parseSpec</code></td><td>текст</td><td>объект схемы или текст ошибки</td><td><code>'{"openapi":"3.0.0"}'</code> → «Нет раздела info»</td></tr>
+<tr><td><code>validateSpec</code></td><td>разобранный объект</td><td><code>null</code> или текст ошибки</td><td>нет <code>paths</code> → «Нет раздела paths»</td></tr>
+<tr><td><code>convert</code></td><td>текст и нужный формат</td><td>текст в другом формате</td><td>YAML → JSON</td></tr>
+<tr><td><code>listEndpoints</code></td><td>объект схемы</td><td>список «метод + путь»</td><td><code>get /pets/{id}</code></td></tr>
+<tr><td><code>fillPath</code></td><td>путь и значения</td><td>готовый путь</td><td><code>/pets/{id}</code> → <code>/pets/7</code></td></tr>
+</tbody></table></div>
+<p>Новые записи в коде: <code>Record&lt;string, unknown&gt;</code> — объект с любыми ключами-строками и неизвестными значениями; <code>v is Record&lt;…&gt;</code> — функция-проверка: если вернула <code>true</code>, TypeScript дальше считает <code>v</code> объектом; <code>flatMap</code> — <code>map</code>, после которого вложенные списки склеиваются в один.</p>
 <pre><code>// lib/spec.ts
 import { parse, stringify } from 'yaml';
 
