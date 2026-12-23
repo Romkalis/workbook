@@ -1,0 +1,21 @@
+<section id="rw-setup">
+<h2>Шаг 1. Ветка и запуск шаблона</h2>
+<p>Репозиторий создаётся из шаблона <a href="https://github.com/rolling-scopes-school/rs-react-setup">rs-react-setup</a> кнопкой «Use this template». Подробно — в <a href="/lessons/react-course-start#rcs-repo">общем уроке</a>. Дальше в терминале:</p>
+<pre><code>git switch functional-components
+git switch -c functional-components_myGithubName
+corepack enable
+pnpm install
+pnpm dev</code></pre>
+<p>Вместо <code>myGithubName</code> — ваш логин на GitHub. Шаблон работает только с pnpm: при <code>npm install</code> скрипт <code>only-allow pnpm</code> остановит установку. Команда <code>corepack enable</code> включает pnpm, встроенный в Node.js.</p>
+<p>В ветке уже есть всё, что требует Feature 1 (5 баллов): Vite с React и TypeScript, Oxlint (линтер), Oxfmt (форматтер), Husky (проверки перед коммитом), Vitest и Testing Library. Пятёрку вы получите, если не сломаете настройку.</p>
+<div class="tbl"><table><thead><tr><th>Команда</th><th>Что делает</th></tr></thead><tbody>
+<tr><td><code>pnpm dev</code></td><td>запуск на <code>localhost:5173</code></td></tr>
+<tr><td><code>pnpm lint</code></td><td>проверка кода Oxlint</td></tr>
+<tr><td><code>pnpm format:fix</code></td><td>автоформатирование Oxfmt</td></tr>
+<tr><td><code>pnpm test</code></td><td>все тесты один раз</td></tr>
+<tr><td><code>pnpm coverage</code></td><td>тесты и отчёт о покрытии, порог 80%</td></tr>
+<tr><td><code>pnpm build</code></td><td>проверка типов и сборка</td></tr>
+</tbody></table></div>
+<p>Перед каждым коммитом Husky запускает проверку ИИ-обвязки, линтер и форматтер, перед пушем — тесты. Если коммит не проходит, читайте сообщение: обычно это ошибка линтера с объяснением.</p>
+<div class="note"><b>Первая запись в журнал</b><p>Шаблон уже содержит <code>CHANGELOG.md</code> с заголовком. Добавьте дату и запись: «Прочитал условие. План: API — Open-Meteo, два запроса. Температуру храню в °C». Пример полного журнала — в <a href="#rw-changelog">шаге 9</a>.</p></div>
+</section>

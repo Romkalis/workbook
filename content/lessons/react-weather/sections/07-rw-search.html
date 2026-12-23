@@ -1,0 +1,55 @@
+<section id="rw-search">
+<h2>Шаг 5. Поиск через useEffect</h2>
+<p>Feature 6 требует, чтобы запросы шли через <code>useEffect</code> и правильно убирали за собой. Логику поиска выносим в хук <code>useWeatherSearch</code>. Он получает запрос (город и единицы) и возвращает одно из четырёх состояний: ничего не искали, грузим, успех, ошибка.</p>
+<pre><code>// src/hooks/useWeatherSearch.ts
+import { useEffect, useState } from 'react';
+import { fetchWeather, findCity, toMessage } from '../api/weather';
+import type { Place, Units, Weather } from '../types';
+
+export interface Query {
+  city: string;
+  units: Units;
+}
+
+type Result =
+  | { status: 'success'; place: Place; weather: Weather; units: Units }
+  | { status: 'error'; error: string };
+
+export type SearchState = { status: 'idle' } | { status: 'loading' } | Result;
+
+export function useWeatherSearch(query: Query | null): SearchState {
+  const [answer, setAnswer] = useState&lt;{ query: Query; result: Result } | null&gt;(null);
+
+  useEffect(() =&gt; {
+    if (!query) return;
+    const controller = new AbortController();
+
+    findCity(query.city, controller.signal)
+      .then(async (place) =&gt; {
+        const weather = await fetchWeather(place.latitude, place.longitude, controller.signal);
+        setAnswer({ query, result: { status: 'success', place, weather, units: query.units } });
+      })
+      .catch((error: unknown) =&gt; {
+        if (controller.signal.aborted) return;
+        setAnswer({ query, result: { status: 'error', error: toMessage(error) } });
+      });
+
+    return () =&gt; controller.abort();
+  }, [query]);
+
+  if (!query) return { status: 'idle' };
+  if (answer?.query !== query) return { status: 'loading' };
+  return answer.result;
+}</code></pre>
+<h3 id="rw-derived">Почему «загрузка» не хранится в состоянии</h3>
+<p>Первая версия этого хука делала так: в начале эффекта <code>setState({ status: 'loading' })</code>, потом запрос. Линтер шаблона остановил коммит с ошибкой <code>react(set-state-in-effect)</code>: вызов <code>setState</code> прямо в теле эффекта запускает лишний рендер.</p>
+<p>Решение: хранить только <b>ответ</b> вместе с запросом, на который он пришёл. Тогда «загрузка» вычисляется: запрос есть, а ответа на <b>этот</b> запрос ещё нет.</p>
+<div class="tbl"><table><thead><tr><th><code>query</code></th><th><code>answer</code></th><th>Состояние</th></tr></thead><tbody>
+<tr><td><code>null</code></td><td>любой</td><td>idle — ещё не искали</td></tr>
+<tr><td>«Минск»</td><td><code>null</code> или ответ для прошлого запроса</td><td>loading</td></tr>
+<tr><td>«Минск»</td><td>ответ для «Минска»</td><td>success или error</td></tr>
+</tbody></table></div>
+<p>Сравнение <code>answer?.query !== query</code> идёт по ссылке: каждый поиск создаёт новый объект запроса в <code>App</code>. Поэтому повторный поиск того же города тоже покажет загрузку и сделает новый запрос.</p>
+<h3 id="rw-race">Гонка запросов и очистка</h3>
+<p>Пользователь ищет «Минск», не дожидаясь ответа ищет «Москва». Запрос меняется → React вызывает очистку прошлого эффекта → <code>controller.abort()</code> отменяет запрос про Минск. Его <code>catch</code> видит <code>signal.aborted</code> и молча выходит: отмена — не ошибка. Поэтому опоздавший ответ никогда не перезапишет новый, а в консоли нет предупреждений. В StrictMode при первом запуске вы увидите в Network один отменённый запрос — это та же очистка в действии.</p>
+</section>

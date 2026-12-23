@@ -1,0 +1,55 @@
+<section id="rw-practice">
+<h2>Задачи для закрепления</h2>
+<article class="task" id="rw-t-clear" data-task="react-weather/rw-t-clear">
+<h4>Задача 1. Кнопка «Очистить список» <span class="lvl">★☆☆ разминка</span></h4>
+<p>Добавьте действие <code>cleared</code> в редьюсер и кнопку под списком. Напишите тест редьюсера.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// в тип Action
+| { type: 'cleared' }
+
+// в switch
+case 'cleared':
+  return [];
+
+// тест
+it('очищает список', () =&gt; {
+  expect(locationsReducer(withOne(), { type: 'cleared' })).toEqual([]);
+});</code></pre>
+<p>Если забыть добавить <code>case</code>, TypeScript подскажет: функция может вернуть <code>undefined</code>. Это и есть польза <code>switch</code> без <code>default</code>.</p>
+</div></details>
+</article>
+<article class="task" id="rw-t-age" data-task="react-weather/rw-t-age">
+<h4>Задача 2. «Обновлено 5 минут назад» <span class="lvl">★★☆ практика</span></h4>
+<p>Покажите рядом с сохранённым городом, сколько минут прошло с <code>fetchedAt</code>. Без библиотек.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const rtf = new Intl.RelativeTimeFormat('ru', { numeric: 'auto' });
+
+export function ago(fetchedAt: number, now = Date.now()): string {
+  const minutes = Math.round((fetchedAt - now) / 60_000);
+  return rtf.format(minutes, 'minute');
+}
+// ago(Date.now() - 5 * 60_000) → "5 минут назад"</code></pre>
+<p><code>Intl.RelativeTimeFormat</code> встроен в браузер и сам склоняет слова. Параметр <code>now</code> нужен для теста: можно передать фиксированное время. Чтобы надпись обновлялась сама, понадобится таймер в эффекте — как в задаче про часы из <a href="/lessons/react-foundations#rf-practice">«Основ»</a>.</p>
+</div></details>
+</article>
+<article class="task" id="rw-t-abort-test" data-task="react-weather/rw-t-abort-test">
+<h4>Задача 3. Тест на гонку запросов <span class="lvl">★★★ сложнее</span></h4>
+<p>Докажите тестом, что при двух быстрых поисках подряд показан результат второго.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>import { renderHook, waitFor } from '@testing-library/react';
+
+it('показывает ответ на последний запрос', async () =&gt; {
+  mockWeatherApi();
+  const first = { city: 'Минск', units: 'metric' as const };
+  const second = { city: 'Минск', units: 'imperial' as const };
+  const { result, rerender } = renderHook(({ q }) =&gt; useWeatherSearch(q), {
+    initialProps: { q: first },
+  });
+  rerender({ q: second });
+  await waitFor(() =&gt; expect(result.current.status).toBe('success'));
+  expect(result.current).toMatchObject({ units: 'imperial' });
+});</code></pre>
+<p>Смена props хука запускает очистку: первый запрос отменён, его ответ проигнорирован. Если убрать <code>controller.abort()</code> из хука, ответ первого запроса тоже запишется, но так как он сохраняется вместе со «своим» запросом, на экране всё равно будет второй. Это вторая линия защиты от гонки.</p>
+</div></details>
+</article>
+</section>

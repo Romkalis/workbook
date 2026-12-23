@@ -1,0 +1,51 @@
+<section id="rw-storage">
+<h2>Шаг 4. Свой хук useLocalStorage</h2>
+<p>Feature 5 требует, чтобы сохранение было в отдельном хуке, а не внутри компонента. Хук ведёт себя как <code>useState</code>, но читает начальное значение из localStorage и записывает каждое изменение обратно.</p>
+<pre><code>// src/hooks/useLocalStorage.ts
+import { useEffect, useState } from 'react';
+
+function read&lt;T&gt;(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? fallback : (JSON.parse(raw) as T);
+  } catch {
+    return fallback;
+  }
+}
+
+export function useLocalStorage&lt;T&gt;(key: string, fallback: T) {
+  const [value, setValue] = useState&lt;T&gt;(() =&gt; read(key, fallback));
+
+  useEffect(() =&gt; {
+    localStorage.setItem(key, JSON.stringify(value));
+  }, [key, value]);
+
+  return [value, setValue] as const;
+}</code></pre>
+<ul>
+<li><b><code>useState(() =&gt; read(...))</code></b> — функция-инициализатор. Чтение localStorage и разбор JSON выполнятся один раз, а не при каждом рендере.</li>
+<li><b><code>try/catch</code></b> защищает от испорченных данных: если кто-то записал в ключ не JSON, приложение не упадёт, а начнёт с пустого списка.</li>
+<li><b>Запись в эффекте.</b> localStorage — внешний мир, поэтому запись идёт в <code>useEffect</code>, после рендера.</li>
+<li><b><code>as const</code></b> говорит TypeScript, что это пара «значение, функция», как у <code>useState</code>, а не массив произвольной длины.</li>
+</ul>
+<h3 id="rw-combine">Как соединить хранилище и редьюсер</h3>
+<p>Есть сложность: <code>useReducer</code> хранит состояние сам, а нам нужно, чтобы хранил <code>useLocalStorage</code>. Решение в три строки: берём <code>useLocalStorage</code> и делаем свой <code>dispatch</code>, который пропускает действие через редьюсер.</p>
+<pre><code>// src/hooks/useSavedLocations.ts
+import { useCallback } from 'react';
+import { locationsReducer, type Action } from '../state/locationsReducer';
+import type { SavedLocation } from '../types';
+import { useLocalStorage } from './useLocalStorage';
+
+export function useSavedLocations() {
+  const [items, setItems] = useLocalStorage&lt;SavedLocation[]&gt;('weather:saved', []);
+
+  const dispatch = useCallback(
+    (action: Action) =&gt; setItems((prev) =&gt; locationsReducer(prev, action)),
+    [setItems],
+  );
+
+  return [items, dispatch] as const;
+}</code></pre>
+<p>Для компонентов это выглядит как обычный <code>useReducer</code>: пара <code>[items, dispatch]</code>. Редьюсер остаётся чистым, а сохранением занимается отдельный хук. <code>useCallback</code> сохраняет одну и ту же функцию <code>dispatch</code> между рендерами: она стоит в зависимостях эффекта в <code>SavedItem</code>, и без <code>useCallback</code> эффект перезапускался бы на каждом рендере. Подробнее о <code>useCallback</code> — в <a href="/lessons/react-performance#pf-usecallback">Task 7</a>.</p>
+<p>Запишите в журнал вторую точку решения: «Свой хук — <code>useLocalStorage</code>, потому что логика "состояние + localStorage" не зависит от погоды и пригодится в других заданиях».</p>
+</section>
