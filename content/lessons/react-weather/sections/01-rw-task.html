@@ -1,0 +1,36 @@
+<section id="rw-task">
+<h2>Что нужно сдать</h2>
+<p><a href="https://github.com/rolling-scopes-school/tasks/blob/master/react/modules/tasks/task-1-functional-components.md">Task 1</a> — небольшое погодное приложение. Пользователь ищет город, видит текущую погоду и может сохранить город в список. Список переживает перезагрузку страницы, каждый город можно обновить или удалить. Приложение маленькое нарочно: проверяют не дизайн, а основы React.</p>
+<p>Перед этим уроком прочитайте <a href="/lessons/react-foundations">«Основы React»</a>: там простыми словами объяснены все хуки, которые здесь используются. Общие правила курса (шаблон, ветки, журнал <code>CHANGELOG.md</code>, деплой, работа с ИИ-наставником) — в уроке <a href="/lessons/react-course-start">«Как устроен React-курс»</a>.</p>
+<div class="tbl"><table><thead><tr><th>Функция</th><th>Баллы</th><th>Где разобрано</th></tr></thead><tbody>
+<tr><td>1. Настройка проекта</td><td>5</td><td><a href="#rw-setup">Шаг 1</a></td></tr>
+<tr><td>2. Разметка, поле поиска, выбор единиц</td><td>10</td><td><a href="#rw-components">Шаг 6</a></td></tr>
+<tr><td>3. Запрос, загрузка, ошибка</td><td>15</td><td><a href="#rw-api">Шаг 2</a>, <a href="#rw-search">Шаг 5</a></td></tr>
+<tr><td>4. Список сохранённых городов</td><td>15</td><td><a href="#rw-reducer">Шаг 3</a></td></tr>
+<tr><td>5. Сохранение через <code>useLocalStorage</code></td><td>10</td><td><a href="#rw-storage">Шаг 4</a></td></tr>
+<tr><td>6. Загрузка через <code>useEffect</code> с очисткой</td><td>10</td><td><a href="#rw-search">Шаг 5</a>, <a href="#rw-item">обновление города</a></td></tr>
+<tr><td>7. Error Boundary</td><td>15</td><td><a href="#rw-boundary">Шаг 7</a></td></tr>
+<tr><td>8. Юнит-тесты</td><td>20</td><td><a href="#rw-tests">Шаг 8</a></td></tr>
+</tbody></table></div>
+<h3 id="rw-words">Слова, которые встретятся</h3>
+<dl class="gloss">
+<dt>Ветка (branch)</dt><dd>Отдельная линия истории в git, где вы работаете, не трогая основную.</dd>
+<dt>PR (Pull Request)</dt><dd>Запрос «влейте мои изменения» на GitHub; его и сдают на проверку.</dd>
+<dt>Деплой</dt><dd>Выкладка приложения в интернет, чтобы открыть его по ссылке.</dd>
+<dt>Линтер и форматтер</dt><dd>Программы, которые ищут ошибки в коде и выравнивают его оформление.</dd>
+<dt>Husky</dt><dd>Запускает линтер и тесты автоматически перед коммитом и пушем.</dd>
+<dt>Покрытие (coverage)</dt><dd>Процент строк кода, которые хоть раз выполнились в тестах.</dd>
+<dt>Мок</dt><dd>Подставной ответ вместо настоящего запроса в тестах.</dd>
+</dl>
+<h3 id="rw-penalties">Штрафы, о которых легко забыть</h3>
+<div class="tbl"><table><thead><tr><th>Нарушение</th><th>Штраф</th></tr></thead><tbody>
+<tr><td>Нет <code>CHANGELOG.md</code></td><td>−90</td></tr>
+<tr><td>Каждый <code>any</code> или <code>ts-ignore</code></td><td>−20</td></tr>
+<tr><td>Классовый компонент, кроме Error Boundary</td><td>−50 за каждый</td></tr>
+<tr><td>Прямая работа с DOM в компонентах (<code>document.querySelector</code> и т. п.)</td><td>−50 за каждую</td></tr>
+<tr><td>Библиотеки компонентов (MUI, AntD)</td><td>−100</td></tr>
+<tr><td>Приложение не задеплоено</td><td>−20</td></tr>
+</tbody></table></div>
+<div class="note"><b>Как проверено это решение</b><p>Код ниже собран в ветке <code>functional-components</code> <a href="https://github.com/rolling-scopes-school/rs-react-setup">шаблона курса</a> 23.12.2026: проходят линтер Oxlint, форматтер Oxfmt, сборка, 26 тестов, покрытие 95% (порог шаблона — 80%). Приложение открыто в браузере с настоящим Open-Meteo: поиск, сохранение и обновление работают.</p></div>
+<div class="warn"><b>Не копируйте решение целиком</b><p>На кросс-чеке и у ментора спрашивают «почему так». В шаблоне стоит ИИ-наставник, который ведёт журнал решений вместе с вами. Код, который вы не можете объяснить, — это проваленная защита. Используйте урок как подсказку на каждом шаге: прочитали шаг, закрыли, написали сами, сверились.</p></div>
+</section>

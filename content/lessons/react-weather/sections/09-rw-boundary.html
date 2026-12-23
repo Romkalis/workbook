@@ -1,0 +1,58 @@
+<section id="rw-boundary">
+<h2>Шаг 7. Error Boundary и кнопка-ломалка</h2>
+<p>Feature 7 (15 баллов): граница ошибок показывает запасной экран, а тестовая кнопка вызывает ошибку. Это единственный разрешённый классовый компонент. Теория — в <a href="/lessons/react-foundations#rf-errors">«Основах React»</a>.</p>
+<pre><code>// src/components/ErrorBoundary.tsx
+import { Component, type ErrorInfo, type ReactNode } from 'react';
+
+interface Props {
+  children: ReactNode;
+}
+
+interface State {
+  hasError: boolean;
+}
+
+export class ErrorBoundary extends Component&lt;Props, State&gt; {
+  state: State = { hasError: false };
+
+  static getDerivedStateFromError(): State {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('ErrorBoundary поймал ошибку:', error, info.componentStack);
+  }
+
+  reset = () =&gt; this.setState({ hasError: false });
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        &lt;div role="alert"&gt;
+          &lt;h2&gt;Что-то сломалось&lt;/h2&gt;
+          &lt;p&gt;Часть страницы не смогла отрисоваться.&lt;/p&gt;
+          &lt;button type="button" onClick={this.reset}&gt;
+            Попробовать снова
+          &lt;/button&gt;
+        &lt;/div&gt;
+      );
+    }
+    return this.props.children;
+  }
+}</code></pre>
+<p>Кнопка «Попробовать снова» сбрасывает флаг ошибки. Если причина не исчезла, граница снова покажет запасной экран — это нормально.</p>
+<pre><code>// src/components/CrashButton.tsx
+import { useState } from 'react';
+
+export function CrashButton() {
+  const [crash, setCrash] = useState(false);
+  if (crash) throw new Error('Тестовая ошибка для Error Boundary');
+  return (
+    &lt;button type="button" onClick={() =&gt; setCrash(true)}&gt;
+      Сломать приложение
+    &lt;/button&gt;
+  );
+}</code></pre>
+<div class="warn"><b>Частая ошибка</b><p>Написать <code>onClick={() =&gt; { throw new Error() }}</code>. Граница не ловит ошибки в обработчиках, приложение продолжит работать, а в консоли будет необработанная ошибка. Правильно — поменять состояние и бросить ошибку во время рендера, как выше.</p></div>
+<p>Условие требует, чтобы ошибка была записана в лог, — это <code>console.error</code> в <code>componentDidCatch</code>. В разработке React дополнительно пишет свою ошибку в консоль; это ожидаемо и относится к демонстрации, а не к «грязной консоли» из Feature 3.</p>
+</section>

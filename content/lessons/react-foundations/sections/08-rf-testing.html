@@ -1,0 +1,53 @@
+<section id="rf-testing">
+<h2>Тесты компонентов: Vitest и Testing Library</h2>
+<p>Общие идеи тестирования — уровни, пирамида, моки — разобраны в уроке <a href="/lessons/testing">«Тестирование JavaScript»</a>. Здесь только то, что нового приносит React.</p>
+<div class="tbl"><table><thead><tr><th>Инструмент</th><th>Роль</th></tr></thead><tbody>
+<tr><td><a href="https://vitest.dev/">Vitest</a></td><td>запускает тесты: <code>describe</code>, <code>it</code>, <code>expect</code>, моки <code>vi</code></td></tr>
+<tr><td>jsdom</td><td>имитирует браузер внутри Node.js (программы, которая запускает JavaScript вне браузера): есть <code>document</code>, но нет настоящего экрана</td></tr>
+<tr><td><a href="https://testing-library.com/docs/react-testing-library/intro/">React Testing Library</a> (RTL)</td><td>рисует компонент и ищет на «экране» элементы так, как их ищет человек</td></tr>
+<tr><td><code>@testing-library/user-event</code></td><td>имитирует действия: печать, клики, выбор в списке</td></tr>
+<tr><td><code>@testing-library/jest-dom</code></td><td>понятные проверки: <code>toBeInTheDocument</code>, <code>toBeDisabled</code></td></tr>
+</tbody></table></div>
+<p>В шаблоне курса всё это уже установлено и настроено.</p>
+<pre><code>import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+it('кнопка увеличивает счётчик', async () =&gt; {
+  const user = userEvent.setup();
+  render(&lt;Counter /&gt;);
+  await user.click(screen.getByRole('button', { name: /нажато: 0/i }));
+  expect(screen.getByRole('button')).toHaveTextContent('Нажато: 1');
+});</code></pre>
+<p>Тест читается как сценарий пользователя: нарисовали, нашли кнопку по её тексту, нажали, проверили, что текст изменился. Это схема <b>Arrange — Act — Assert</b>: подготовить, сделать, проверить.</p>
+
+<h3 id="rf-queries">Как искать элементы</h3>
+<p>Ищите так, как ищет человек или <b>скринридер</b> — программа, которая читает страницу вслух незрячим людям. Порядок предпочтения из <a href="https://testing-library.com/docs/queries/about/#priority">документации RTL</a>:</p>
+<div class="tbl"><table><thead><tr><th>Запрос</th><th>Когда</th></tr></thead><tbody>
+<tr><td><code>getByRole('button', { name: 'Найти' })</code></td><td>почти всегда, это лучший вариант</td></tr>
+<tr><td><code>getByLabelText('Город')</code></td><td>поля форм с подписью</td></tr>
+<tr><td><code>getByText('Загрузка…')</code></td><td>обычный текст</td></tr>
+<tr><td><code>getByTestId('x')</code></td><td>в крайнем случае, если иначе никак</td></tr>
+</tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Приставка</th><th>Если не нашёл</th><th>Для чего</th></tr></thead><tbody>
+<tr><td><code>getBy…</code></td><td>сразу ошибка</td><td>элемент точно уже есть</td></tr>
+<tr><td><code>queryBy…</code></td><td>возвращает <code>null</code></td><td>проверить, что элемента <b>нет</b></td></tr>
+<tr><td><code>findBy…</code></td><td>ждёт до 1 секунды, потом ошибка</td><td>элемент появится позже — для <b>асинхронного</b> кода, чей результат приходит не сразу (запрос, таймер)</td></tr>
+</tbody></table></div>
+
+<h3 id="rf-mocks">Никакой настоящей сети</h3>
+<p>Тест не должен ходить в интернет: он станет медленным и будет падать, когда сервис недоступен. Поэтому <code>fetch</code> подменяют <b>моком</b> — подставной функцией, которая сразу отдаёт заготовленный ответ.</p>
+<pre><code>vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+  new Response(JSON.stringify({ current: { temperature_2m: 2.4 } })),
+);</code></pre>
+<p>Для больших проектов есть <a href="https://mswjs.io/">MSW</a>: он перехватывает запросы на уровне сети и ближе к реальности. В Task 1 разрешены оба способа. В <a href="/lessons/react-weather#rw-tests">решении</a> используется <code>vi.spyOn</code>, потому что он не требует новых зависимостей.</p>
+
+<h3 id="rf-what-to-test">Что тестировать, а что нет</h3>
+<div class="tbl"><table><thead><tr><th>Тестировать (поведение)</th><th>Не тестировать (детали)</th></tr></thead><tbody>
+<tr><td>После поиска виден город и температура</td><td>Какое значение лежит в <code>useState</code></td></tr>
+<tr><td>Пока идёт запрос, видно «Загрузка…»</td><td>Сколько раз вызвался рендер</td></tr>
+<tr><td>Ошибка сети показывает понятный текст</td><td>Имена CSS-классов</td></tr>
+<tr><td>Редьюсер возвращает правильный новый список</td><td>Внутренние функции компонента</td></tr>
+</tbody></table></div>
+<p>Правило Кента Доддса, автора RTL: <i>чем больше тест похож на то, как пользуются программой, тем больше уверенности он даёт</i>. Если после <b>рефакторинга</b> (переписали код, не меняя, что он делает) интерфейс работает так же, а тест упал — тест проверял детали.</p>
+<p>Свой хук проверяют через <code>renderHook</code> — он запускает хук без вашего компонента. Изменения состояния оборачивают в <code>act</code> — это значит «подожди, пока React всё обновит, потом проверяй». Пример — тест <code>useLocalStorage</code> в <a href="/lessons/react-weather#rw-tests">разборе Task 1</a>.</p>
+</section>

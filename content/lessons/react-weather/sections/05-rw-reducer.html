@@ -1,0 +1,105 @@
+<section id="rw-reducer">
+<h2>Шаг 3. Редьюсер списка городов</h2>
+<p>Первая точка решения из условия: <code>useState</code> или <code>useReducer</code> для списка. У каждого города свой цикл загрузки <code>idle → loading → success / error</code>, плюс добавление и удаление. Это пять видов изменений одного массива. Выбираем <b>редьюсер</b>: вся логика в одной чистой функции, и Feature 8 требует её протестировать.</p>
+<figure class="dg"><div class="dg-title">Статусы одного города</div>
+<ol class="seqlist" aria-hidden="true">
+<li class="card lit" style="--i:0"><span class="hd">added → success</span><span class="ln">город сохранили вместе с уже загруженной погодой</span></li>
+<li class="card lit" style="--i:1"><span class="hd">refetchStarted → loading</span><span class="ln">нажали «Обновить», старая ошибка стёрта</span></li>
+<li class="card lit no" style="--i:2"><span class="hd">refetchFailed → error</span><span class="ln">запрос не удался; старая погода остаётся видна</span></li>
+<li class="card lit" style="--i:3"><span class="hd">refetchSucceeded → success</span><span class="ln">новая погода записана</span></li>
+</ol>
+<figcaption>Каждый сохранённый город проходит один и тот же цикл. После добавления он сразу в статусе success, потому что погода уже загружена при поиске. Кнопка «Обновить» переводит его в loading, затем запрос переводит в success или error. Если обновление не удалось, прошлая погода остаётся, а рядом появляется текст ошибки.</figcaption></figure>
+<pre><code>// src/state/locationsReducer.ts
+import type { Place, SavedLocation, Units, Weather } from '../types';
+
+export type Action =
+  | { type: 'added'; place: Place; units: Units; weather: Weather }
+  | { type: 'removed'; id: string }
+  | { type: 'refetchStarted'; id: string }
+  | { type: 'refetchSucceeded'; id: string; weather: Weather }
+  | { type: 'refetchFailed'; id: string; error: string };
+
+export const makeId = (p: Place, units: Units): string =&gt;
+  `${p.latitude.toFixed(2)}:${p.longitude.toFixed(2)}:${units}`;
+
+export function locationsReducer(state: SavedLocation[], action: Action): SavedLocation[] {
+  switch (action.type) {
+    case 'added': {
+      const id = makeId(action.place, action.units);
+      if (state.some((l) =&gt; l.id === id)) return state;
+      return [
+        ...state,
+        { id, ...action.place, units: action.units, weather: action.weather, status: 'success' },
+      ];
+    }
+    case 'removed':
+      return state.filter((l) =&gt; l.id !== action.id);
+    case 'refetchStarted':
+      return state.map((l) =&gt;
+        l.id === action.id ? { ...l, status: 'loading', error: undefined } : l,
+      );
+    case 'refetchSucceeded':
+      return state.map((l) =&gt;
+        l.id === action.id ? { ...l, status: 'success', weather: action.weather } : l,
+      );
+    case 'refetchFailed':
+      return state.map((l) =&gt;
+        l.id === action.id ? { ...l, status: 'error', error: action.error } : l,
+      );
+  }
+}</code></pre>
+<ul>
+<li><b>Имена действий в прошедшем времени</b> (<code>added</code>, <code>removed</code>) — это совет <a href="https://react.dev/learn/extracting-state-logic-into-a-reducer">документации React</a>: действие описывает, что <i>случилось</i>, а не что сделать.</li>
+<li><b><code>makeId</code></b> собирает id из координат и единиц. Тот же город в °C и °F — две записи, это допустимо: единицы хранятся у каждого города. Повторное добавление того же самого ничего не меняет и возвращает <b>тот же</b> массив, поэтому React не перерисует экран зря.</li>
+<li><b>Нет <code>default</code> в <code>switch</code>.</b> TypeScript сам проверяет, что разобраны все типы действий: если добавить новый и забыть его обработать, будет ошибка компиляции.</li>
+</ul>
+<p>Тест редьюсера — обычные вызовы функции, без React:</p>
+<pre><code>// src/state/locationsReducer.test.ts
+import { describe, expect, it } from 'vitest';
+import { locationsReducer } from './locationsReducer';
+import type { SavedLocation } from '../types';
+
+const place = { name: 'Минск', latitude: 53.9, longitude: 27.57 };
+const weather = { tempC: 2, code: 3, fetchedAt: 1 };
+
+function withOne(): SavedLocation[] {
+  return locationsReducer([], { type: 'added', place, units: 'metric', weather });
+}
+
+describe('locationsReducer', () =&gt; {
+  it('добавляет город со статусом success', () =&gt; {
+    const [item] = withOne();
+    expect(item).toMatchObject({ name: 'Минск', units: 'metric', status: 'success' });
+  });
+
+  it('не добавляет тот же город с теми же единицами дважды', () =&gt; {
+    const state = withOne();
+    const next = locationsReducer(state, { type: 'added', place, units: 'metric', weather });
+    expect(next).toBe(state);
+  });
+
+  it('тот же город в °F — отдельная запись', () =&gt; {
+    const next = locationsReducer(withOne(), { type: 'added', place, units: 'imperial', weather });
+    expect(next).toHaveLength(2);
+  });
+
+  it('проходит цикл loading → error → loading → success', () =&gt; {
+    const [{ id }] = withOne();
+    let s = locationsReducer(withOne(), { type: 'refetchStarted', id });
+    expect(s[0].status).toBe('loading');
+    s = locationsReducer(s, { type: 'refetchFailed', id, error: 'нет сети' });
+    expect(s[0]).toMatchObject({ status: 'error', error: 'нет сети' });
+    s = locationsReducer(s, { type: 'refetchStarted', id });
+    expect(s[0].error).toBeUndefined();
+    s = locationsReducer(s, { type: 'refetchSucceeded', id, weather: { ...weather, tempC: 5 } });
+    expect(s[0]).toMatchObject({ status: 'success', weather: { tempC: 5 } });
+  });
+
+  it('удаляет по id и не мутирует старый массив', () =&gt; {
+    const state = withOne();
+    const next = locationsReducer(state, { type: 'removed', id: state[0].id });
+    expect(next).toEqual([]);
+    expect(state).toHaveLength(1);
+  });
+});</code></pre>
+</section>

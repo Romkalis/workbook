@@ -1,0 +1,37 @@
+<section id="fp-plan">
+<h2>Команда, репозиторий, фреймворк</h2>
+<h3 id="fp-repo">Репозиторий по правилам</h3>
+<ul>
+<li>Тимлид создаёт <b>приватный</b> репозиторий <code>swagger-editor-app</code> и приглашает остальных. После дедлайна его делают публичным.</li>
+<li>Ветка по умолчанию — <code>develop</code>. В <code>main</code> только <code>README.md</code>, <code>.gitignore</code> и <code>.github/pull_request_template.md</code>.</li>
+<li>В конце — Pull Request из <code>develop</code> в <code>main</code>, сливать не нужно. Ссылку в RS App отправляет <b>только тимлид</b>. Проверьте её в режиме инкогнито.</li>
+<li>Коммиты по <a href="https://rs.school/docs/git-convention">соглашению RS School</a>: история должна показывать процесс разработки. Повторить работу с ветками и PR — в уроке <a href="/lessons/git-github">о Git и GitHub</a>.</li>
+<li>Деплой на хостинг с поддержкой сервера (Vercel, Netlify, Render), ссылка — в README.</li>
+</ul>
+<h3 id="fp-framework">Какой фреймворк выбрать</h3>
+<p>Нужен фреймворк с серверной частью: запросы к чужим API должны идти через ваш сервер, иначе браузер заблокирует их из-за <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS">CORS</a>. Разрешены только пять вариантов, за другой — минус 200.</p>
+<div class="tbl"><table><thead><tr><th>Фреймворк</th><th>Плюсы для команды курса</th><th>Минусы</th></tr></thead><tbody>
+<tr><td><b>Next.js (App Router)</b></td><td>Вы его уже знаете по <a href="/lessons/react-nextjs">Task 8</a>: серверные компоненты, route handlers, next-intl, деплой на Vercel в один клик</td><td>Много «магии», кеширование нужно понимать</td></tr>
+<tr><td>React Router 7, режим фреймворка</td><td>Знаком по <a href="/lessons/react-routing">Task 2</a>, loader/action — простая модель данных</td><td>Меньше готовых примеров для i18n и авторизации</td></tr>
+<tr><td>TanStack Start</td><td>Строгая типизация маршрутов, рядом TanStack Query из <a href="/lessons/react-queries">Task 4</a></td><td>Молодой, документация меняется</td></tr>
+<tr><td>Vinext</td><td>API Next.js на Vite</td><td>Очень новый, мало ответов на вопросы</td></tr>
+<tr><td>Waku</td><td>Минималистичный</td><td>Маленькое сообщество</td></tr>
+</tbody></table></div>
+<p><b>Наша рекомендация — Next.js App Router</b>: вся команда только что сдала по нему Task 8, и трудности будут в задаче, а не в инструменте. Это оценка из общих знаний, а не требование курса. Запишите выбор и причины в README или журнал решений команды.</p>
+<h3 id="fp-split">Кто что делает</h3>
+<div class="tbl"><table><thead><tr><th>Участник</th><th>Зона</th><th>Баллы примерно</th></tr></thead><tbody>
+<tr><td>A, тимлид</td><td>Настройка проекта, линтер, Husky, CI, авторизация и база, защита маршрутов, шапка, деплой</td><td>Ф1, Ф2, часть Ф7 — ~140</td></tr>
+<tr><td>B</td><td>Редактор: формат, перевод JSON↔YAML, проверка, сохранение схемы, разделённый экран</td><td>Ф3 — 120</td></tr>
+<tr><td>C</td><td>Просмотрщик, Try-It-Out, прокси, cURL, история и аналитика</td><td>Ф4, Ф5 — 190</td></tr>
+<tr><td>Все</td><td>Переводы, About, тесты своей зоны, e2e своих сценариев, видео</td><td>Ф6, Ф8, Ф9, i18n</td></tr>
+</tbody></table></div>
+<p>Зона C самая большая, поэтому тимлиду стоит забрать историю, когда авторизация готова. Общие типы (<code>Endpoint</code>, <code>ProxyResult</code>) договоритесь положить в одну папку в первый же день: на них опираются все три зоны.</p>
+<h3 id="fp-timeline">План по неделям</h3>
+<figure class="dg"><div class="dg-title">Три недели проекта</div>
+<ol class="seqlist n3" aria-hidden="true">
+<li class="card lit" style="--i:0"><span class="hd">Неделя 9</span><span class="ln">репозиторий, каркас, линтер, Husky, CI; ядро редактора и просмотрщика на чистых функциях с тестами; вход работает</span></li>
+<li class="card lit" style="--i:1"><span class="hd">Неделя 10</span><span class="ln">Try-It-Out через сервер, история, i18n, защита маршрутов, e2e; к концу недели — покрытие ≥ 80%, чистая консоль, иконка, видео, PR</span></li>
+<li class="card lit" style="--i:2"><span class="hd">Недели 11–12</span><span class="ln">работа сдана: кросс-чек и сессии с ментором; коммитов нет</span></li>
+</ol>
+<figcaption>Финальный проект делается на неделях 9 и 10, на неделях 11–12 идут кросс-чек и сессии с ментором. В первую неделю — фундамент и логика без интерфейса, во вторую — серверные части, тесты, полировка и видео до дедлайна. После сдачи любой коммит стоит минус 100 баллов.</figcaption></figure>
+</section>

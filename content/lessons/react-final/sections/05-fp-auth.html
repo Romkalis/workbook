@@ -1,0 +1,41 @@
+<section id="fp-auth">
+<h2>Вход, регистрация и закрытые страницы (110 баллов)</h2>
+<p>Своего бэкенда писать не нужно. Сохранение схем и история требуют базы данных, поэтому в условии на схеме указаны <a href="https://firebase.google.com/docs/auth">Firebase</a> или <a href="https://supabase.com/docs/guides/auth">Supabase</a>: оба дают вход по почте и паролю и базу из коробки, у обоих есть бесплатный тариф.</p>
+<div class="tbl"><table><thead><tr><th></th><th>Supabase</th><th>Firebase</th></tr></thead><tbody>
+<tr><td>База</td><td>PostgreSQL, обычные таблицы и SQL</td><td>Firestore, документы и коллекции</td></tr>
+<tr><td>Сессия на сервере</td><td>cookie через пакет <code>@supabase/ssr</code></td><td>нужен Admin SDK и своя cookie-сессия</td></tr>
+<tr><td>Для истории с сортировкой и подсчётами</td><td>удобно: SQL-запросы</td><td>сложнее: агрегаты считать самим</td></tr>
+</tbody></table></div>
+<p>Для серверного рендеринга истории удобнее Supabase: сессия лежит в cookie, сервер видит пользователя сразу. Это оценка из общих знаний; Firebase тоже подходит. Как вообще устроены токены и сессии, разобрано в уроке <a href="/lessons/jwt-auth">«JWT-авторизация»</a>.</p>
+<h3 id="fp-guard">Защита маршрутов</h3>
+<div class="tbl"><table><thead><tr><th>Кто</th><th>Куда идёт</th><th>Что должно быть</th></tr></thead><tbody>
+<tr><td>Гость</td><td><code>/history</code></td><td>ответ 401 и перенаправление на главную; код истории не скачивается</td></tr>
+<tr><td>Вошедший</td><td><code>/sign-in</code>, <code>/sign-up</code></td><td>перенаправление на главную</td></tr>
+<tr><td>Токен истёк</td><td>любая закрытая страница</td><td>перенаправление на главную</td></tr>
+</tbody></table></div>
+<p>Проверку надо делать <b>на сервере</b>, до отправки страницы. Тогда гость не получит ни HTML, ни данных истории. Код страницы в App Router и так отделён от других маршрутов, но защищает именно проверка на сервере с <code>redirect</code>, а не разбиение кода. В Next.js 16 для этого есть файл <a href="https://nextjs.org/docs/app/api-reference/file-conventions/proxy">proxy.ts</a> (раньше назывался middleware.ts) и проверка в самой серверной странице. Схема (не запускалась целиком):</p>
+<pre><code>// app/[locale]/history/page.tsx — серверный компонент
+import { redirect } from 'next/navigation';
+import { getUser } from '@/lib/auth';
+import { getHistory } from '@/lib/history';
+
+export default async function HistoryPage() {
+  const user = await getUser(); // читает и проверяет сессию из cookie
+  if (!user) redirect('/');
+  const items = await getHistory(user.id); // уже отсортировано по времени, новые сверху
+  return &lt;HistoryTable items={items} /&gt;;
+}</code></pre>
+<p>Про код 401: <a href="https://www.rfc-editor.org/rfc/rfc9110.html#name-401-unauthorized">RFC 9110</a> требует его для «не представился». Обычный <code>redirect</code> отдаёт 307 («временно перейдите на другой адрес»). Чтобы выполнить оба требования, API-маршруты (<code>/api/history</code>) отвечают 401, а страницы перенаправляют. Проверьте это в DevTools → Network и покажите на видео.</p>
+<h3 id="fp-password">Проверка пароля</h3>
+<p>Условие: минимум 8 символов, хотя бы одна буква, одна цифра, один спецсимвол, <b>с поддержкой Unicode</b>. Значит, «пароль1!» по-русски — тоже хороший пароль. Для этого в регулярных выражениях используют классы <code>\p{L}</code> (любая буква любого алфавита) и <code>\p{N}</code> (любая цифра) с флагом <code>u</code>.</p>
+<pre><code>// lib/password.ts
+export function passwordProblems(password: string): string[] {
+  const problems: string[] = [];
+  if ([...password].length &lt; 8) problems.push('Минимум 8 символов');
+  if (!/\p{L}/u.test(password)) problems.push('Нужна хотя бы одна буква');
+  if (!/\p{N}/u.test(password)) problems.push('Нужна хотя бы одна цифра');
+  if (!/[^\p{L}\p{N}\s]/u.test(password)) problems.push('Нужен хотя бы один спецсимвол');
+  return problems;
+}</code></pre>
+<p><code>[...password].length</code> вместо <code>password.length</code> считает символы, а не кодовые единицы: эмодзи займёт одну позицию, а не две. Функцию удобно подключить в схему <a href="/lessons/zod">Zod</a> через <code>superRefine</code>, а форму собрать на React Hook Form — всё это уже было в <a href="/lessons/react-forms">Task 6</a>. Ошибки показываются до отправки формы.</p>
+</section>

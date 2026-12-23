@@ -1,0 +1,17 @@
+<section id="rf-ts">
+<h2>TypeScript за пять минут</h2>
+<p>Все задания курса пишутся на TypeScript (TS). Это JavaScript с <b>подсказками типов</b>: вы пишете, какие данные ждёт функция, и редактор заранее находит ошибки. На работу кода подсказки не влияют, при сборке они стираются. Если вы проходили <a href="/lessons/typescript-basic">урок по основам TypeScript</a>, этот раздел — повторение.</p>
+<div class="tbl"><table><thead><tr><th>Запись</th><th>Что значит</th><th>Пример</th></tr></thead><tbody>
+<tr><td><code>x: number</code></td><td>x — число</td><td><code>let age: number = 30</code></td></tr>
+<tr><td><code>{ value: number; units: string }</code></td><td>объект с такими полями</td><td>props компонента</td></tr>
+<tr><td><code>'metric' | 'imperial'</code></td><td>«или то, или это»: только одно из значений</td><td><code>type Units = 'metric' | 'imperial'</code></td></tr>
+<tr><td><code>name?: string</code></td><td>поле может отсутствовать</td><td><code>error?: string</code></td></tr>
+<tr><td><code>a?.b</code></td><td>если <code>a</code> нет, не падать, а вернуть <code>undefined</code></td><td><code>data.results?.[0]</code></td></tr>
+<tr><td><code>x!</code></td><td>«я уверен, что здесь не <code>null</code>»</td><td><code>getElementById('root')!</code></td></tr>
+<tr><td><code>value as Type</code></td><td>«считай это значение таким типом»</td><td><code>(await res.json()) as GeoResponse</code></td></tr>
+<tr><td><code>Promise&lt;Place&gt;</code></td><td>промис, который вернёт <code>Place</code></td><td>тип результата <code>async</code>-функции</td></tr>
+<tr><td><code>useState&lt;Units&gt;('metric')</code></td><td>в угловых скобках — тип хранимого значения</td><td>подсказка для хука</td></tr>
+<tr><td><code>[a, b] as const</code></td><td>ровно пара в таком порядке, а не любой массив</td><td>результат своего хука</td></tr>
+</tbody></table></div>
+<p>Слово <code>any</code> («что угодно») отключает проверку. В курсе за каждый <code>any</code> снимают 20 баллов.</p>
+</section>

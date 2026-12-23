@@ -1,0 +1,219 @@
+<section id="rw-tests">
+<h2>Шаг 8. Тесты</h2>
+<p>Feature 8 (20 баллов): тесты компонентов, своего хука и редьюсера, вся сеть замокана. Тест редьюсера показан в <a href="#rw-reducer">шаге 3</a>. Третья точка решения для журнала — стратегия тестов: «проверяю то, что видит пользователь; не проверяю внутреннее состояние и количество рендеров».</p>
+<h3 id="rw-mock">Общий мок сети</h3>
+<p>Одна функция подменяет <code>fetch</code> и по адресу решает, что вернуть. Параметры позволяют включить «город не найден» и «сервер погоды упал».</p>
+<pre><code>// src/test/fetchMock.ts
+import { vi } from 'vitest';
+
+const geo = { results: [{ name: 'Минск', country: 'Беларусь', latitude: 53.9, longitude: 27.57 }] };
+const forecast = { current: { temperature_2m: 2.4, weather_code: 3 } };
+
+const json = (body: unknown, status = 200) =&gt;
+  Promise.resolve(new Response(JSON.stringify(body), { status }));
+
+interface MockOptions {
+  cityFound?: boolean;
+  forecastFails?: boolean;
+  gate?: Promise&lt;void&gt;;
+}
+
+export function mockWeatherApi(options: MockOptions = {}) {
+  const { cityFound = true, forecastFails = false, gate } = options;
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =&gt; {
+    await gate;
+    const url = String(input);
+    if (url.includes('geocoding')) return json(cityFound ? geo : {});
+    if (forecastFails) return json({ error: true, reason: 'boom' }, 500);
+    return json(forecast);
+  });
+}</code></pre>
+<h3 id="rw-hook-test">Тест своего хука</h3>
+<p><code>renderHook</code> запускает хук внутри временного компонента. Вызов сеттера оборачиваем в <code>act</code>, чтобы React успел обработать обновление и эффект.</p>
+<pre><code>// src/hooks/useLocalStorage.test.ts
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { useLocalStorage } from './useLocalStorage';
+
+describe('useLocalStorage', () =&gt; {
+  it('берёт запасное значение, если в хранилище пусто', () =&gt; {
+    const { result } = renderHook(() =&gt; useLocalStorage('k', 1));
+    expect(result.current[0]).toBe(1);
+  });
+
+  it('читает сохранённое значение', () =&gt; {
+    localStorage.setItem('k', JSON.stringify(42));
+    const { result } = renderHook(() =&gt; useLocalStorage('k', 1));
+    expect(result.current[0]).toBe(42);
+  });
+
+  it('записывает новое значение', () =&gt; {
+    const { result } = renderHook(() =&gt; useLocalStorage('k', 1));
+    act(() =&gt; result.current[1](7));
+    expect(localStorage.getItem('k')).toBe('7');
+  });
+
+  it('не падает на испорченном JSON', () =&gt; {
+    localStorage.setItem('k', '{oops');
+    const { result } = renderHook(() =&gt; useLocalStorage('k', 'запас'));
+    expect(result.current[0]).toBe('запас');
+  });
+});</code></pre>
+<h3 id="rw-ui-tests">Тесты компонентов и сценариев</h3>
+<pre><code>// src/components/SearchBar.test.tsx
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { SearchBar } from './SearchBar';
+
+describe('SearchBar', () =&gt; {
+  it('кнопка выключена, пока поле пустое', () =&gt; {
+    render(&lt;SearchBar onSearch={vi.fn()} /&gt;);
+    expect(screen.getByRole('button', { name: 'Найти' })).toBeDisabled();
+  });
+
+  it('передаёт город без пробелов по краям и выбранные единицы', async () =&gt; {
+    const onSearch = vi.fn();
+    const user = userEvent.setup();
+    render(&lt;SearchBar onSearch={onSearch} /&gt;);
+    await user.type(screen.getByLabelText('Город'), '  Минск ');
+    await user.selectOptions(screen.getByLabelText('Единицы'), 'imperial');
+    await user.click(screen.getByRole('button', { name: 'Найти' }));
+    expect(onSearch).toHaveBeenCalledWith('Минск', 'imperial');
+  });
+});</code></pre>
+<pre><code>// src/App.test.tsx
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { App } from './App';
+import { mockWeatherApi } from './test/fetchMock';
+
+function deferred() {
+  let release!: () =&gt; void;
+  const promise = new Promise&lt;void&gt;((resolve) =&gt; {
+    release = resolve;
+  });
+  return { promise, release };
+}
+
+async function search(city: string) {
+  const user = userEvent.setup();
+  render(&lt;App /&gt;);
+  await user.type(screen.getByLabelText('Город'), city);
+  await user.click(screen.getByRole('button', { name: 'Найти' }));
+  return user;
+}
+
+describe('Поиск', () =&gt; {
+  it('показывает загрузку, потом погоду', async () =&gt; {
+    const gate = deferred();
+    mockWeatherApi({ gate: gate.promise });
+    await search('Минск');
+    expect(screen.getByText('Загрузка…')).toBeInTheDocument();
+    gate.release();
+    expect(await screen.findByText('2 °C')).toBeInTheDocument();
+    expect(screen.queryByText('Загрузка…')).not.toBeInTheDocument();
+  });
+
+  it('пишет понятную ошибку, если город не найден', async () =&gt; {
+    mockWeatherApi({ cityFound: false });
+    await search('Абвгд');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Город «Абвгд» не найден');
+  });
+});
+
+describe('Сохранённые города', () =&gt; {
+  it('сохраняет город, переживает перезагрузку и удаляет', async () =&gt; {
+    mockWeatherApi();
+    const user = await search('Минск');
+    await user.click(await screen.findByRole('button', { name: 'Сохранить' }));
+    expect(screen.getByRole('button', { name: 'Уже в списке' })).toBeDisabled();
+
+    cleanup();
+    render(&lt;App /&gt;);
+    const list = screen.getByRole('list');
+    expect(list).toHaveTextContent('Минск');
+    await user.click(screen.getByRole('button', { name: 'Удалить' }));
+    expect(list).not.toBeInTheDocument();
+  });
+
+  it('обновляет один город и показывает ошибку только у него', async () =&gt; {
+    mockWeatherApi();
+    const user = await search('Минск');
+    await user.click(await screen.findByRole('button', { name: 'Сохранить' }));
+    vi.restoreAllMocks();
+    mockWeatherApi({ forecastFails: true });
+    await user.click(screen.getByRole('button', { name: 'Обновить' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось получить погоду');
+  });
+});
+
+describe('Error Boundary', () =&gt; {
+  it('показывает запасной экран и пишет ошибку в консоль', async () =&gt; {
+    vi.spyOn(console, 'error').mockImplementation(() =&gt; {});
+    const user = userEvent.setup();
+    render(&lt;App /&gt;);
+    await user.click(screen.getByRole('button', { name: 'Сломать приложение' }));
+    expect(screen.getByRole('heading', { name: 'Что-то сломалось' })).toBeInTheDocument();
+    expect(console.error).toHaveBeenCalled();
+  });
+});</code></pre>
+<p>Разберём трудные места:</p>
+<ul>
+<li><b>Как увидеть «Загрузка…».</b> Мок отвечает мгновенно, и надпись исчезает раньше проверки. Функция <code>deferred</code> создаёт «ворота» — промис, который откроется, только когда тест вызовет <code>gate.release()</code>. Мы передаём его в мок параметром <code>gate</code>, и мок перед ответом ждёт: <code>await gate</code>. Пока ворота закрыты, загрузка точно на экране. Запись <code>let release!: () =&gt; void</code> значит «переменная функции, значение появится чуть ниже» — знак <code>!</code> обещает TypeScript, что мы её заполним.</li>
+<li><b>Перезагрузка страницы</b> в тесте — <code>cleanup()</code> и новый <code>render(&lt;App /&gt;)</code>. localStorage при этом не очищается, поэтому сохранённый город должен появиться снова.</li>
+<li><b>Ошибка в консоли от Error Boundary</b> заглушена <code>vi.spyOn(console, 'error')</code>: она ожидаема, а мы проверяем, что лог действительно был.</li>
+<li><b>Очистка между тестами</b> — в <code>vitest.setup.ts</code>: <code>cleanup</code>, <code>localStorage.clear()</code> и <code>vi.restoreAllMocks()</code>, чтобы тесты не влияли друг на друга.</li>
+</ul>
+<pre><code>// src/api/weather.test.ts
+import { describe, expect, it, vi } from 'vitest';
+import { describeCode, findCity, formatTemp, toMessage, WeatherError } from './weather';
+
+describe('formatTemp', () =&gt; {
+  it('округляет градусы Цельсия', () =&gt; {
+    expect(formatTemp(2.6, 'metric')).toBe('3 °C');
+  });
+  it('переводит в Фаренгейты', () =&gt; {
+    expect(formatTemp(0, 'imperial')).toBe('32 °F');
+    expect(formatTemp(100, 'imperial')).toBe('212 °F');
+  });
+});
+
+describe('describeCode', () =&gt; {
+  it.each([
+    [0, 'Ясно'],
+    [2, 'Облачно'],
+    [45, 'Туман'],
+    [61, 'Дождь'],
+    [71, 'Снег'],
+    [95, 'Гроза'],
+  ])('код %i — %s', (code, text) =&gt; {
+    expect(describeCode(code)).toBe(text);
+  });
+});
+
+describe('ошибки', () =&gt; {
+  it('сбой сервиса городов превращается в понятный текст', async () =&gt; {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 500 }));
+    await expect(findCity('Минск')).rejects.toThrow('Сервис поиска городов не отвечает');
+  });
+  it('неизвестная ошибка — это проблема сети', () =&gt; {
+    expect(toMessage(new TypeError('Failed to fetch'))).toBe(
+      'Нет связи с сервером. Проверьте интернет.',
+    );
+    expect(toMessage(new WeatherError('свой текст'))).toBe('свой текст');
+  });
+});</code></pre>
+<pre><code>// vitest.setup.ts — к строке из шаблона добавлена очистка
+import '@testing-library/jest-dom/vitest';
+import { cleanup } from '@testing-library/react';
+import { afterEach, vi } from 'vitest';
+
+afterEach(() =&gt; {
+  cleanup();
+  localStorage.clear();
+  vi.restoreAllMocks();
+});</code></pre>
+<p>Итог <code>pnpm coverage</code>: 26 тестов, покрытие строк кода (statements) 95%, ветвлений 90%.</p>
+</section>

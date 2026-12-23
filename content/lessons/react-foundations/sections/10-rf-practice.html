@@ -1,0 +1,87 @@
+<section id="rf-practice">
+<h2>Задачи</h2>
+<p>Каждая задача тренирует один приём из урока. Сначала попробуйте сами в любом проекте на Vite, потом откройте решение.</p>
+
+<article class="task" id="rf-t-counter" data-task="react-foundations/rf-t-counter">
+<h4>Задача 1. Счётчик с шагом <span class="lvl">★☆☆ разминка</span></h4>
+<p>Сделайте компонент с полем «шаг» (число) и двумя кнопками «+» и «−». Кнопки меняют счётчик на величину шага. Счётчик не уходит ниже нуля.</p>
+<p class="why"><b>Зачем:</b> управляемое поле, функциональное обновление состояния.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function StepCounter() {
+  const [count, setCount] = useState(0);
+  const [step, setStep] = useState(1);
+
+  return (
+    &lt;&gt;
+      &lt;label&gt;
+        Шаг
+        &lt;input type="number" value={step} onChange={(e) =&gt; setStep(Number(e.target.value))} /&gt;
+      &lt;/label&gt;
+      &lt;button onClick={() =&gt; setCount((c) =&gt; Math.max(0, c - step))}&gt;−&lt;/button&gt;
+      &lt;output&gt;{count}&lt;/output&gt;
+      &lt;button onClick={() =&gt; setCount((c) =&gt; c + step)}&gt;+&lt;/button&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>Значение поля — всегда строка, поэтому <code>Number(...)</code>. В сеттер передаём функцию, чтобы опираться на свежее значение. <code>Math.max(0, …)</code> не даёт уйти в минус.</p>
+</div></details>
+</article>
+
+<article class="task" id="rf-t-list" data-task="react-foundations/rf-t-list">
+<h4>Задача 2. Список дел без мутаций <span class="lvl">★★☆ практика</span></h4>
+<p>Поле и кнопка «Добавить», под ними список. У каждого пункта — кнопка «Удалить» и чекбокс «сделано». Используйте <code>useReducer</code>.</p>
+<p class="why"><b>Зачем:</b> редьюсер, неизменяемые обновления, key.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>interface Todo { id: string; text: string; done: boolean }
+type Action =
+  | { type: 'added'; text: string }
+  | { type: 'toggled'; id: string }
+  | { type: 'removed'; id: string };
+
+function todosReducer(state: Todo[], action: Action): Todo[] {
+  switch (action.type) {
+    case 'added':
+      return [...state, { id: crypto.randomUUID(), text: action.text, done: false }];
+    case 'toggled':
+      return state.map((t) =&gt; (t.id === action.id ? { ...t, done: !t.done } : t));
+    case 'removed':
+      return state.filter((t) =&gt; t.id !== action.id);
+  }
+}</code></pre>
+<p>Обратите внимание: случайный <code>id</code> создаётся в редьюсере, а это нарушает чистоту (при одинаковом входе разный результат). Аккуратнее создать <code>id</code> в обработчике и передать в действии: <code>dispatch({ type: 'added', id: crypto.randomUUID(), text })</code>. Тогда редьюсер легко тестировать. В списке ключом служит <code>todo.id</code>, а не индекс.</p>
+</div></details>
+</article>
+
+<article class="task" id="rf-t-clock" data-task="react-foundations/rf-t-clock">
+<h4>Задача 3. Часы с очисткой <span class="lvl">★★☆ практика</span></h4>
+<p>Компонент показывает текущее время и обновляет его каждую секунду. Кнопка в родителе прячет и показывает часы. После скрытия таймер должен остановиться.</p>
+<p class="why"><b>Зачем:</b> эффект с пустыми зависимостями и функцией очистки.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function Clock() {
+  const [now, setNow] = useState(() =&gt; new Date());
+
+  useEffect(() =&gt; {
+    const id = setInterval(() =&gt; setNow(new Date()), 1000);
+    return () =&gt; clearInterval(id);
+  }, []);
+
+  return &lt;time&gt;{now.toLocaleTimeString('ru-RU')}&lt;/time&gt;;
+}</code></pre>
+<p>Без <code>clearInterval</code> таймер продолжит работать после скрытия, а в StrictMode их будет два. Здесь <code>setNow</code> вызывается в функции, которую вызывает таймер,, а не прямо в теле эффекта, — это правильное место.</p>
+</div></details>
+</article>
+
+<article class="task" id="rf-t-test" data-task="react-foundations/rf-t-test">
+<h4>Задача 4. Тест на ошибку загрузки <span class="lvl">★★★ сложнее</span></h4>
+<p>Есть компонент, который, когда впервые появляется на странице (это называют <b>монтированием</b>), загружает <code>/api/user</code> и показывает имя, а при ошибке — «Не удалось загрузить». Напишите тест на ошибку без настоящей сети.</p>
+<p class="why"><b>Зачем:</b> мок <code>fetch</code>, <code>findBy</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>it('показывает ошибку, если сервер ответил 500', async () =&gt; {
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 500 }));
+  render(&lt;User /&gt;);
+  expect(await screen.findByText('Не удалось загрузить')).toBeInTheDocument();
+});</code></pre>
+<p>Ответ приходит не сразу, поэтому <code>findByText</code> с <code>await</code>, а не <code>getByText</code>. Важно: <code>fetch</code> не бросает ошибку на статус 500, компонент должен сам проверять <code>res.ok</code>. Если тест не проходит, вероятно, в компоненте нет этой проверки.</p>
+</div></details>
+</article>
+</section>

@@ -1,0 +1,37 @@
+<section id="rw-plan">
+<h2>План: из чего состоит приложение</h2>
+<p>Прежде чем писать код, разложим приложение на части. Так проще и вам, и ИИ-наставнику: каждый шаг маленький и проверяемый.</p>
+<div class="tbl"><table><thead><tr><th>Файл</th><th>Что делает</th><th>Знает про React?</th></tr></thead><tbody>
+<tr><td><code>types.ts</code></td><td>Типы данных: город, погода, статус</td><td>нет</td></tr>
+<tr><td><code>api/weather.ts</code></td><td>Запросы к Open-Meteo, понятные тексты ошибок, форматирование градусов</td><td>нет</td></tr>
+<tr><td><code>state/locationsReducer.ts</code></td><td>Все изменения списка городов</td><td>нет</td></tr>
+<tr><td><code>hooks/useLocalStorage.ts</code></td><td>Состояние, которое само сохраняется в localStorage</td><td>да</td></tr>
+<tr><td><code>hooks/useSavedLocations.ts</code></td><td>Соединяет редьюсер и <code>useLocalStorage</code></td><td>да</td></tr>
+<tr><td><code>hooks/useWeatherSearch.ts</code></td><td>Поиск: город → координаты → погода</td><td>да</td></tr>
+<tr><td><code>components/*</code></td><td><code>SearchBar</code>, <code>WeatherCard</code>, <code>SavedLocations</code>, <code>SavedItem</code>, <code>ErrorBoundary</code>, <code>CrashButton</code></td><td>да</td></tr>
+<tr><td><code>App.tsx</code></td><td>Собирает всё вместе</td><td>да</td></tr>
+</tbody></table></div>
+<p>Первые три файла — обычный TypeScript. Их можно проверить тестами без отрисовки компонентов. Чем больше логики в таких файлах, тем проще тестировать.</p>
+<figure class="dg"><div class="dg-title">Путь данных при поиске</div>
+<ol class="seqlist n5" aria-hidden="true">
+<li class="card lit" style="--i:0"><span class="hd">SearchBar</span><span class="ln">пользователь ввёл «Минск», выбрал °C, нажал «Найти»</span></li>
+<li class="card lit" style="--i:1"><span class="hd">App</span><span class="ln">setQuery({ city: 'Минск', units: 'metric' })</span></li>
+<li class="card lit" style="--i:2"><span class="hd">useWeatherSearch</span><span class="ln">эффект: геокодинг → координаты → погода</span></li>
+<li class="card lit" style="--i:3"><span class="hd">WeatherCard</span><span class="ln">показывает «2 °C · Облачно» и кнопку «Сохранить»</span></li>
+<li class="card lit" style="--i:4"><span class="hd">dispatch({ type: 'added' })</span><span class="ln">город попадает в список и в localStorage</span></li>
+</ol>
+<figcaption>Поиск идёт в пять шагов. Поле ввода передаёт запрос в App, App кладёт его в состояние, хук с эффектом загружает координаты и погоду, карточка показывает результат, а кнопка «Сохранить» отправляет действие в редьюсер списка, который сам сохраняется в localStorage.</figcaption></figure>
+
+<h3 id="rw-api-choice">Два запроса вместо одного</h3>
+<p>У <a href="https://open-meteo.com/">Open-Meteo</a> погода ищется по координатам, а не по названию. Поэтому сначала <a href="https://open-meteo.com/en/docs/geocoding-api">геокодинг</a> превращает «Минск» в широту и долготу, затем второй запрос получает погоду. Оба API бесплатные и без ключа. Ответы проверены запросами 23.12.2026:</p>
+<div class="tbl"><table><thead><tr><th>Ситуация</th><th>Что отвечает API</th><th>Что показываем</th></tr></thead><tbody>
+<tr><td>Город найден</td><td>200, <code>{ results: [{ name, country, latitude, longitude }] }</code></td><td>погоду</td></tr>
+<tr><td>Город не найден</td><td><b>200</b>, в ответе нет поля <code>results</code></td><td>«Город … не найден. Проверьте написание.»</td></tr>
+<tr><td>Неверные координаты</td><td>400, <code>{ error: true, reason: '…' }</code></td><td>«Не удалось получить погоду»</td></tr>
+<tr><td>Нет интернета</td><td><code>fetch</code> бросает <code>TypeError</code></td><td>«Нет связи с сервером»</td></tr>
+</tbody></table></div>
+<div class="warn"><b>Ловушка</b><p>«Город не найден» приходит со статусом 200. Если проверять только <code>res.ok</code>, приложение упадёт на <code>undefined</code>. Проверяйте, что <code>results</code> есть.</p></div>
+
+<h3 id="rw-celsius">Почему в типе поле называется <code>tempC</code></h3>
+<p>В условии тип погоды задан так: <code>{ tempC: number; code: number; fetchedAt: number }</code>, а единицы (<code>metric</code> / <code>imperial</code>) хранятся у каждого города отдельно. Отсюда решение: <b>всегда запрашиваем градусы Цельсия</b>, а в Фаренгейты переводим только при показе. Тогда <code>tempC</code> всегда честно содержит Цельсии, а выбор единиц влияет только на отображение. Это стоит записать в журнал как решение.</p>
+</section>

@@ -1,0 +1,37 @@
+<section id="rf-reducer">
+<h2>useReducer: когда состояние сложное</h2>
+<p>Когда в состоянии один флажок или строка, хватает <code>useState</code>. Но представьте список городов, где каждый умеет загружаться, обновляться, падать с ошибкой и удаляться. Если раскидать эту логику по обработчикам, она расползётся по разным компонентам и её трудно проверить.</p>
+<p><b>Редьюсер</b> (reducer) собирает все изменения в одну функцию. Она получает текущее состояние и «действие» (action) — объект с описанием, что случилось, — и возвращает новое состояние.</p>
+<p><b>Действие</b> — обычный объект, например <code>{ type: 'added', name: 'Минск' }</code>. Поле <code>type</code> говорит, что случилось, остальные поля — подробности.</p>
+<pre><code>import { useReducer } from 'react';
+
+type Action = { type: 'added'; name: string } | { type: 'removed'; name: string };
+
+function citiesReducer(state: string[], action: Action): string[] {
+  switch (action.type) {
+    case 'added':
+      return [...state, action.name];
+    case 'removed':
+      return state.filter((name) =&gt; name !== action.name);
+  }
+}
+
+const [cities, dispatch] = useReducer(citiesReducer, []);
+dispatch({ type: 'added', name: 'Минск' });</code></pre>
+<p><code>dispatch</code> («отправить») передаёт действие в редьюсер. Компоненту не нужно знать, <b>как</b> меняется список, он только сообщает, <b>что</b> случилось.</p>
+<figure class="dg"><div class="dg-title">Путь одного действия</div>
+<ol class="seqlist n3" aria-hidden="true">
+<li class="card lit" style="--i:0"><span class="hd">Компонент</span><span class="ln">dispatch({ type: 'removed', name: 'Минск' })</span></li>
+<li class="card lit" style="--i:1"><span class="hd">Редьюсер</span><span class="ln">(старый список, действие) → новый список без Минска</span></li>
+<li class="card lit" style="--i:2"><span class="hd">React</span><span class="ln">сохраняет новый список и перерисовывает экран</span></li>
+</ol>
+<figcaption>Компонент только отправляет действие. Редьюсер — обычная функция без побочных эффектов: по старому состоянию и действию возвращает новое. Затем React хранит результат и перерисовывает интерфейс.</figcaption></figure>
+<p>Редьюсер обязан быть <b>чистой функцией</b>: никаких запросов, таймеров, случайных чисел и изменения аргументов. Зато его можно проверить тестом без React вообще: передал состояние и действие — сравнил результат.</p>
+<div class="tbl"><table><thead><tr><th></th><th>useState</th><th>useReducer</th></tr></thead><tbody>
+<tr><td>Подходит для</td><td>простых значений: строка, флаг, число</td><td>списков с несколькими видами изменений, связанных полей</td></tr>
+<tr><td>Где логика изменений</td><td>в обработчиках</td><td>в одной функции-редьюсере</td></tr>
+<tr><td>Тестировать</td><td>через компонент</td><td>редьюсер отдельно, обычным вызовом</td></tr>
+<tr><td>Кода</td><td>меньше</td><td>больше, но он в одном месте</td></tr>
+</tbody></table></div>
+<p>В Task 1 это одна из точек решения, которую надо записать в журнал. Как мы её решили, смотрите в <a href="/lessons/react-weather#rw-reducer">разборе Task 1</a>. Тот же принцип «действие → чистая функция → новое состояние» лежит в основе Redux, о нём — в <a href="/lessons/react-state">Task 3</a>.</p>
+</section>

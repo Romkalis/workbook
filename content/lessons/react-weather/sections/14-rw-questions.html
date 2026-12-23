@@ -1,0 +1,11 @@
+<section id="rw-questions">
+<h2>Вопросы к защите</h2>
+<details class="q"><summary>Почему редьюсер, а не <code>useState</code>?</summary><div class="a"><p>Пять видов изменений одного списка и статус загрузки у каждого элемента. Вся логика в одной чистой функции, её тестируем без React.</p></div></details>
+<details class="q"><summary>Как устроен <code>useLocalStorage</code> и почему инициализатор — функция?</summary><div class="a"><p>Начальное значение читается из localStorage один раз (функция в <code>useState</code>), каждое изменение записывается в эффекте. Без функции чтение и <code>JSON.parse</code> шли бы на каждом рендере.</p></div></details>
+<details class="q"><summary>Что будет, если быстро искать два города?</summary><div class="a"><p>Смена запроса вызывает очистку эффекта, первый запрос отменяется через <code>AbortController</code>. Отмена не считается ошибкой, на экране только второй результат.</p></div></details>
+<details class="q"><summary>Почему «загрузка» не хранится в состоянии?</summary><div class="a"><p>Её можно вычислить: запрос есть, ответа на него нет. Лишнее состояние — лишний рендер и риск рассинхронизации. Линтер шаблона запрещает <code>setState</code> в теле эффекта.</p></div></details>
+<details class="q"><summary>Почему кнопка-ломалка меняет состояние, а не бросает ошибку сразу?</summary><div class="a"><p>Error Boundary ловит только ошибки рендера. Ошибка в обработчике клика прошла бы мимо.</p></div></details>
+<details class="q"><summary>Почему обновление города запускается эффектом, а не в <code>onClick</code>?</summary><div class="a"><p>Так требует условие, и так есть очистка: удалили город во время загрузки — запрос отменён, данные не запишутся в удалённую запись.</p></div></details>
+<details class="q"><summary>Зачем <code>useCallback</code> в <code>useSavedLocations</code>?</summary><div class="a"><p><code>dispatch</code> стоит в зависимостях эффекта <code>SavedItem</code>. Новая функция на каждом рендере перезапускала бы эффект.</p></div></details>
+<details class="q"><summary>Как тест видит «Загрузка…», если мок отвечает мгновенно?</summary><div class="a"><p>Мок ждёт промис-«ворота», который тест открывает сам после проверки. Между этим надпись точно на экране.</p></div></details>
+</section>
