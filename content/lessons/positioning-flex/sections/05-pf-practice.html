@@ -83,4 +83,79 @@ main { flex: 1; }</code></pre>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<article class="task" id="pf-t-float" data-task="positioning-flex/pf-t-float">
+<h4>Задача 8. Почини родителя <span class="lvl">★☆☆ разминка</span></h4>
+<pre><code>&lt;div class="box"&gt;
+  &lt;img class="photo" src="cat.jpg" alt="Кот"&gt;
+&lt;/div&gt;
+&lt;p&gt;Текст после блока&lt;/p&gt;</code></pre>
+<pre><code>.box { border: 2px solid; }
+.photo { float: left; width: 100px; }</code></pre><p>Рамка <code>.box</code> сжалась в линию, а текст залез под картинку. Почините одним свойством.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>.box { display: flow-root; }</code> — родитель снова учитывает плавающего ребёнка, его высота станет равна высоте картинки, а абзац встанет ниже. Старый способ — clearfix через <code>::after</code> (код в подразделе <a href="#pf-float">float</a>).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="pf-t-hover" data-task="positioning-flex/pf-t-hover">
+<h4>Задача 9. Кнопка с плавным наведением <span class="lvl">★☆☆ разминка</span></h4>
+<p>Сделайте, чтобы при наведении кнопка плавно темнела и приподнималась на 2 px, а при уходе курсора так же плавно возвращалась.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Код — в подразделе <a href="#pf-transition">transition</a>. Главное — <code>transition</code> у обычного состояния <code>.button</code>, а не у <code>:hover</code>: тогда переход работает в обе стороны.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="pf-exam-6" data-task="positioning-flex/pf-exam-6">
+<h4>Шаг 6. Шапка, карточки и бейдж <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Продолжите <a href="/lessons/layout-exam">лендинг</a>:</p>
+<ul>
+<li>шапка: логотип слева, меню справа, при прокрутке шапка прилипает к верху;</li>
+<li>меню — пункты в строку с промежутками;</li>
+<li>карточки напитков — в ряд одинаковой ширины с промежутком 24 px;</li>
+<li>на карточке «Раф с халвой» — бейдж «Новинка» в правом верхнем углу, немного выше края карточки.</li>
+</ul>
+<p>Бейдж добавьте в разметку: <code>&lt;span class="badge"&gt;Новинка&lt;/span&gt;</code> первым элементом карточки. На узком экране карточки пока будут тесными — это починит шаг про медиазапросы. Закоммитьте: <code>style: add flex layout</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>/* добавить в style.css */
+/* Шаг 6. Flex и позиционирование: шапка, меню, карточки, бейдж */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.nav__list {
+  display: flex;
+  gap: 16px;
+}
+
+.cards {
+  display: flex;
+  gap: 24px;
+}
+
+.card {
+  position: relative;
+  flex: 1;
+}
+
+.badge {
+  position: absolute;
+  top: -10px;
+  right: 16px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #8a4b2a;
+  color: #fff;
+  font-size: 0.8rem;
+}</code></pre>
+<p><code>position: sticky; top: 0</code> прилепляет шапку при прокрутке, <code>z-index: 10</code> держит её поверх карточек. <code>flex-wrap: wrap</code> в шапке позволит меню уйти на вторую строку, если не помещается. <code>flex: 1</code> у карточек делит ширину поровну. Бейдж позиционируется <code>absolute</code> относительно карточки, потому что у неё <code>position: relative</code>: без этого он улетел бы к краю страницы. Отрицательный <code>top</code> приподнимает его над краем.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<p>Ещё задача на анимацию: добавьте бейджу «Новинка» пульсацию из подраздела <a href="#pf-keyframes">@keyframes</a> и проверьте, что она выключается, если в настройках системы включено «уменьшение движения» (в DevTools: Rendering → Emulate CSS media feature prefers-reduced-motion).</p>
 </section>
