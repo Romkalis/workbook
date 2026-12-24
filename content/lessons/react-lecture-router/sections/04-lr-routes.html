@@ -1,5 +1,22 @@
 <section id="lr-routes">
 <h2>Маршруты, макет и навигация</h2>
+<figure class="dg"><div class="dg-title">Адрес /books/2: какие маршруты сработали и что на экране</div>
+<div class="dbg" aria-hidden="true">
+<ol class="code">
+<li class="ln l0">&lt;Route element={&lt;Layout /&gt;}&gt;</li>
+<li>  &lt;Route index … /&gt;</li>
+<li>  &lt;Route path="books" … /&gt;</li>
+<li class="ln l1">  &lt;Route path="books/:bookId"</li>
+<li class="ln l2">         element={&lt;BookPage /&gt;} /&gt;</li>
+</ol>
+<div class="scope">
+<h4>Экран</h4>
+<div class="v1">Layout: шапка и меню</div>
+<div class="v2">  &lt;Outlet /&gt; ← сюда</div>
+<div class="v3">    BookPage, bookId = "2"</div>
+</div>
+</div>
+<figcaption>Роутер идёт по дереву сверху вниз. Родительский маршрут без <code>path</code> (<code>Layout</code>) подходит к любому адресу и рисует общий макет. Затем среди детей ищется тот, чей путь совпал с <code>/books/2</code>: это <code>books/:bookId</code>, и <code>bookId</code> становится равен <code>"2"</code>. Найденная дочерняя страница рисуется на месте <code>&lt;Outlet /&gt;</code> внутри макета. При переходе на другую книгу шапка остаётся, меняется только содержимое Outlet.</figcaption></figure>
 <p>Один файл, в котором видны почти все основные понятия модуля. Он длинный, поэтому читайте его по частям: сначала <code>Layout</code> и <code>&lt;Outlet /&gt;</code> (общий макет), потом <code>BookList</code> и <code>BookPage</code> (поиск и параметры адреса), в конце <code>RequireAuth</code> и <code>Login</code> (защита страниц). После каждой части сверяйтесь с таблицей под кодом.</p>
 <pre><code>// src/routes.tsx
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';

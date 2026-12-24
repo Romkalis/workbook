@@ -7,6 +7,14 @@
 <tr><td><b>SSG</b> (static site generation) — заранее при сборке</td><td>один раз, во время <code>build</code></td><td>готовую страницу, очень быстро</td><td>блог, документация, каталог (этот учебник — SSG)</td></tr>
 <tr><td><b>ISR</b> (incremental static regeneration)</td><td>при сборке, потом обновляется по таймеру или по запросу</td><td>готовую страницу</td><td>каталог, который меняется раз в час</td></tr>
 </tbody></table></div>
+<figure class="dg"><div class="dg-title">Когда страницу видно и когда по ней можно кликать</div>
+<div class="wf" aria-hidden="true">
+<div class="wfr"><span class="nm">CSR<small>пусто до загрузки JS</small></span><span class="tr"><span class="bar b" style="--i:0;--s:55;--w:3"></span><span class="bar" style="--i:0;--s:58;--w:42"></span></span></div>
+<div class="wfr"><span class="nm">SSR<small>сервер рендерит на запрос</small></span><span class="tr"><span class="bar b" style="--i:1;--s:30;--w:32"></span><span class="bar" style="--i:1;--s:62;--w:38"></span></span></div>
+<div class="wfr"><span class="nm">SSG<small>HTML готов заранее</small></span><span class="tr"><span class="bar b" style="--i:2;--s:8;--w:37"></span><span class="bar" style="--i:2;--s:45;--w:55"></span></span></div>
+</div>
+<figcaption>Время идёт слева направо, от запроса до готовой страницы. Серая полоска — содержимое уже видно, но кнопки ещё не работают. Синяя — страница видна и откликается. При CSR человек долго смотрит на пустой экран, зато потом всё работает почти сразу. При SSR содержимое появляется раньше, но кликать можно только после гидратации. SSG самый быстрый: HTML собран при сборке и отдаётся сразу. Длины полосок условные, они показывают порядок событий, а не настоящие миллисекунды.</figcaption></figure>
+
 <p>Статья Sanity из модуля сравнивает SSR и SSG и делает простой вывод: статичное содержимое — SSG, своё для каждого запроса — SSR, «почти статичное» — ISR как гибрид. Статья 2023 года и местами рекламная: обещания вроде «SSG безопаснее» верны лишь в том смысле, что у статичного сайта нет сервера, который можно взломать.</p>
 
 <h3 id="lrn-hydration">Гидратация</h3>
