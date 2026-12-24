@@ -32,4 +32,13 @@ git merge feat
 <h3 id="gg-pages">GitHub Pages</h3>
 <p><b>GitHub Pages</b> бесплатно публикует статический сайт (HTML, CSS, JS) прямо из репозитория (<a href="https://developer.mozilla.org/ru/docs/Learn/Common_questions/Tools_and_setup/Using_GitHub_pages">MDN</a>, <a href="https://pages.github.com/">документация</a>). В настройках репозитория: Settings → Pages → Source: Deploy from a branch → выбрать ветку (в RS School — <code>gh-pages</code>) и папку. Через минуту сайт доступен по адресу <code>https://USERNAME.github.io/REPO/</code>. Главной страницей становится <code>index.html</code>, а если его нет — <code>README.md</code>. Ссылку на развёрнутую версию видно в блоке Deployments справа на странице репозитория.</p>
 <p>Частые проблемы: пути от корня (<code>/img/a.png</code>) ведут на <code>USERNAME.github.io/img</code>, а не в ваш проект, — используйте относительные; регистр в именах файлов важен; после push обновление может занять минуту-две.</p>
+<h3 id="gg-github-tips">GitHub: что важно знать в 2026</h3>
+<ul>
+<li>При переключении ветки файлы в папке <b>физически меняются</b>. В <a href="https://www.youtube.com/watch?v=SWYqp7iY_Tc">Git &amp; GitHub Crash Course</a> это видно: в ветке <code>login</code> создали <code>login.html</code>, переключились на <code>main</code> — файл исчез; вернулись — появился.</li>
+<li>Создайте пустой репозиторий на GitHub (без README) — GitHub сам покажет команды, которые нужно ввести, чтобы отправить туда существующий проект.</li>
+<li>Приватные репозитории бесплатны (в видео говорят, что платные, — это давно не так).</li>
+<li>Пароль от GitHub для <code>git push</code> не подходит с 2021 года. Нужен SSH-ключ (адрес вида <code>git@github.com:...</code>) или токен (адрес <code>https://...</code>, Git спросит логин и токен; Git Credential Manager на Windows сделает это через браузер). Если SSH-ключа нет, клонируйте по HTTPS.</li>
+<li><code>HEAD</code> — метка «где вы сейчас»: обычно указывает на текущую ветку. В маркерах конфликта <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code> — это ваша версия.</li>
+<li><b>Деплой</b> — публикация сайта. GitHub Pages умеет показывать сайт из ветки <code>gh-pages</code> или <code>main</code>: в RS School CV сдаётся из <code>gh-pages</code> через pull request в <code>main</code>.</li>
+</ul>
 </section>
