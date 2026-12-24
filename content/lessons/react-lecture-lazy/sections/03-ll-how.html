@@ -1,0 +1,100 @@
+<section id="ll-how">
+<h2>Приёмы из видео</h2>
+<div class="tbl"><table><thead><tr><th>Приём</th><th>Next.js (видео)</th><th>Чистый React (наш пример)</th></tr></thead><tbody>
+<tr><td>ленивый компонент</td><td><code>const Slow = dynamic(() =&gt; import('./Slow'))</code></td><td><code>const Slow = lazy(() =&gt; import('./Slow'))</code></td></tr>
+<tr><td>что показать, пока грузится</td><td><code>dynamic(…, { loading: () =&gt; &lt;p&gt;Загрузка…&lt;/p&gt; })</code></td><td><code>&lt;Suspense fallback={&lt;p&gt;Загрузка…&lt;/p&gt;}&gt;</code></td></tr>
+<tr><td>грузить по действию</td><td><code>{show &amp;&amp; &lt;Slow /&gt;}</code></td><td>так же</td></tr>
+<tr><td>не рисовать на сервере</td><td><code>dynamic(…, { ssr: false })</code></td><td>не нужно: в Vite всё и так в браузере</td></tr>
+<tr><td>именованный экспорт</td><td><code>import('./Slow').then((mod) =&gt; mod.Slow)</code></td><td><code>import('./Slow').then((mod) =&gt; ({ default: mod.Slow }))</code></td></tr>
+<tr><td>библиотека по требованию</td><td colspan="2"><code>const { default: Fuse } = await import('fuse.js')</code> внутри обработчика</td></tr>
+</tbody></table></div>
+<p>Автор объясняет, что <code>next/dynamic</code> — это <code>React.lazy</code> и <code>Suspense</code> в одной функции, и работает одинаково в папках <code>app</code> и <code>pages</code>.</p>
+
+<h3 id="ll-onclick">Загрузка по клику</h3>
+<p>Автор добавляет состояние <code>show</code> и рисует компонент только при <code>show === true</code>. Пока компонент не нарисован, его чанк не скачивается. Нажали «Показать» — чанк пришёл. Нажали ещё раз — повторной загрузки нет, файл в кэше. Вместо клика можно грузить при наведении на ссылку: пока человек ведёт мышь, код уже качается.</p>
+<p>Наш пример делает то же на <code>React.lazy</code>. Второй компонент подгружает функцию поиска только при первом вводе — как автор подгружает библиотеку нечёткого поиска <code>fuse.js</code>. Вместо внешней библиотеки у нас маленькая своя функция <code>fuzzyFilter</code>: «мск» находит «Минск», «Москва», «Мурманск», потому что буквы м, с, к идут в этих словах по порядку.</p>
+<pre><code>// src/SlowChart.tsx
+export function SlowChart() {
+  return &lt;figure aria-label="График"&gt;Тяжёлый график&lt;/figure&gt;;
+}</code></pre>
+<pre><code>// src/fuzzy.ts
+export function fuzzyFilter(items: string[], query: string): string[] {
+  const q = query.toLowerCase();
+  return items.filter((item) =&gt; {
+    let i = 0;
+    for (const ch of item.toLowerCase()) if (ch === q[i]) i += 1;
+    return i === q.length;
+  });
+}</code></pre>
+<pre><code>// src/LazyDemo.tsx
+import { lazy, Suspense, useState } from 'react';
+
+const SlowChart = lazy(() =&gt; import('./SlowChart').then((mod) =&gt; ({ default: mod.SlowChart })));
+
+export function LazyDemo() {
+  const [show, setShow] = useState(false);
+  return (
+    &lt;section&gt;
+      &lt;button type="button" onClick={() =&gt; setShow(true)}&gt;
+        Показать график
+      &lt;/button&gt;
+      {show &amp;&amp; (
+        &lt;Suspense fallback={&lt;p&gt;Загружаем график…&lt;/p&gt;}&gt;
+          &lt;SlowChart /&gt;
+        &lt;/Suspense&gt;
+      )}
+    &lt;/section&gt;
+  );
+}
+
+const CITIES = ['Минск', 'Москва', 'Мурманск', 'Казань'];
+
+export function CitySearch() {
+  const [results, setResults] = useState&lt;string[]&gt;([]);
+  return (
+    &lt;label&gt;
+      Город
+      &lt;input
+        onChange={async (event) =&gt; {
+          const { fuzzyFilter } = await import('./fuzzy');
+          setResults(fuzzyFilter(CITIES, event.target.value));
+        }}
+      /&gt;
+      &lt;output&gt;{results.join(', ')}&lt;/output&gt;
+    &lt;/label&gt;
+  );
+}</code></pre>
+<pre><code>// src/Lazy.test.tsx
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it } from 'vitest';
+import { CitySearch, LazyDemo } from './LazyDemo';
+
+it('загружает компонент только после клика', async () =&gt; {
+  const user = userEvent.setup();
+  render(&lt;LazyDemo /&gt;);
+  expect(screen.queryByLabelText('График')).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Показать график' }));
+
+  expect(await screen.findByLabelText('График')).toHaveTextContent('Тяжёлый график');
+});
+
+it('подгружает функцию поиска при вводе', async () =&gt; {
+  const user = userEvent.setup();
+  render(&lt;CitySearch /&gt;);
+
+  await user.type(screen.getByLabelText('Город'), 'мск');
+
+  expect(await screen.findByText('Минск, Москва, Мурманск')).toBeInTheDocument();
+});</code></pre>
+<p>В тестах используется <code>findBy</code>: ленивый компонент появляется не сразу, а после загрузки модуля. Сборка (<code>vite build</code>) с этим кодом действительно создала два отдельных файла: <code>SlowChart-….js</code> и <code>fuzzy-….js</code>.</p>
+
+<h3 id="ll-named">Ловушка: именованный экспорт</h3>
+<p>Автор меняет <code>export default</code> на <code>export const SlowComponent</code> и получает ошибку «Element type is invalid. Received a promise that resolves to: [object Module]». <code>lazy</code> и <code>dynamic</code> ждут модуль с экспортом по умолчанию. Решение — <code>.then()</code>, который достаёт нужный экспорт. Сам автор сначала ошибся и не вернул значение из функции. В React <code>lazy</code> ждёт объект <code>{ default: Компонент }</code>, поэтому в нашем коде <code>.then((mod) =&gt; ({ default: mod.SlowChart }))</code>.</p>
+
+<h3 id="ll-server">Серверные компоненты</h3>
+<p>Тонкость Next.js из видео: ленивая загрузка работает только для клиентских компонентов (<code>'use client'</code>). Серверный компонент и так делится на части автоматически. Если «лениво» импортировать серверный компонент, лениво загрузятся клиентские компоненты <em>внутри</em> него, а он сам — нет. Про серверные и клиентские компоненты — в <a href="/lessons/react-nextjs#nx-theory">уроке Task 8</a>.</p>
+<p><code>ssr: false</code> нужен компоненту, который не может работать на сервере: например, обращается к <code>window</code> или <code>localStorage</code> сразу при рендере. В App Router так можно писать только внутри клиентского компонента (из документации Next.js).</p>
+<details class="q"><summary>Проверьте себя: вы обернули в <code>lazy</code> маленькую кнопку, которая видна на главной сразу. Стало лучше?</summary><div class="a"><p>Скорее хуже: кнопка нужна сразу, а теперь для неё лишний запрос и мигание fallback. Лениво грузят тяжёлое и не нужное с первой секунды.</p></div></details>
+</section>

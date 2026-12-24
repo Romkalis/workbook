@@ -1,0 +1,8 @@
+<section id="ll-questions">
+<h2>Вопросы для кросс-чека</h2>
+<details class="q"><summary>Что такое разделение кода и зачем оно нужно?</summary><div class="a"><p>Сборщик выносит часть кода в отдельные файлы, которые скачиваются по требованию. Первая загрузка быстрее.</p></div></details>
+<details class="q"><summary>Чем <code>import()</code> отличается от <code>import … from</code>?</summary><div class="a"><p><code>import()</code> — функция, возвращает промис и загружает модуль в момент вызова. Сборщик выносит такой модуль в отдельный чанк.</p></div></details>
+<details class="q"><summary>Что делает <code>Suspense</code>?</summary><div class="a"><p>Показывает <code>fallback</code>, пока компонент внутри ещё не готов, например пока грузится его код.</p></div></details>
+<details class="q"><summary>Как лениво загрузить именованный экспорт?</summary><div class="a"><p>Через <code>.then</code>: <code>lazy(() =&gt; import('./X').then((m) =&gt; ({ default: m.X })))</code>.</p></div></details>
+<details class="q"><summary>Зачем в next/dynamic опция <code>ssr: false</code>?</summary><div class="a"><p>Чтобы компонент не рендерился на сервере — например, если он сразу обращается к <code>window</code>.</p></div></details>
+</section>
