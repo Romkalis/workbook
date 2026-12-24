@@ -1,0 +1,18 @@
+<section id="lq-lifecycle">
+<h2>Жизнь записи в кеше</h2>
+<figure class="dg"><div class="dg-title">staleTime и gcTime в TanStack Query</div>
+<ol class="seqlist" aria-hidden="true">
+<li class="card lit" style="--i:0"><span class="hd">fetching</span><span class="ln">первый запрос, на экране «Загрузка…» (isPending)</span></li>
+<li class="card lit" style="--i:1"><span class="hd">fresh (свежие)</span><span class="ln">в течение staleTime данные отдаются из кеша без запроса</span></li>
+<li class="card lit" style="--i:2"><span class="hd">stale (устаревшие)</span><span class="ln">данные показываются, но при новом показе или фокусе окна — фоновый перезапрос (isFetching)</span></li>
+<li class="card lit no" style="--i:3"><span class="hd">inactive → удалены</span><span class="ln">никто не показывает данные: через gcTime их убирают из памяти</span></li>
+</ol>
+<figcaption>Запись в кеше проходит путь от загрузки к свежим данным, потом к устаревшим и наконец удаляется. <code>staleTime</code> (по умолчанию 0) — сколько данные считаются свежими: пока они свежие, повторного запроса нет. <code>gcTime</code> (по умолчанию 5 минут) — сколько хранить данные, которые сейчас никто не показывает. Устаревшие данные всё равно показываются сразу, а обновление идёт в фоне.</figcaption></figure>
+<div class="tbl"><table><thead><tr><th>Флаг</th><th>Когда true</th><th>Что показать</th></tr></thead><tbody>
+<tr><td><code>isPending</code></td><td>данных ещё нет совсем</td><td>скелетон или «Загрузка…»</td></tr>
+<tr><td><code>isFetching</code></td><td>идёт любой запрос, в том числе фоновый</td><td>маленький индикатор, данные не прятать</td></tr>
+<tr><td><code>isError</code></td><td>запрос упал (после повторов)</td><td>сообщение и кнопку «Повторить»</td></tr>
+</tbody></table></div>
+<p>В RTK Query похожие флаги называются <code>isLoading</code> (данных ещё нет) и <code>isFetching</code> (идёт запрос), а срок хранения неиспользуемых данных — <code>keepUnusedDataFor</code>, по умолчанию 60 секунд (по <a href="https://redux-toolkit.js.org/rtk-query/usage/cache-behavior">документации о кеше RTK Query</a>).</p>
+<details class="q"><summary>Проверьте себя: staleTime = 60 000. Пользователь открыл список, через 10 секунд ушёл и вернулся. Будет запрос?</summary><div class="a"><p>Нет: данные ещё свежие (прошло меньше минуты), они возьмутся из кеша.</p></div></details>
+</section>
