@@ -157,4 +157,66 @@ test('можно добавить до остатка включительно',
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="ti-exam2-step">Шаг к контрольной: Vitest и первые тесты</h3>
+<div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
+<article class="task" id="ti-exam-17" data-task="testing-intro/ti-exam-17">
+<h4>Шаг 17. Vitest и первые тесты <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Установите Vitest: <code>npm i -D vitest</code>, скрипт <code>"test": "vitest run"</code> (просто <code>vitest</code> запускает режим наблюдения). Vitest понимает TypeScript и настройки Vite без отдельной конфигурации, а его API почти совпадает с Jest.</p><p>Напишите <code>tests/utils.test.ts</code>: тесты на функции шага 16 и на <code>parseRoute</code> (через <code>it.each</code> — таблица «адрес → маршрут»). Обязательно проверьте, что <code>sortBooks</code> не меняет исходный массив. Сначала сломайте функцию нарочно и убедитесь, что тест краснеет.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>import { describe, expect, it } from 'vitest';
+import { filterByStatus, filterByText, shelfStats, sortBooks } from '../src/shelf-utils.ts';
+import { parseRoute } from '../src/router.ts';
+import { validateQuery, errorMessage, HttpError } from '../src/errors.ts';
+import type { ShelfItem } from '../src/types.ts';
+
+const items: ShelfItem[] = [
+  { id: 'OL1W', title: 'Белая гвардия', authors: ['Михаил Булгаков'], year: 1925, read: true, addedAt: '2026-12-01' },
+  { id: 'OL2W', title: 'Анна Каренина', authors: ['Лев Толстой'], year: 1877, read: false, addedAt: '2026-12-03' },
+  { id: 'OL3W', title: 'Вий', authors: ['Николай Гоголь'], read: false, addedAt: '2026-12-02' },
+];
+
+describe('фильтры и сортировка', () =&gt; {
+  it('filterByStatus', () =&gt; {
+    expect(filterByStatus(items, 'read').map((b) =&gt; b.id)).toEqual(['OL1W']);
+    expect(filterByStatus(items, 'all')).not.toBe(items);
+  });
+  it('filterByText ищет и по автору, без учёта регистра', () =&gt; {
+    expect(filterByText(items, 'ТОЛСТОЙ').map((b) =&gt; b.id)).toEqual(['OL2W']);
+  });
+  it('sortBooks не меняет исходный массив', () =&gt; {
+    const copy = [...items];
+    expect(sortBooks(items, 'title').map((b) =&gt; b.id)).toEqual(['OL2W', 'OL1W', 'OL3W']);
+    expect(sortBooks(items, 'year').map((b) =&gt; b.id)).toEqual(['OL2W', 'OL1W', 'OL3W']);
+    expect(sortBooks(items, 'added').map((b) =&gt; b.id)).toEqual(['OL2W', 'OL3W', 'OL1W']);
+    expect(items).toEqual(copy);
+  });
+  it('shelfStats', () =&gt; {
+    expect(shelfStats(items)).toEqual({ total: 3, read: 1, byDecade: [[1870, 1], [1920, 1]] });
+  });
+});
+
+describe('parseRoute', () =&gt; {
+  it.each([
+    ['', { name: 'search', query: '' }],
+    ['#/search?q=%D0%B2%D0%B8%D0%B9', { name: 'search', query: 'вий' }],
+    ['#/shelf', { name: 'shelf' }],
+    ['#/book/OL3W', { name: 'book', id: 'OL3W' }],
+    ['#/book/&lt;script&gt;', { name: 'not-found' }],
+    ['#/shelf/extra', { name: 'not-found' }],
+  ])('%s', (hash, route) =&gt; expect(parseRoute(hash)).toEqual(route));
+});
+
+describe('ошибки', () =&gt; {
+  it('validateQuery', () =&gt; {
+    expect(validateQuery('  вий ')).toBe('вий');
+    expect(() =&gt; validateQuery(' a ')).toThrow('хотя бы два');
+  });
+  it('errorMessage', () =&gt; {
+    expect(errorMessage(new HttpError(500))).toMatch('недоступен');
+    expect(errorMessage(new TypeError('Failed to fetch'))).toMatch('соединения');
+  });
+});</code></pre><p><code>toEqual</code> сравнивает содержимое, <code>toBe</code> — тождество (тот же объект), поэтому <code>expect(filterByStatus(items, 'all')).not.toBe(items)</code> проверяет, что вернулась копия. <code>it.each</code> превращает таблицу в отдельные тесты, <code>%s</code> в названии подставляет первый аргумент. Имена тестов описывают поведение («не меняет исходный массив»), а не «test 1» — по ним причина падения видна без чтения кода.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

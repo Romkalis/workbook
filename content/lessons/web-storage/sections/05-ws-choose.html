@@ -18,4 +18,42 @@
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="ws-exam2-step">Шаг к контрольной: Полка переживает перезагрузку</h3>
+<div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
+<article class="task" id="ws-exam-11" data-task="web-storage/ws-exam-11">
+<h4>Шаг 11. Полка переживает перезагрузку <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Создайте <code>src/storage.ts</code>: <code>saveShelf(items)</code> пишет полку в <code>localStorage</code> под ключом <code>shelf:v1</code>, <code>loadShelf()</code> читает её. Требования:</p><ul><li>испорченный JSON или не-массив — пустая полка, а не падение;</li><li>элементы, у которых нет <code>id</code>, <code>title</code>, <code>authors</code> или <code>read</code> нужного типа, отбрасываются (функция-предикат <code>isShelfItem</code>);</li><li>ошибка записи (переполнено, приватный режим) не роняет приложение: <code>saveShelf</code> возвращает <code>false</code>.</li></ul><p>Подключите: <code>new Shelf(loadShelf())</code> и <code>shelf.onChange(saveShelf)</code>. Проверьте в DevTools → Application → Local Storage, вручную испортите значение и перезагрузите страницу.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>import type { ShelfItem } from './types.ts';
+
+export const STORAGE_KEY = 'shelf:v1';
+
+function isShelfItem(value: unknown): value is ShelfItem {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record&lt;string, unknown&gt;;
+  return typeof v.id === 'string' &amp;&amp; typeof v.title === 'string' &amp;&amp; Array.isArray(v.authors) &amp;&amp; typeof v.read === 'boolean';
+}
+
+export function loadShelf(storage: Storage = localStorage): ShelfItem[] {
+  try {
+    const raw = storage.getItem(STORAGE_KEY);
+    if (raw === null) return [];
+    const data: unknown = JSON.parse(raw);
+    return Array.isArray(data) ? data.filter(isShelfItem) : [];
+  } catch {
+    return []; // испорченный JSON или хранилище недоступно
+  }
+}
+
+export function saveShelf(items: ShelfItem[], storage: Storage = localStorage): boolean {
+  try {
+    storage.setItem(STORAGE_KEY, JSON.stringify(items));
+    return true;
+  } catch {
+    return false; // переполнено или запрещено (приватный режим)
+  }
+}</code></pre><p><code>value is ShelfItem</code> — пользовательский type guard: после <code>filter(isShelfItem)</code> TypeScript знает, что в массиве только <code>ShelfItem</code>. Это настоящая проверка во время выполнения, в отличие от <code>as</code>. Версия в ключе (<code>:v1</code>) позволит позже поменять формат и написать миграцию со старого ключа. Хранилище передаётся параметром со значением по умолчанию — в тесте можно подставить <code>sessionStorage</code> или подделку.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

@@ -37,4 +37,54 @@ export function createApp() {
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="sec-exam2-step">Шаг к контрольной: Никакого innerHTML и политика CSP</h3>
+<div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
+<article class="task" id="sec-exam-12" data-task="web-security/sec-exam-12">
+<h4>Шаг 12. Никакого innerHTML и политика CSP <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Названия книг приходят из чужого API, а значит, считаются недоверенными. Напишите в <code>src/view.ts</code> функцию <code>renderCard(book, onShelf, actions)</code>, которая строит карточку только через <code>createElement</code> и <code>textContent</code>. Проверьте: книга с названием <code>&lt;img src=x onerror="alert(1)"&gt;</code> должна показать этот текст, а не выполнить код.</p><p>Добавьте в <code>index.html</code> мета-тег <code>Content-Security-Policy</code>, который разрешает скрипты только со своего адреса, картинки — со своего и с <code>covers.openlibrary.org</code> (обложки перенаправляются на <code>archive.org</code>), запросы — только к <code>openlibrary.org</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// Маленький помощник: элемент с классом и текстом. Текст всегда через textContent —
+// строка из сети никогда не превращается в HTML.
+export function el&lt;K extends keyof HTMLElementTagNameMap&gt;(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+export function renderCard(book: Book | ShelfItem, onShelf: boolean, actions: CardActions): HTMLLIElement {
+  const li = el('li', 'card');
+  const cover = el('img', 'card__cover');
+  cover.alt = book.coverId ? `Обложка: ${book.title}` : '';
+  cover.width = 120;
+  cover.height = 180;
+  cover.loading = 'lazy';
+  if (book.coverId) cover.src = coverUrl(book.coverId);
+  else cover.classList.add('card__cover--empty');
+
+  const title = el('a', 'card__title', book.title);
+  title.href = `#/book/${book.id}`;
+  const meta = el('p', 'card__meta', [book.authors.join(', ') || 'Автор неизвестен', book.year].filter(Boolean).join(' · '));
+
+  const shelfButton = el('button', 'button', onShelf ? 'Убрать с полки' : 'На полку');
+  shelfButton.type = 'button';
+  shelfButton.setAttribute('aria-pressed', String(onShelf));
+  shelfButton.addEventListener('click', () =&gt; actions.onToggleShelf(book));
+
+  li.append(cover, title, meta, shelfButton);
+
+  if ('read' in book &amp;&amp; actions.onToggleRead) {
+    const label = el('label', 'card__read');
+    const box = el('input');
+    box.type = 'checkbox';
+    box.checked = book.read;
+    box.addEventListener('change', () =&gt; actions.onToggleRead?.(book.id));
+    label.append(box, ' прочитана');
+    li.append(label);
+  }
+  return li;
+}</code></pre><pre><code>&lt;meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://covers.openlibrary.org https://archive.org https://*.archive.org; connect-src https://openlibrary.org; style-src 'self' 'unsafe-inline'" /&gt;</code></pre><p><code>textContent</code> вставляет строку как текст, поэтому XSS через название невозможен. CSP — вторая линия защиты: даже если где-то пролезет чужой <code>&lt;script&gt;</code> или <code>onerror</code>, браузер не выполнит встроенный код, раз нет <code>'unsafe-inline'</code> в <code>script-src</code> (его наследует <code>default-src</code>). В консоли нарушения CSP видны как ошибки — проверьте, что их нет. Ссылки на внешний сайт открываем с <code>rel="noopener"</code>. Директиву <code>frame-ancestors</code> мета-тег не поддерживает, её задают заголовком сервера (из общих знаний).</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

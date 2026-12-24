@@ -29,4 +29,32 @@
 <li><strong>Нет магических значений</strong>: <code>ALPHABET</code>, <code>LENGTHS</code>, <code>BASES</code>, ключ <code>localStorage</code> — именованные константы.</li>
 <li><strong>Побочные эффекты на краях</strong>: случайность и время передаются параметрами, DOM и хранилище вынесены из ядра.</li>
 </ul>
+<h3 id="bc-exam2-step">Шаг к контрольной: DESIGN.md: решения и сложность</h3>
+<div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
+<article class="task" id="bc-exam-20" data-task="bulls-and-cows/bc-exam-20">
+<h4>Шаг 20. DESIGN.md: решения и сложность <span class="lvl">★☆☆ шаг контрольной</span></h4>
+<p>Как в задании Bulls and Cows, опишите архитектуру в <code>DESIGN.md</code> в корне репозитория. Полстраницы, не больше:</p><ul><li>схема модулей: кто кого импортирует (<code>main</code> → <code>view</code>, <code>router</code>, <code>shelf</code>, <code>api</code>, <code>storage</code>, <code>shelf-utils</code>);</li><li>где живёт состояние и как оно попадает на экран (полка → событие <code>change</code> → сохранение и перерисовка);</li><li>сложность основных операций полки и экрана полки в O-нотации;</li><li>два решения, от которых вы отказались, и почему.</li></ul>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code># DESIGN
+
+## Модули
+main.ts — сборка: роутер, обработчики, подписки.
+api.ts — запросы к Open Library и перевод ответа в Book.
+shelf.ts — состояние полки (Map по id) и событие change.
+storage.ts — сохранение полки в localStorage с проверкой данных.
+shelf-utils.ts — чистые функции: фильтры, сортировка, статистика.
+router.ts, view.ts — разбор адреса и построение DOM.
+
+## Сложность (n — книг на полке)
+has / get / add / remove / toggleRead — O(1) в среднем: Map по id.
+list — O(n): копия массива.
+Экран полки — O(n log n): два фильтра O(n) и сортировка.
+shelfStats — O(n) + O(d log d), d — число десятилетий.
+
+## От чего отказались
+- Массив вместо Map: has и remove стали бы O(n).
+- History API вместо hash: на GitHub Pages прямая ссылка давала бы 404.</code></pre><p>DESIGN.md отвечает на вопрос «почему так», которого нет в коде. Ревьюер прочитает его за минуту и не будет предлагать переделать на массив. Big O считаем для операций, которые растут вместе с данными: на полке из 50 книг разница незаметна, но привычка думать о ней пригодится.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

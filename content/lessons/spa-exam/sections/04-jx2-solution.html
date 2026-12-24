@@ -1,0 +1,809 @@
+<section id="jx2-solution">
+<h2>Решение</h2>
+<p>Полное решение: Vite 8, TypeScript 7, Vitest 5. Все 27 тестов проходят, <code>tsc</code> без ошибок, сборка — 9 КБ JavaScript. Работа проверена в Chrome 24 декабря 2026 года с настоящим API: поиск, полка, перезагрузка, страница книги, 404 и ширина 430 px.</p>
+<details class="q spoiler"><summary><code>index.html</code></summary><div class="a"><pre><code>&lt;!doctype html&gt;
+&lt;html lang="ru"&gt;
+  &lt;head&gt;
+    &lt;meta charset="UTF-8" /&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0" /&gt;
+    &lt;meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://covers.openlibrary.org https://archive.org https://*.archive.org; connect-src https://openlibrary.org; style-src 'self' 'unsafe-inline'" /&gt;
+    &lt;title&gt;Книжная полка&lt;/title&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;header class="header"&gt;
+      &lt;a class="logo" href="#/search"&gt;Книжная полка&lt;/a&gt;
+      &lt;nav class="nav" aria-label="Разделы"&gt;
+        &lt;a href="#/search" data-route="search"&gt;Поиск&lt;/a&gt;
+        &lt;a href="#/shelf" data-route="shelf"&gt;Моя полка&lt;/a&gt;
+      &lt;/nav&gt;
+    &lt;/header&gt;
+    &lt;main id="app" class="main"&gt;&lt;/main&gt;
+    &lt;p id="status" class="status" role="status" aria-live="polite"&gt;&lt;/p&gt;
+    &lt;script type="module" src="/src/main.ts"&gt;&lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre></div></details>
+<details class="q spoiler"><summary><code>vite.config.ts</code></summary><div class="a"><pre><code>import { defineConfig } from 'vite';
+
+// base — имя репозитория: сайт на GitHub Pages живёт по адресу user.github.io/shelf/
+export default defineConfig({ base: './' });</code></pre></div></details>
+<details class="q spoiler"><summary><code>src/types.ts</code></summary><div class="a"><pre><code>export interface Book {
+  id: string; // ключ Open Library без префикса: 'OL676009W'
+  title: string;
+  authors: string[];
+  year?: number;
+  coverId?: number;
+}
+
+export interface ShelfItem extends Book {
+  read: boolean;
+  addedAt: string; // ISO-дата
+}
+
+export interface SearchResult {
+  books: Book[];
+  total: number;
+}
+
+// Только те поля ответа Open Library, которые мы запрашиваем
+export interface OpenLibraryDoc {
+  key: string;
+  title: string;
+  author_name?: string[];
+  first_publish_year?: number;
+  cover_i?: number;
+}
+
+export interface OpenLibraryResponse {
+  numFound: number;
+  docs: OpenLibraryDoc[];
+}</code></pre></div></details>
+<details class="q spoiler"><summary><code>src/errors.ts</code></summary><div class="a"><pre><code>export class HttpError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message = `Сервер ответил ${status}`) {
+    super(message);
+    this.name = 'HttpError';
+    this.status = status;
+  }
+}
+
+export class ValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ValidationError';
+  }
+}
+
+export function validateQuery(query: string): string {
+  const clean = query.trim();
+  if (clean.length &lt; 2) throw new ValidationError('Введите хотя бы два символа');
+  if (clean.length &gt; 100) throw new ValidationError('Слишком длинный запрос');
+  return clean;
+}
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof ValidationError) return error.message;
+  if (error instanceof HttpError) return 'Сервис поиска недоступен, попробуйте позже';
+  if (error instanceof TypeError) return 'Нет соединения с интернетом';
+  return 'Что-то пошло не так';
+}</code></pre></div></details>
+<details class="q spoiler"><summary><code>src/api.ts</code></summary><div class="a"><pre><code>import { HttpError, validateQuery } from './errors.ts';
+import type { Book, OpenLibraryDoc, OpenLibraryResponse, SearchResult } from './types.ts';
+
+export const API_URL = 'https://openlibrary.org/search.json';
+export const PAGE_SIZE = 12;
+const FIELDS = 'key,title,author_name,first_publish_year,cover_i';
+
+export function buildSearchUrl(query: string, page = 1): string {
+  const params = new URLSearchParams({
+    q: query,
+    fields: FIELDS,
+    limit: String(PAGE_SIZE),
+    page: String(page),
+  });
+  return `${API_URL}?${params}`;
+}
+
+export function toBook(doc: OpenLibraryDoc): Book {
+  return {
+    id: doc.key.replace('/works/', ''),
+    title: doc.title,
+    authors: doc.author_name ?? [],
+    year: doc.first_publish_year,
+    coverId: doc.cover_i,
+  };
+}
+
+export function coverUrl(coverId: number, size: 'S' | 'M' | 'L' = 'M'): string {
+  return `https://covers.openlibrary.org/b/id/${coverId}-${size}.jpg`;
+}
+
+interface SearchOptions {
+  page?: number;
+  signal?: AbortSignal;
+}
+
+export async function searchBooks(query: string, { page = 1, signal }: SearchOptions = {}): Promise&lt;SearchResult&gt; {
+  const url = buildSearchUrl(validateQuery(query), page);
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new HttpError(response.status);
+  const data = (await response.json()) as OpenLibraryResponse;
+  return { books: data.docs.map(toBook), total: data.numFound };
+}
+
+// Каждый новый поиск отменяет предыдущий: старый ответ не перезапишет новый.
+export function createSearcher(search = searchBooks) {
+  let controller: AbortController | undefined;
+  return (query: string, page = 1): Promise&lt;SearchResult&gt; =&gt; {
+    controller?.abort();
+    controller = new AbortController();
+    return search(query, { page, signal: controller.signal });
+  };
+}</code></pre></div></details>
+<details class="q spoiler"><summary><code>src/debounce.ts</code></summary><div class="a"><pre><code>export function debounce&lt;A extends unknown[]&gt;(fn: (...args: A) =&gt; void, ms: number) {
+  let timer: ReturnType&lt;typeof setTimeout&gt; | undefined;
+  return (...args: A): void =&gt; {
+    clearTimeout(timer);
+    timer = setTimeout(() =&gt; fn(...args), ms);
+  };
+}</code></pre></div></details>
+<details class="q spoiler"><summary><code>src/emitter.ts</code></summary><div class="a"><pre><code>type Listener&lt;T&gt; = (payload: T) =&gt; void;
+
+// Events — карта «имя события → тип данных», например { change: ShelfItem[] }
+export function createEmitter&lt;Events extends Record&lt;string, unknown&gt;&gt;() {
+  const listeners: { [K in keyof Events]?: Set&lt;Listener&lt;Events[K]&gt;&gt; } = {};
+  return {
+    on&lt;K extends keyof Events&gt;(event: K, listener: Listener&lt;Events[K]&gt;): () =&gt; void {
+      (listeners[event] ??= new Set()).add(listener);
+      return () =&gt; listeners[event]?.delete(listener);
+    },
+    emit&lt;K extends keyof Events&gt;(event: K, payload: Events[K]): void {
+      listeners[event]?.forEach((listener) =&gt; listener(payload));
+    },
+  };
+}</code></pre></div></details>
+<details class="q spoiler"><summary><code>src/shelf.ts</code></summary><div class="a"><pre><code>import { createEmitter } from './emitter.ts';
+import type { Book, ShelfItem } from './types.ts';
+
+export class Shelf {
+  #items = new Map&lt;string, ShelfItem&gt;();
+  #events = createEmitter&lt;{ change: ShelfItem[] }&gt;();
+
+  constructor(items: ShelfItem[] = []) {
+    items.forEach((item) =&gt; this.#items.set(item.id, item));
+  }
+
+  onChange(listener: (items: ShelfItem[]) =&gt; void): () =&gt; void {
+    return this.#events.on('change', listener);
+  }
+
+  has(id: string): boolean {
+    return this.#items.has(id);
+  }
+
+  get(id: string): ShelfItem | undefined {
+    return this.#items.get(id);
+  }
+
+  list(): ShelfItem[] {
+    return [...this.#items.values()];
+  }
+
+  add(book: Book, now = new Date()): void {
+    if (this.has(book.id)) return;
+    this.#items.set(book.id, { ...book, read: false, addedAt: now.toISOString() });
+    this.#notify();
+  }
+
+  remove(id: string): void {
+    if (this.#items.delete(id)) this.#notify();
+  }
+
+  toggleRead(id: string): void {
+    const item = this.#items.get(id);
+    if (!item) return;
+    this.#items.set(id, { ...item, read: !item.read });
+    this.#notify();
+  }
+
+  #notify(): void {
+    this.#events.emit('change', this.list());
+  }
+}</code></pre></div></details>
+<details class="q spoiler"><summary><code>src/storage.ts</code></summary><div class="a"><pre><code>import type { ShelfItem } from './types.ts';
+
+export const STORAGE_KEY = 'shelf:v1';
+
+function isShelfItem(value: unknown): value is ShelfItem {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record&lt;string, unknown&gt;;
+  return typeof v.id === 'string' &amp;&amp; typeof v.title === 'string' &amp;&amp; Array.isArray(v.authors) &amp;&amp; typeof v.read === 'boolean';
+}
+
+export function loadShelf(storage: Storage = localStorage): ShelfItem[] {
+  try {
+    const raw = storage.getItem(STORAGE_KEY);
+    if (raw === null) return [];
+    const data: unknown = JSON.parse(raw);
+    return Array.isArray(data) ? data.filter(isShelfItem) : [];
+  } catch {
+    return []; // испорченный JSON или хранилище недоступно
+  }
+}
+
+export function saveShelf(items: ShelfItem[], storage: Storage = localStorage): boolean {
+  try {
+    storage.setItem(STORAGE_KEY, JSON.stringify(items));
+    return true;
+  } catch {
+    return false; // переполнено или запрещено (приватный режим)
+  }
+}</code></pre></div></details>
+<details class="q spoiler"><summary><code>src/shelf-utils.ts</code></summary><div class="a"><pre><code>import type { ShelfItem } from './types.ts';
+
+export type Status = 'all' | 'read' | 'unread';
+export type SortKey = 'added' | 'title' | 'year';
+
+export const filterByStatus = (items: readonly ShelfItem[], status: Status): ShelfItem[] =&gt;
+  status === 'all' ? [...items] : items.filter((item) =&gt; item.read === (status === 'read'));
+
+export const filterByText = (items: readonly ShelfItem[], text: string): ShelfItem[] =&gt; {
+  const needle = text.trim().toLowerCase();
+  if (needle === '') return [...items];
+  return items.filter((item) =&gt;
+    [item.title, ...item.authors].some((s) =&gt; s.toLowerCase().includes(needle)),
+  );
+};
+
+const comparators: Record&lt;SortKey, (a: ShelfItem, b: ShelfItem) =&gt; number&gt; = {
+  added: (a, b) =&gt; b.addedAt.localeCompare(a.addedAt),
+  title: (a, b) =&gt; a.title.localeCompare(b.title, 'ru'),
+  year: (a, b) =&gt; (a.year ?? Infinity) - (b.year ?? Infinity),
+};
+
+export const sortBooks = (items: readonly ShelfItem[], key: SortKey): ShelfItem[] =&gt;
+  items.toSorted(comparators[key]);
+
+export interface ShelfStats {
+  total: number;
+  read: number;
+  byDecade: [decade: number, count: number][];
+}
+
+export function shelfStats(items: readonly ShelfItem[]): ShelfStats {
+  const decades = new Map&lt;number, number&gt;();
+  for (const item of items) {
+    if (item.year === undefined) continue;
+    const decade = Math.floor(item.year / 10) * 10;
+    decades.set(decade, (decades.get(decade) ?? 0) + 1);
+  }
+  return {
+    total: items.length,
+    read: items.filter((item) =&gt; item.read).length,
+    byDecade: [...decades].toSorted(([a], [b]) =&gt; a - b),
+  };
+}</code></pre></div></details>
+<details class="q spoiler"><summary><code>src/router.ts</code></summary><div class="a"><pre><code>export type Route =
+  | { name: 'search'; query: string }
+  | { name: 'shelf' }
+  | { name: 'book'; id: string }
+  | { name: 'not-found' };
+
+export function parseRoute(hash: string): Route {
+  const [path = '', queryString = ''] = hash.replace(/^#/, '').split('?');
+  const parts = path.split('/').filter(Boolean);
+  if (parts.length === 0 || (parts[0] === 'search' &amp;&amp; parts.length === 1)) {
+    return { name: 'search', query: new URLSearchParams(queryString).get('q') ?? '' };
+  }
+  if (parts[0] === 'shelf' &amp;&amp; parts.length === 1) return { name: 'shelf' };
+  if (parts[0] === 'book' &amp;&amp; parts.length === 2 &amp;&amp; /^OL\d+W$/.test(parts[1])) {
+    return { name: 'book', id: parts[1] };
+  }
+  return { name: 'not-found' };
+}
+
+export function startRouter(onRoute: (route: Route) =&gt; void): () =&gt; void {
+  const handler = () =&gt; onRoute(parseRoute(location.hash));
+  window.addEventListener('hashchange', handler);
+  handler();
+  return () =&gt; window.removeEventListener('hashchange', handler);
+}</code></pre></div></details>
+<details class="q spoiler"><summary><code>src/view.ts</code></summary><div class="a"><pre><code>import { coverUrl } from './api.ts';
+import type { Book, ShelfItem } from './types.ts';
+
+// Маленький помощник: элемент с классом и текстом. Текст всегда через textContent —
+// строка из сети никогда не превращается в HTML.
+export function el&lt;K extends keyof HTMLElementTagNameMap&gt;(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+export interface CardActions {
+  onToggleShelf: (book: Book) =&gt; void;
+  onToggleRead?: (id: string) =&gt; void;
+}
+
+export function renderCard(book: Book | ShelfItem, onShelf: boolean, actions: CardActions): HTMLLIElement {
+  const li = el('li', 'card');
+  const cover = el('img', 'card__cover');
+  cover.alt = book.coverId ? `Обложка: ${book.title}` : '';
+  cover.width = 120;
+  cover.height = 180;
+  cover.loading = 'lazy';
+  if (book.coverId) cover.src = coverUrl(book.coverId);
+  else cover.classList.add('card__cover--empty');
+
+  const title = el('a', 'card__title', book.title);
+  title.href = `#/book/${book.id}`;
+  const meta = el('p', 'card__meta', [book.authors.join(', ') || 'Автор неизвестен', book.year].filter(Boolean).join(' · '));
+
+  const shelfButton = el('button', 'button', onShelf ? 'Убрать с полки' : 'На полку');
+  shelfButton.type = 'button';
+  shelfButton.setAttribute('aria-pressed', String(onShelf));
+  shelfButton.addEventListener('click', () =&gt; actions.onToggleShelf(book));
+
+  li.append(cover, title, meta, shelfButton);
+
+  if ('read' in book &amp;&amp; actions.onToggleRead) {
+    const label = el('label', 'card__read');
+    const box = el('input');
+    box.type = 'checkbox';
+    box.checked = book.read;
+    box.addEventListener('change', () =&gt; actions.onToggleRead?.(book.id));
+    label.append(box, ' прочитана');
+    li.append(label);
+  }
+  return li;
+}
+
+export function renderList(books: (Book | ShelfItem)[], isOnShelf: (id: string) =&gt; boolean, actions: CardActions): HTMLUListElement {
+  const list = el('ul', 'grid');
+  books.forEach((book) =&gt; list.append(renderCard(book, isOnShelf(book.id), actions)));
+  return list;
+}
+
+export function renderSkeleton(count = 6): HTMLUListElement {
+  const list = el('ul', 'grid');
+  list.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i &lt; count; i++) list.append(el('li', 'card card--skeleton'));
+  return list;
+}</code></pre></div></details>
+<details class="q spoiler"><summary><code>src/main.ts</code></summary><div class="a"><pre><code>import './style.css';
+import { createSearcher } from './api.ts';
+import { debounce } from './debounce.ts';
+import { errorMessage } from './errors.ts';
+import { startRouter, type Route } from './router.ts';
+import { Shelf } from './shelf.ts';
+import { filterByStatus, filterByText, shelfStats, sortBooks, type SortKey, type Status } from './shelf-utils.ts';
+import { loadShelf, saveShelf } from './storage.ts';
+import type { Book, SearchResult } from './types.ts';
+import { el, renderList, renderSkeleton } from './view.ts';
+
+const app = document.querySelector&lt;HTMLElement&gt;('#app')!;
+const status = document.querySelector&lt;HTMLElement&gt;('#status')!;
+
+const shelf = new Shelf(loadShelf());
+shelf.onChange((items) =&gt; {
+  if (!saveShelf(items)) status.textContent = 'Не удалось сохранить полку: хранилище недоступно';
+});
+
+const search = createSearcher();
+const actions = {
+  onToggleShelf: (book: Book) =&gt; (shelf.has(book.id) ? shelf.remove(book.id) : shelf.add(book)),
+  onToggleRead: (id: string) =&gt; shelf.toggleRead(id),
+};
+
+let lastResult: SearchResult | undefined;
+let current: Route = { name: 'not-found' };
+
+function setActiveLink(name: string) {
+  document.querySelectorAll&lt;HTMLAnchorElement&gt;('.nav a').forEach((a) =&gt; {
+    if (a.dataset.route === name) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+}
+
+function renderSearch(query: string) {
+  const form = el('form', 'search');
+  form.role = 'search';
+  const label = el('label', 'visually-hidden', 'Название или автор');
+  label.htmlFor = 'q';
+  const input = el('input', 'search__input');
+  input.id = 'q';
+  input.type = 'search';
+  input.value = query;
+  input.placeholder = 'Название или автор';
+  input.autocomplete = 'off';
+  form.append(label, input);
+  const results = el('div', 'results');
+  app.replaceChildren(el('h1', '', 'Поиск книг'), form, results);
+
+  const run = async (q: string) =&gt; {
+    history.replaceState(null, '', q ? `#/search?q=${encodeURIComponent(q)}` : '#/search');
+    if (q.trim().length &lt; 2) {
+      results.replaceChildren();
+      status.textContent = '';
+      return;
+    }
+    results.replaceChildren(renderSkeleton());
+    status.textContent = 'Ищем…';
+    try {
+      lastResult = await search(q);
+      status.textContent = `Найдено: ${lastResult.total}`;
+      results.replaceChildren(
+        lastResult.books.length ? renderList(lastResult.books, (id) =&gt; shelf.has(id), actions) : el('p', 'empty', 'Ничего не нашлось'),
+      );
+    } catch (error) {
+      if (error instanceof DOMException &amp;&amp; error.name === 'AbortError') return;
+      results.replaceChildren(el('p', 'error', errorMessage(error)));
+      status.textContent = '';
+    }
+  };
+  form.addEventListener('submit', (e) =&gt; e.preventDefault());
+  input.addEventListener('input', debounce(() =&gt; run(input.value), 400));
+  input.focus();
+  if (query) run(query);
+}
+
+let shelfStatus: Status = 'all';
+let shelfSort: SortKey = 'added';
+let shelfText = '';
+
+function renderShelf() {
+  const items = sortBooks(filterByText(filterByStatus(shelf.list(), shelfStatus), shelfText), shelfSort);
+  const stats = shelfStats(shelf.list());
+  const controls = el('div', 'controls');
+  const select = &lt;T extends string&gt;(labelText: string, value: T, options: [T, string][], onChange: (v: T) =&gt; void) =&gt; {
+    const label = el('label', 'control', labelText + ' ');
+    const s = el('select');
+    options.forEach(([v, t]) =&gt; {
+      const o = el('option', '', t);
+      o.value = v;
+      o.selected = v === value;
+      s.append(o);
+    });
+    s.addEventListener('change', () =&gt; onChange(s.value as T));
+    label.append(s);
+    return label;
+  };
+  const filter = el('input', 'search__input');
+  filter.type = 'search';
+  filter.placeholder = 'Фильтр по полке';
+  filter.setAttribute('aria-label', 'Фильтр по полке');
+  filter.value = shelfText;
+  filter.addEventListener('input', debounce(() =&gt; { shelfText = filter.value; renderShelf(); document.querySelector&lt;HTMLInputElement&gt;('.controls input')?.focus(); }, 300));
+  controls.append(
+    filter,
+    select('Показать', shelfStatus, [['all', 'все'], ['unread', 'хочу прочитать'], ['read', 'прочитанные']], (v) =&gt; { shelfStatus = v; renderShelf(); }),
+    select('Сортировка', shelfSort, [['added', 'недавние'], ['title', 'по названию'], ['year', 'по году']], (v) =&gt; { shelfSort = v; renderShelf(); }),
+  );
+  const summary = el('p', 'summary', `На полке ${stats.total}, прочитано ${stats.read}.`);
+  app.replaceChildren(
+    el('h1', '', 'Моя полка'),
+    summary,
+    controls,
+    items.length ? renderList(items, () =&gt; true, actions) : el('p', 'empty', shelf.list().length ? 'Под фильтр ничего не подходит' : 'Полка пуста. Найдите книгу в поиске.'),
+  );
+}
+
+function renderBook(id: string) {
+  const book = shelf.get(id) ?? lastResult?.books.find((b) =&gt; b.id === id);
+  if (!book) {
+    app.replaceChildren(el('h1', '', 'Книга не найдена'), el('p', '', 'Откройте её из поиска или с полки.'));
+    return;
+  }
+  const back = el('a', '', '← назад');
+  back.href = 'javascript:history.back()';
+  back.addEventListener('click', (e) =&gt; { e.preventDefault(); history.back(); });
+  const link = el('a', '', 'Страница на Open Library');
+  link.href = `https://openlibrary.org/works/${book.id}`;
+  link.rel = 'noopener';
+  link.target = '_blank';
+  app.replaceChildren(back, el('h1', '', book.title), renderList([book], (i) =&gt; shelf.has(i), actions), link);
+}
+
+function render(route: Route) {
+  current = route;
+  setActiveLink(route.name);
+  if (route.name === 'search') renderSearch(route.query);
+  else if (route.name === 'shelf') renderShelf();
+  else if (route.name === 'book') renderBook(route.id);
+  else app.replaceChildren(el('h1', '', 'Страница не найдена'));
+}
+
+// Перерисовать полку при изменениях; в поиске — только кнопки на карточках
+shelf.onChange(() =&gt; {
+  if (current.name === 'shelf') renderShelf();
+  else if (current.name === 'book') renderBook(current.id);
+  else document.querySelectorAll&lt;HTMLLIElement&gt;('.results .card').forEach((card) =&gt; {
+    const id = card.querySelector('a')!.getAttribute('href')!.split('/').pop()!;
+    const button = card.querySelector('button')!;
+    const on = shelf.has(id);
+    button.textContent = on ? 'Убрать с полки' : 'На полку';
+    button.setAttribute('aria-pressed', String(on));
+  });
+});
+
+startRouter(render);</code></pre></div></details>
+<details class="q spoiler"><summary><code>src/style.css</code></summary><div class="a"><pre><code>:root {
+  --bg: #fbf8f3; --text: #2a2522; --muted: #6b625b; --accent: #8a4b2a; --card: #fff; --line: #e6ddd2;
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1c1917; --text: #f1ece6; --muted: #b3a89e; --accent: #e3a77f; --card: #29241f; --line: #3d3630; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); }
+a { color: var(--accent); }
+.header { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.logo { font-weight: 700; text-decoration: none; }
+.nav { display: flex; gap: 16px; }
+.nav a[aria-current='page'] { font-weight: 700; text-decoration: none; }
+.main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+.search__input { width: 100%; max-width: 480px; padding: 10px 12px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-block: 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; padding: 0; margin: 16px 0; list-style: none; }
+.card { display: flex; flex-direction: column; gap: 6px; padding: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.card__cover { width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; background: var(--line); }
+.card__title { font-weight: 600; }
+.card__meta { margin: 0; color: var(--muted); font-size: 14px; }
+.button { margin-top: auto; padding: 8px; font: inherit; border: 1px solid var(--accent); border-radius: 8px; background: transparent; color: var(--accent); cursor: pointer; }
+.button[aria-pressed='true'] { background: var(--accent); color: var(--card); }
+.card--skeleton { min-height: 300px; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .card--skeleton { animation: none; } }
+.status { position: fixed; bottom: 0; left: 0; margin: 0; padding: 4px 12px; color: var(--muted); font-size: 14px; }
+.error { color: #c0392b; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }</code></pre></div></details>
+<details class="q spoiler"><summary><code>tests/api.test.ts</code></summary><div class="a"><pre><code>import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buildSearchUrl, createSearcher, searchBooks, toBook } from '../src/api.ts';
+import { HttpError, ValidationError } from '../src/errors.ts';
+
+afterEach(() =&gt; vi.unstubAllGlobals());
+
+describe('buildSearchUrl', () =&gt; {
+  it('кодирует запрос и добавляет поля', () =&gt; {
+    const url = new URL(buildSearchUrl('мастер и маргарита', 2));
+    expect(url.searchParams.get('q')).toBe('мастер и маргарита');
+    expect(url.searchParams.get('page')).toBe('2');
+    expect(url.searchParams.get('limit')).toBe('12');
+  });
+});
+
+describe('toBook', () =&gt; {
+  it('переводит ответ API в нашу модель', () =&gt; {
+    expect(toBook({ key: '/works/OL1W', title: 'X', first_publish_year: 1966, cover_i: 5 })).toEqual({
+      id: 'OL1W', title: 'X', authors: [], year: 1966, coverId: 5,
+    });
+  });
+});
+
+describe('searchBooks', () =&gt; {
+  it('возвращает книги и общее число', async () =&gt; {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ numFound: 1, docs: [{ key: '/works/OL1W', title: 'X', author_name: ['A'] }] })),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await searchBooks('  xx ');
+    expect(result).toEqual({ total: 1, books: [{ id: 'OL1W', title: 'X', authors: ['A'], year: undefined, coverId: undefined }] });
+    expect(fetchMock.mock.calls[0][0]).toContain('q=xx');
+  });
+
+  it('бросает HttpError на ответ 503', async () =&gt; {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 503 })));
+    await expect(searchBooks('xx')).rejects.toBeInstanceOf(HttpError);
+  });
+
+  it('не ходит в сеть с коротким запросом', async () =&gt; {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(searchBooks('x')).rejects.toBeInstanceOf(ValidationError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('createSearcher', () =&gt; {
+  it('отменяет предыдущий запрос', async () =&gt; {
+    const signals: AbortSignal[] = [];
+    const fake = vi.fn((_q: string, { signal }: { signal?: AbortSignal } = {}) =&gt; {
+      signals.push(signal!);
+      return Promise.resolve({ books: [], total: 0 });
+    });
+    const search = createSearcher(fake);
+    search('первый');
+    search('второй');
+    expect(signals[0].aborted).toBe(true);
+    expect(signals[1].aborted).toBe(false);
+  });
+});</code></pre></div></details>
+<details class="q spoiler"><summary><code>tests/shelf.test.ts</code></summary><div class="a"><pre><code>import { describe, expect, it, vi } from 'vitest';
+import { Shelf } from '../src/shelf.ts';
+import { createEmitter } from '../src/emitter.ts';
+import { debounce } from '../src/debounce.ts';
+
+const book = { id: 'OL1W', title: 'Книга', authors: ['Автор'] };
+
+describe('Shelf', () =&gt; {
+  it('добавляет один раз и сообщает об изменениях', () =&gt; {
+    const shelf = new Shelf();
+    const listener = vi.fn();
+    shelf.onChange(listener);
+    shelf.add(book, new Date('2026-12-24T10:00:00Z'));
+    shelf.add(book);
+    expect(shelf.list()).toEqual([{ ...book, read: false, addedAt: '2026-12-24T10:00:00.000Z' }]);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('toggleRead не меняет старый объект', () =&gt; {
+    const shelf = new Shelf();
+    shelf.add(book);
+    const before = shelf.get('OL1W')!;
+    shelf.toggleRead('OL1W');
+    expect(before.read).toBe(false);
+    expect(shelf.get('OL1W')!.read).toBe(true);
+  });
+
+  it('remove несуществующей книги не шлёт событие', () =&gt; {
+    const shelf = new Shelf();
+    const listener = vi.fn();
+    shelf.onChange(listener);
+    shelf.remove('нет');
+    expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe('createEmitter', () =&gt; {
+  it('отписка работает', () =&gt; {
+    const events = createEmitter&lt;{ ping: number }&gt;();
+    const listener = vi.fn();
+    const off = events.on('ping', listener);
+    events.emit('ping', 1);
+    off();
+    events.emit('ping', 2);
+    expect(listener).toHaveBeenCalledExactlyOnceWith(1);
+  });
+});
+
+describe('debounce', () =&gt; {
+  it('вызывает один раз после паузы', () =&gt; {
+    vi.useFakeTimers();
+    const fn = vi.fn();
+    const d = debounce(fn, 400);
+    d('a');
+    d('b');
+    vi.advanceTimersByTime(399);
+    expect(fn).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(fn).toHaveBeenCalledExactlyOnceWith('b');
+    vi.useRealTimers();
+  });
+});</code></pre></div></details>
+<details class="q spoiler"><summary><code>tests/utils.test.ts</code></summary><div class="a"><pre><code>import { describe, expect, it } from 'vitest';
+import { filterByStatus, filterByText, shelfStats, sortBooks } from '../src/shelf-utils.ts';
+import { parseRoute } from '../src/router.ts';
+import { validateQuery, errorMessage, HttpError } from '../src/errors.ts';
+import type { ShelfItem } from '../src/types.ts';
+
+const items: ShelfItem[] = [
+  { id: 'OL1W', title: 'Белая гвардия', authors: ['Михаил Булгаков'], year: 1925, read: true, addedAt: '2026-12-01' },
+  { id: 'OL2W', title: 'Анна Каренина', authors: ['Лев Толстой'], year: 1877, read: false, addedAt: '2026-12-03' },
+  { id: 'OL3W', title: 'Вий', authors: ['Николай Гоголь'], read: false, addedAt: '2026-12-02' },
+];
+
+describe('фильтры и сортировка', () =&gt; {
+  it('filterByStatus', () =&gt; {
+    expect(filterByStatus(items, 'read').map((b) =&gt; b.id)).toEqual(['OL1W']);
+    expect(filterByStatus(items, 'all')).not.toBe(items);
+  });
+  it('filterByText ищет и по автору, без учёта регистра', () =&gt; {
+    expect(filterByText(items, 'ТОЛСТОЙ').map((b) =&gt; b.id)).toEqual(['OL2W']);
+  });
+  it('sortBooks не меняет исходный массив', () =&gt; {
+    const copy = [...items];
+    expect(sortBooks(items, 'title').map((b) =&gt; b.id)).toEqual(['OL2W', 'OL1W', 'OL3W']);
+    expect(sortBooks(items, 'year').map((b) =&gt; b.id)).toEqual(['OL2W', 'OL1W', 'OL3W']);
+    expect(sortBooks(items, 'added').map((b) =&gt; b.id)).toEqual(['OL2W', 'OL3W', 'OL1W']);
+    expect(items).toEqual(copy);
+  });
+  it('shelfStats', () =&gt; {
+    expect(shelfStats(items)).toEqual({ total: 3, read: 1, byDecade: [[1870, 1], [1920, 1]] });
+  });
+});
+
+describe('parseRoute', () =&gt; {
+  it.each([
+    ['', { name: 'search', query: '' }],
+    ['#/search?q=%D0%B2%D0%B8%D0%B9', { name: 'search', query: 'вий' }],
+    ['#/shelf', { name: 'shelf' }],
+    ['#/book/OL3W', { name: 'book', id: 'OL3W' }],
+    ['#/book/&lt;script&gt;', { name: 'not-found' }],
+    ['#/shelf/extra', { name: 'not-found' }],
+  ])('%s', (hash, route) =&gt; expect(parseRoute(hash)).toEqual(route));
+});
+
+describe('ошибки', () =&gt; {
+  it('validateQuery', () =&gt; {
+    expect(validateQuery('  вий ')).toBe('вий');
+    expect(() =&gt; validateQuery(' a ')).toThrow('хотя бы два');
+  });
+  it('errorMessage', () =&gt; {
+    expect(errorMessage(new HttpError(500))).toMatch('недоступен');
+    expect(errorMessage(new TypeError('Failed to fetch'))).toMatch('соединения');
+  });
+});</code></pre></div></details>
+<details class="q spoiler"><summary><code>tests/dom.test.ts</code></summary><div class="a"><pre><code>// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest';
+import { renderCard } from '../src/view.ts';
+import { loadShelf, saveShelf, STORAGE_KEY } from '../src/storage.ts';
+
+describe('renderCard', () =&gt; {
+  it('выводит название как текст, а не HTML', () =&gt; {
+    const evil = { id: 'OL1W', title: '&lt;img src=x onerror="alert(1)"&gt;', authors: [] };
+    const card = renderCard(evil, false, { onToggleShelf: vi.fn() });
+    expect(card.querySelector('img[src="x"]')).toBeNull();
+    expect(card.querySelector('.card__title')!.textContent).toBe(evil.title);
+  });
+
+  it('кнопка вызывает действие с книгой', () =&gt; {
+    const onToggleShelf = vi.fn();
+    const book = { id: 'OL1W', title: 'X', authors: ['A'] };
+    renderCard(book, false, { onToggleShelf }).querySelector('button')!.click();
+    expect(onToggleShelf).toHaveBeenCalledWith(book);
+  });
+});
+
+describe('storage', () =&gt; {
+  it('сохраняет и читает', () =&gt; {
+    const item = { id: 'OL1W', title: 'X', authors: [], read: false, addedAt: '2026-12-24' };
+    expect(saveShelf([item])).toBe(true);
+    expect(loadShelf()).toEqual([item]);
+  });
+  it('переживает испорченные данные', () =&gt; {
+    localStorage.setItem(STORAGE_KEY, '{not json');
+    expect(loadShelf()).toEqual([]);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([{ id: 1 }, 'x']));
+    expect(loadShelf()).toEqual([]);
+  });
+});</code></pre></div></details>
+<details class="q spoiler"><summary><code>.github/workflows/ci.yml</code></summary><div class="a"><pre><code>name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4</code></pre></div></details>
+<p>Слабые места решения, которые стоит исправить самостоятельно: <code>main.ts</code> длинный, экраны просятся в отдельные модули; страница книги без полки и без недавнего поиска пишет «Книга не найдена», хотя могла бы запросить <code>https://openlibrary.org/works/&lt;id&gt;.json</code>; фильтр полки после каждого символа перерисовывает экран и возвращает фокус в поле вручную.</p>
+</section>

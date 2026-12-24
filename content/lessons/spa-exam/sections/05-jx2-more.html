@@ -1,0 +1,12 @@
+<section id="jx2-more">
+<h2>Если хочется ещё</h2>
+<ul>
+<li><b>«Показать ещё».</b> Следующая страница результатов по кнопке: <code>page + 1</code>, карточки добавляются, кнопка пропадает, когда показаны все.</li>
+<li><b>Страница книги из API.</b> Если книги нет ни на полке, ни в последнем поиске, загрузите <code>/works/&lt;id&gt;.json</code> и покажите описание. Осторожно: поле <code>description</code> бывает строкой, а бывает объектом <code>{ type, value }</code> — опишите это типом-объединением.</li>
+<li><b>Экспорт и импорт полки</b> в JSON-файл: <code>Blob</code> и <code>URL.createObjectURL</code> для скачивания, <code>input type="file"</code> и та же проверка <code>isShelfItem</code> для загрузки.</li>
+<li><b>Синхронизация вкладок.</b> Событие <code>storage</code> срабатывает в других вкладках, когда одна меняет localStorage. Обновите полку без перезагрузки.</li>
+<li><b>Оценка и заметка</b> к прочитанной книге: расширьте <code>ShelfItem</code>, а в <code>storage.ts</code> напишите миграцию с <code>shelf:v1</code> на <code>shelf:v2</code>.</li>
+<li><b>E2E-тест на Playwright:</b> найти книгу, добавить на полку, перезагрузить, увидеть её на полке. Сеть подмените через <code>page.route</code>.</li>
+</ul>
+<p>В третьем этапе попробуйте переписать это же приложение на React: логика из <code>api.ts</code>, <code>storage.ts</code> и <code>shelf-utils.ts</code> перейдёт без изменений, а <code>view.ts</code> и <code>main.ts</code> заменят компоненты.</p>
+</section>

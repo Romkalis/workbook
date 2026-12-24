@@ -119,4 +119,39 @@ JSON.stringify(new SP(1, 2)); // '{"type":"SP","x":1,"y":2}'</code></pre>
   </article>
   <h3 id="test-v-rs-app">Тест в RS-App</h3>
   <p>После конспекта выполните тест модуля в разделе Auto Test RS-App. Вопросы на этой странице — самостоятельная проверка, а не копия официального теста.</p>
+<h3 id="cp-exam2-step">Шаг к контрольной: Класс Shelf</h3>
+<div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
+<article class="task" id="cp-exam-2" data-task="classes-prototypes/cp-exam-2">
+<h4>Шаг 2. Класс Shelf <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Создайте <code>src/shelf.js</code> с классом <code>Shelf</code> — полкой книг. Книга — объект <code>{ id, title, authors, year, coverId }</code>. На полке у неё добавляются поля <code>read</code> (прочитана ли) и <code>addedAt</code> (дата добавления, ISO-строка).</p><ul><li>книги хранятся в приватном <code>Map</code> по <code>id</code>;</li><li><code>add(book)</code> добавляет книгу (повторно ту же — нет), <code>remove(id)</code>, <code>has(id)</code>, <code>get(id)</code>, <code>list()</code> — массив книг;</li><li><code>toggleRead(id)</code> переключает <code>read</code>, <b>не меняя</b> старый объект, а заменяя его новым.</li></ul><p>Проверьте в консоли: <code>Object.getPrototypeOf(shelf) === Shelf.prototype</code> и <code>typeof Shelf</code>. Что они показывают?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export class Shelf {
+  #items = new Map();
+
+  constructor(items = []) {
+    items.forEach((item) =&gt; this.#items.set(item.id, item));
+  }
+
+  has(id) { return this.#items.has(id); }
+  get(id) { return this.#items.get(id); }
+  list() { return [...this.#items.values()]; }
+
+  add(book, now = new Date()) {
+    if (this.has(book.id)) return;
+    this.#items.set(book.id, { ...book, read: false, addedAt: now.toISOString() });
+  }
+
+  remove(id) {
+    this.#items.delete(id);
+  }
+
+  toggleRead(id) {
+    const item = this.#items.get(id);
+    if (!item) return;
+    this.#items.set(id, { ...item, read: !item.read });
+  }
+}</code></pre><p><code>typeof Shelf</code> — <code>"function"</code>: класс — это функция-конструктор с удобным синтаксисом. Методы лежат в <code>Shelf.prototype</code>, и у всех полок они общие, а <code>#items</code> у каждой своё. <code>Map</code> удобнее объекта: ключи не смешиваются со свойствами вроде <code>toString</code>, есть <code>size</code> и порядок добавления. Параметр <code>now</code> нужен для тестов: в тесте можно передать фиксированную дату.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

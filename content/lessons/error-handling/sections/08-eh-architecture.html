@@ -104,4 +104,41 @@ async function main() {
 <h3 id="eh-logging">Логирование</h3>
 <p>Программа модуля называет логирование отдельной целью. Минимум — <code>console.error(error)</code>: в отличие от <code>console.log</code>, он помечает запись как ошибку и показывает стек. Но консоль пользователя вы не видите. В продакшене (рабочей версии сайта, которой пользуются люди) ошибки отправляют в сервис мониторинга (Sentry, Rollbar, Datadog; например, <a href="https://docs.sentry.io/platforms/javascript/">документация Sentry для JavaScript</a> — из общих знаний): он собирает их из глобальных обработчиков и границ, группирует одинаковые и показывает стек, браузер и действия пользователя перед сбоем. Пишите в журнал объект ошибки целиком, с <code>name</code>, <code>message</code>, <code>stack</code>, своим кодом и <code>cause</code>, а не только текст.</p>
 <div class="note"><b>Чек-лист</b><p>Выбрасываю только <code>Error</code> и наследников. У своих классов задан <code>name</code>. <code>catch</code> обрабатывает свои ошибки и пробрасывает чужие. В асинхронном коде есть <code>await</code> или <code>.catch</code>. Статус <code>fetch</code> проверяется. Есть граница с понятным сообщением и глобальные <code>error</code> и <code>unhandledrejection</code>. Ошибки попадают в журнал со стеком.</p></div>
+<h3 id="eh-exam2-step">Шаг к контрольной: Свои классы ошибок</h3>
+<div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
+<article class="task" id="eh-exam-3" data-task="error-handling/eh-exam-3">
+<h4>Шаг 3. Свои классы ошибок <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Создайте <code>src/errors.js</code>:</p><ul><li><code>HttpError extends Error</code> с полем <code>status</code>;</li><li><code>ValidationError extends Error</code>;</li><li><code>validateQuery(query)</code> — обрезает пробелы и возвращает запрос, а если в нём меньше двух символов или больше ста — бросает <code>ValidationError</code> с понятным текстом;</li><li><code>errorMessage(error)</code> — превращает любую ошибку в текст для пользователя: для <code>ValidationError</code> — её сообщение, для <code>HttpError</code> — «Сервис поиска недоступен, попробуйте позже», для <code>TypeError</code> (так <code>fetch</code> сообщает об обрыве сети) — «Нет соединения с интернетом», для остального — «Что-то пошло не так».</li></ul>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export class HttpError extends Error {
+  constructor(status, message = `Сервер ответил ${status}`) {
+    super(message);
+    this.name = 'HttpError';
+    this.status = status;
+  }
+}
+
+export class ValidationError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'ValidationError';
+  }
+}
+
+export function validateQuery(query) {
+  const clean = query.trim();
+  if (clean.length &lt; 2) throw new ValidationError('Введите хотя бы два символа');
+  if (clean.length &gt; 100) throw new ValidationError('Слишком длинный запрос');
+  return clean;
+}
+
+export function errorMessage(error) {
+  if (error instanceof ValidationError) return error.message;
+  if (error instanceof HttpError) return 'Сервис поиска недоступен, попробуйте позже';
+  if (error instanceof TypeError) return 'Нет соединения с интернетом';
+  return 'Что-то пошло не так';
+}</code></pre><p><code>this.name</code> меняет заголовок ошибки в консоли: вместо <code>Error: …</code> будет <code>HttpError: …</code>. <code>instanceof</code> работает и для подклассов, поэтому порядок проверок в <code>errorMessage</code> важен, если один класс наследует другой. Пользователю не показываем <code>error.message</code> сетевых ошибок: «Failed to fetch» ему ничего не скажет. В TypeScript-версии (шаг 6) поле <code>status</code> объявляется отдельно и становится <code>readonly</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

@@ -71,4 +71,57 @@ export const fibCalls = () =&gt; calls;</code></pre>
 const init = once(() =&gt; 42);
 init(); // 42, функция выполнилась
 init(); // 42, из памяти</code></pre>
+<h3 id="fp-exam2-step">Шаг к контрольной: Фильтры и сортировка полки — чистые функции</h3>
+<div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
+<article class="task" id="fp-exam-16" data-task="fp-basics/fp-exam-16">
+<h4>Шаг 16. Фильтры и сортировка полки — чистые функции <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>На экране полки нужны фильтр «все / хочу прочитать / прочитанные», поиск по названию и автору и сортировка «недавние / по названию / по году». Создайте <code>src/shelf-utils.ts</code> из чистых функций, которые <b>не меняют</b> входной массив:</p><ul><li><code>filterByStatus(items, status)</code>;</li><li><code>filterByText(items, text)</code> — без учёта регистра, по названию и авторам;</li><li><code>sortBooks(items, key)</code> — книги без года идут в конец;</li><li><code>shelfStats(items)</code> — <code>{ total, read, byDecade }</code>, где <code>byDecade</code> — пары «десятилетие → число книг» по возрастанию.</li></ul><p>Экран полки — композиция: <code>sortBooks(filterByText(filterByStatus(list, s), t), k)</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>import type { ShelfItem } from './types.ts';
+
+export type Status = 'all' | 'read' | 'unread';
+export type SortKey = 'added' | 'title' | 'year';
+
+export const filterByStatus = (items: readonly ShelfItem[], status: Status): ShelfItem[] =&gt;
+  status === 'all' ? [...items] : items.filter((item) =&gt; item.read === (status === 'read'));
+
+export const filterByText = (items: readonly ShelfItem[], text: string): ShelfItem[] =&gt; {
+  const needle = text.trim().toLowerCase();
+  if (needle === '') return [...items];
+  return items.filter((item) =&gt;
+    [item.title, ...item.authors].some((s) =&gt; s.toLowerCase().includes(needle)),
+  );
+};
+
+const comparators: Record&lt;SortKey, (a: ShelfItem, b: ShelfItem) =&gt; number&gt; = {
+  added: (a, b) =&gt; b.addedAt.localeCompare(a.addedAt),
+  title: (a, b) =&gt; a.title.localeCompare(b.title, 'ru'),
+  year: (a, b) =&gt; (a.year ?? Infinity) - (b.year ?? Infinity),
+};
+
+export const sortBooks = (items: readonly ShelfItem[], key: SortKey): ShelfItem[] =&gt;
+  items.toSorted(comparators[key]);
+
+export interface ShelfStats {
+  total: number;
+  read: number;
+  byDecade: [decade: number, count: number][];
+}
+
+export function shelfStats(items: readonly ShelfItem[]): ShelfStats {
+  const decades = new Map&lt;number, number&gt;();
+  for (const item of items) {
+    if (item.year === undefined) continue;
+    const decade = Math.floor(item.year / 10) * 10;
+    decades.set(decade, (decades.get(decade) ?? 0) + 1);
+  }
+  return {
+    total: items.length,
+    read: items.filter((item) =&gt; item.read).length,
+    byDecade: [...decades].toSorted(([a], [b]) =&gt; a - b),
+  };
+}</code></pre><p><code>toSorted</code> (ES2023) возвращает новый массив, в отличие от <code>sort</code>, который меняет исходный. Это важно: <code>shelf.list()</code> отдаёт копию, но привычка не мутировать входные данные спасает от трудноуловимых багов. Компараторы собраны в объект по ключу — вместо <code>switch</code>. <code>Infinity</code> для книг без года отправляет их в конец. Чистые функции не зависят от DOM и времени, поэтому тестируются одной строкой — это следующий шаг.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

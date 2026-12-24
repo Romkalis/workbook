@@ -1,0 +1,34 @@
+<section id="jx2-intro">
+<h2>Что нужно сделать</h2>
+<p>Одностраничное приложение для тех, кто любит читать. Три экрана:</p>
+<ul>
+<li><b>Поиск</b> (<code>#/search?q=…</code>). Поле ввода, результаты появляются через 400 мс после последней нажатой клавиши. Пока идёт запрос — мигающие заглушки карточек. На карточке — обложка, название, авторы, год и кнопка «На полку» / «Убрать с полки».</li>
+<li><b>Моя полка</b> (<code>#/shelf</code>). Книги, которые вы сохранили. Галочка «прочитана», фильтр по статусу, поиск по названию и автору, сортировка, строка «На полке 5, прочитано 2». Полка не пропадает после перезагрузки.</li>
+<li><b>Книга</b> (<code>#/book/OL676009W</code>). Карточка книги и ссылка на её страницу на Open Library.</li>
+</ul>
+<p>Данные — из <a href="https://openlibrary.org/developers/api">Open Library Search API</a>: бесплатно, без ключа, CORS разрешён. Пример запроса: <code>https://openlibrary.org/search.json?q=булгаков&amp;fields=key,title,author_name,first_publish_year,cover_i&amp;limit=12</code>. Обложки: <code>https://covers.openlibrary.org/b/id/&lt;cover_i&gt;-M.jpg</code>.</p>
+<p>Стек: Vite, TypeScript без <code>any</code>, Vitest. Фреймворков нет — DOM строится руками. Это важно: в третьем этапе React будет делать то же самое за вас, и вы будете понимать, что именно.</p>
+<h3 id="jx2-steps">Из каких шагов складывается</h3>
+<p>Каждый урок второго этапа заканчивается блоком «Шаг к контрольной». Если вы делали их по порядку, приложение уже готово. Если нет — идите по таблице.</p>
+<div class="tbl"><table><thead><tr><th>Шаг</th><th>Что делаем</th></tr></thead><tbody><tr><td>1</td><td><a href="/lessons/how-browsers-work#hbw-exam-1">Vite, разметка, DCL и FCP</a></td></tr><tr><td>2</td><td><a href="/lessons/classes-prototypes#cp-exam-2">класс Shelf</a></td></tr><tr><td>3</td><td><a href="/lessons/error-handling#eh-exam-3">HttpError, ValidationError</a></td></tr><tr><td>4</td><td><a href="/lessons/async-js#as-exam-4">searchBooks</a></td></tr><tr><td>5</td><td><a href="/lessons/eventloop-animation#el-exam-5">debounce и скелетон</a></td></tr><tr><td>6</td><td><a href="/lessons/typescript-basic#ts-exam-6">переезд на TypeScript</a></td></tr><tr><td>7</td><td><a href="/lessons/design-patterns#patterns-exam-7">Наблюдатель</a></td></tr><tr><td>8</td><td><a href="/lessons/typescript-advanced#advanced-exam-8">дженерики и размеченное объединение</a></td></tr><tr><td>9</td><td><a href="/lessons/restful-api#rest-exam-9">URLSearchParams, fields, page</a></td></tr><tr><td>10</td><td><a href="/lessons/country-search#cs-exam-10">AbortController против гонки</a></td></tr><tr><td>11</td><td><a href="/lessons/web-storage#ws-exam-11">localStorage с проверкой данных</a></td></tr><tr><td>12</td><td><a href="/lessons/web-security#sec-exam-12">textContent и CSP</a></td></tr><tr><td>13</td><td><a href="/lessons/news-api#news-exam-13">сетка и ленивые обложки</a></td></tr><tr><td>14</td><td><a href="/lessons/single-page-application#spa-exam-14">hash-роутер</a></td></tr><tr><td>15</td><td><a href="/lessons/code-review#review-exam-15">ревью своего PR</a></td></tr><tr><td>16</td><td><a href="/lessons/fp-basics#fp-exam-16">чистые функции полки</a></td></tr><tr><td>17</td><td><a href="/lessons/testing-intro#ti-exam-17">Vitest</a></td></tr><tr><td>18</td><td><a href="/lessons/ci-cd#ci-exam-18">GitHub Actions и Pages</a></td></tr><tr><td>19</td><td><a href="/lessons/testing#testing-exam-19">моки fetch, таймеры, jsdom</a></td></tr><tr><td>20</td><td><a href="/lessons/bulls-and-cows#bc-exam-20">DESIGN.md</a></td></tr><tr><td>21</td><td><a href="/lessons/scrum-kanban#sk-exam-21">Kanban-доска и спринт</a></td></tr></tbody></table></div>
+<p>Итоговая структура:</p>
+<pre><code>shelf/
+  index.html                 каркас и Content-Security-Policy
+  vite.config.ts             base: './' для GitHub Pages
+  .github/workflows/ci.yml   тесты, сборка, деплой
+  DESIGN.md
+  src/
+    types.ts       Book, ShelfItem, ответ Open Library
+    errors.ts      HttpError, ValidationError, тексты ошибок
+    api.ts         buildSearchUrl, toBook, searchBooks, createSearcher
+    debounce.ts
+    emitter.ts     createEmitter — наблюдатель с типами
+    shelf.ts       класс Shelf
+    storage.ts     loadShelf, saveShelf
+    shelf-utils.ts фильтры, сортировка, статистика
+    router.ts      Route, parseRoute, startRouter
+    view.ts        el, renderCard, renderList, renderSkeleton
+    main.ts        сборка экранов
+    style.css
+  tests/           api, shelf, utils, dom</code></pre>
+</section>

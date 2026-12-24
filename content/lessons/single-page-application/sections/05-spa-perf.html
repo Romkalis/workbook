@@ -43,4 +43,38 @@
 </article>
 <h3 id="spa-markup">Создание разметки на JS</h3>
 <p>Без фреймворка разметку собирают через <code>document.createElement</code> или <code>&lt;template&gt;</code>. Удобна маленькая функция-помощник <code>el(tag, props, ...children)</code>, которая создаёт элемент, ставит свойства и добавляет детей; её вариант есть в дополнительных материалах модуля. Данные вставляются как текст, а не через <code>innerHTML</code> — см. урок <a href="/lessons/dom-basics">DOM</a> и <a href="/lessons/web-security#sec-xss-defense">Web Security</a>.</p>
+<h3 id="spa-exam2-step">Шаг к контрольной: Роутер на hash</h3>
+<div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
+<article class="task" id="spa-exam-14" data-task="single-page-application/spa-exam-14">
+<h4>Шаг 14. Роутер на hash <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Три экрана — поиск, полка и страница книги — переключаются без перезагрузки. Напишите <code>src/router.ts</code>:</p><ul><li><code>parseRoute(hash)</code> превращает <code>#/search?q=вий</code>, <code>#/shelf</code>, <code>#/book/OL123W</code> в объект <code>Route</code> из шага 8; всё остальное — <code>not-found</code>;</li><li><code>startRouter(onRoute)</code> слушает <code>hashchange</code> и сразу вызывает <code>onRoute</code> для текущего адреса.</li></ul><p>Активная ссылка в навигации получает <code>aria-current="page"</code>. Запрос поиска пишется в адрес через <code>history.replaceState</code>, чтобы ссылкой на результаты можно было поделиться, а кнопка «Назад» не проходила по каждой букве.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export type Route =
+  | { name: 'search'; query: string }
+  | { name: 'shelf' }
+  | { name: 'book'; id: string }
+  | { name: 'not-found' };
+
+export function parseRoute(hash: string): Route {
+  const [path = '', queryString = ''] = hash.replace(/^#/, '').split('?');
+  const parts = path.split('/').filter(Boolean);
+  if (parts.length === 0 || (parts[0] === 'search' &amp;&amp; parts.length === 1)) {
+    return { name: 'search', query: new URLSearchParams(queryString).get('q') ?? '' };
+  }
+  if (parts[0] === 'shelf' &amp;&amp; parts.length === 1) return { name: 'shelf' };
+  if (parts[0] === 'book' &amp;&amp; parts.length === 2 &amp;&amp; /^OL\d+W$/.test(parts[1])) {
+    return { name: 'book', id: parts[1] };
+  }
+  return { name: 'not-found' };
+}
+
+export function startRouter(onRoute: (route: Route) =&gt; void): () =&gt; void {
+  const handler = () =&gt; onRoute(parseRoute(location.hash));
+  window.addEventListener('hashchange', handler);
+  handler();
+  return () =&gt; window.removeEventListener('hashchange', handler);
+}</code></pre><p>Hash-роутер не требует настройки сервера: всё после <code>#</code> браузер не отправляет на сервер, и GitHub Pages всегда отдаёт один <code>index.html</code>. С History API (<code>/book/OL1W</code> без решётки) прямой заход по ссылке дал бы 404 на Pages. Регулярное выражение <code>/^OL\d+W$/</code> отсекает мусор в адресе — строка из URL тоже недоверенные данные. <code>replaceState</code> меняет адрес без новой записи в истории, <code>pushState</code> — с новой.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>
