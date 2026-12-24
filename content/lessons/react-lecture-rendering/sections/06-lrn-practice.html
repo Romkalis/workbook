@@ -1,0 +1,35 @@
+<section id="lrn-practice">
+<h2>Практика</h2>
+<article class="task" id="lrn-t-choose" data-task="react-lecture-rendering/lrn-t-choose">
+<h4>Задача 1. Выберите способ рендера <span class="lvl">★☆☆ разминка</span></h4>
+<p>Для каждой страницы выберите CSR, SSR, SSG или ISR: лендинг курса; страница товара, цена которого меняется раз в час; личный кабинет с настройками; лента «сейчас в эфире», разная для каждого запроса.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<div class="tbl"><table><thead><tr><th>Страница</th><th>Способ</th><th>Почему</th></tr></thead><tbody>
+<tr><td>Лендинг</td><td>SSG</td><td>одинаков для всех, меняется только с новой версией сайта</td></tr>
+<tr><td>Товар</td><td>ISR</td><td>собран заранее и пересобирается раз в час, поисковик видит готовый HTML</td></tr>
+<tr><td>Кабинет</td><td>CSR</td><td>закрыт входом, поисковику не нужен, всё зависит от пользователя</td></tr>
+<tr><td>Лента «сейчас»</td><td>SSR</td><td>каждый запрос даёт свой ответ, заранее не собрать</td></tr>
+</tbody></table></div>
+<p>Однозначного ответа тут нет: кабинет можно делать и на SSR. Важно уметь объяснить, когда готов HTML и кому он нужен.</p>
+</div></details>
+</article>
+<article class="task" id="lrn-t-handler" data-task="react-lecture-rendering/lrn-t-handler">
+<h4>Задача 2. Найдите ошибку <span class="lvl">★★☆ основа</span></h4>
+<p>Страница <code>app/bug/page.tsx</code> не собирается. Почему и как исправить?</p>
+<pre><code>export default function Page() {
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;Книга&lt;/h1&gt;
+      &lt;button type="button" onClick={() =&gt; console.log('лайк')}&gt;
+        Нравится
+      &lt;/button&gt;
+    &lt;/main&gt;
+  );
+}</code></pre>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Мы собрали эту страницу в Next.js 16.5.3, и сборка остановилась с ошибкой:</p>
+<pre><code>Error: Event handlers cannot be passed to Client Component props.</code></pre>
+<p>Файл без <code>'use client'</code> — серверный компонент. Его код в браузер не попадает, поэтому функцию-обработчик некуда отправить. Исправление: вынести кнопку в отдельный клиентский файл, как <code>LikeButton</code> выше, а заголовок оставить серверным. Ставить <code>'use client'</code> на всю страницу тоже сработает, но тогда весь её код уедет в браузер.</p>
+</div></details>
+</article>
+</section>

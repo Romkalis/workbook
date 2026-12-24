@@ -1,0 +1,72 @@
+<section id="lq-practice">
+<h2>Практика</h2>
+<article class="task" id="lq-t-enabled" data-task="react-lecture-queries/lq-t-enabled">
+<h4>Задача 1. Книга по id и кнопка «Повторить» <span class="lvl">★★☆ основа</span></h4>
+<p>Компонент <code>BookDetails</code> получает <code>id</code> или <code>null</code>. Пока книга не выбрана, запрос уходить не должен. Если сервер ответил ошибкой, покажите кнопку «Повторить».</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>async function getBook(id: number): Promise&lt;Book&gt; {
+  const res = await fetch(`https://api.example.com/books/${id}`);
+  if (!res.ok) throw new Error(`Статус ${res.status}`);
+  return res.json();
+}
+
+export function BookDetails({ id }: { id: number | null }) {
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ['books', id],
+    queryFn: () =&gt; getBook(id as number),
+    enabled: id !== null,
+  });
+
+  if (id === null) return &lt;p&gt;Выберите книгу&lt;/p&gt;;
+  if (isError) {
+    return (
+      &lt;p role="alert"&gt;
+        Не удалось загрузить.{' '}
+        &lt;button type="button" onClick={() =&gt; refetch()}&gt;
+          Повторить
+        &lt;/button&gt;
+      &lt;/p&gt;
+    );
+  }
+  if (isPending) return &lt;p&gt;Загрузка…&lt;/p&gt;;
+  return &lt;h2&gt;{data.title}&lt;/h2&gt;;
+}</code></pre>
+<p><code>enabled: id !== null</code> — запрос выключен, пока нет id: без этого ушёл бы запрос на <code>/books/null</code>. Ключ <code>['books', id]</code> включает id, поэтому у каждой книги своя запись в кеше. <code>refetch()</code> из результата <code>useQuery</code> запускает запрос заново. <code>id as number</code> безопасно: при <code>null</code> функция не вызывается.</p>
+<p>Тест проверяет оба случая: без id <code>fetch</code> не вызывается, а после ответа 500 щелчок по «Повторить» показывает книгу.</p>
+<pre><code>  it('без id запрос не уходит', () =&gt; {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithClient(&lt;BookDetails id={null} /&gt;);
+    expect(screen.getByText('Выберите книгу')).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('после ошибки кнопка «Повторить» загружает книгу', async () =&gt; {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 500 }))
+      .mockResolvedValueOnce(Response.json({ id: 7, title: 'Дюна' }));
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithClient(&lt;BookDetails id={7} /&gt;);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось загрузить');
+    await user.click(screen.getByRole('button', { name: 'Повторить' }));
+    expect(await screen.findByRole('heading', { name: 'Дюна' })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.com/books/7');
+  });
+});</code></pre>
+</div></details>
+</article>
+<article class="task" id="lq-t-tags" data-task="react-lecture-queries/lq-t-tags">
+<h4>Задача 2. Удаление в RTK Query <span class="lvl">★☆☆ разминка</span></h4>
+<p>Добавьте в <code>booksApi</code> мутацию удаления книги так, чтобы список обновился сам.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>deleteBook: build.mutation&lt;void, number&gt;({
+  query: (id) =&gt; ({ url: `/books/${id}`, method: 'DELETE' }),
+  invalidatesTags: ['Books'],
+}),</code></pre>
+<p>Мутация говорит «я испортила Books», и запрос списка с тегом Books уходит заново, как после добавления. Хук появится сам: <code>useDeleteBookMutation</code>. Этот фрагмент повторяет проверенную мутацию <code>addBook</code> и отдельно не запускался.</p>
+</div></details>
+</article>
+</section>
