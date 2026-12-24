@@ -82,4 +82,46 @@ export default async function NowPage() {
 </tbody></table></div>
 <p>Ещё одно правило из статьи: если клиентский файл импортирует серверный компонент, тот сам станет клиентским. Чтобы он остался серверным, его передают через <code>children</code>. Если состояние нужно высоко (например, тема), выносят его в маленький клиентский провайдер и передают серверные части через <code>children</code>.</p>
 <details class="q"><summary>Проверьте себя: на странице одна кнопка «В корзину». Куда поставить <code>'use client'</code>?</summary><div class="a"><p>В файл самой кнопки. Если поставить на всю страницу, весь её код уйдёт в браузер, и пропадёт выигрыш серверных компонентов.</p></div></details>
+<h3 id="lrn-scratch">RSC с нуля: как это устроено внутри</h3>
+<p>Самый длинный материал модуля — <a href="https://github.com/reactwg/server-components/discussions/5">«RSC From Scratch»</a> Дэна Абрамова (2023). Он берёт блог в стиле 2003 года, где сервер склеивает HTML из строк, и шаг за шагом добавляет идеи React:</p>
+<ol>
+<li><b>JSX вместо строк.</b> JSX — это просто дерево объектов. Пишем функцию, которая превращает его в HTML-строку. Это SSR, ещё не RSC.</li>
+<li><b>Компоненты.</b> Если <code>type</code> — функция, вызываем её с пропсами и рендерим результат.</li>
+<li><b>Маршруты.</b> Общий макет с <code>children</code>, выбор страницы по адресу, 404.</li>
+<li><b>Асинхронные компоненты.</b> Компонент сам читает файл через <code>await</code>, рендерер ждёт его.</li>
+<li><b>Сохранить состояние при переходе.</b> Если заменять HTML целиком, текст в поле ввода пропадает. Поэтому сервер присылает не HTML, а само дерево JSX в виде JSON, и React в браузере аккуратно применяет разницу. Это и есть серверные компоненты: они выполнились на сервере, в браузер пришёл только результат.</li>
+</ol>
+<p>Вот шаги 1, 2 и 4 одной функцией. Мы запустили её в Node.js с React 19.3: она вызывает асинхронный компонент и экранирует текст.</p>
+<pre><code>// render.mjs
+import { createElement as h } from 'react';
+
+function escapeHtml(text) {
+  return String(text).replaceAll('&amp;', '&amp;amp;').replaceAll('&lt;', '&amp;lt;').replaceAll('&gt;', '&amp;gt;');
+}
+
+async function renderJSXToHTML(jsx) {
+  if (typeof jsx === 'string' || typeof jsx === 'number') return escapeHtml(jsx);
+  if (jsx == null || typeof jsx === 'boolean') return '';
+  if (Array.isArray(jsx)) return (await Promise.all(jsx.map(renderJSXToHTML))).join('');
+  if (typeof jsx.type === 'function') {
+    // Компонент: вызываем его (можно async) и рендерим то, что он вернул
+    return renderJSXToHTML(await jsx.type(jsx.props));
+  }
+  // Обычный тег: &lt;tag&gt;дети&lt;/tag&gt;
+  const { children, ...attrs } = jsx.props;
+  const attrText = Object.entries(attrs)
+    .map(([name, value]) =&gt; ` ${name}="${escapeHtml(value)}"`)
+    .join('');
+  return `&lt;${jsx.type}${attrText}&gt;${await renderJSXToHTML(children)}&lt;/${jsx.type}&gt;`;
+}
+
+async function Post({ id }) {
+  // как будто читаем файл с диска
+  const title = await Promise.resolve(`Пост №${id}`);
+  return h('article', null, h('h2', null, title), h('p', null, 'Текст &lt;без&gt; тегов'));
+}
+
+console.log(await renderJSXToHTML(h('main', { class: 'blog' }, h(Post, { id: 1 }))));</code></pre>
+<pre><code>&lt;main class="blog"&gt;&lt;article&gt;&lt;h2&gt;Пост №1&lt;/h2&gt;&lt;p&gt;Текст &amp;lt;без&amp;gt; тегов&lt;/p&gt;&lt;/article&gt;&lt;/main&gt;</code></pre>
+<p>Код учебный: в нём нет обработки событий, <code>className</code> и потоковой отправки. Для задания это читать необязательно, но после него «серверный компонент» перестаёт быть магией: это функция, которую вызвали на сервере, а в браузер ушёл её результат.</p>
 </section>
