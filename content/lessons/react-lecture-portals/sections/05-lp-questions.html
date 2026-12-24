@@ -1,0 +1,8 @@
+<section id="lp-questions">
+<h2>Вопросы для кросс-чека</h2>
+<details class="q"><summary>Что такое портал и зачем он нужен?</summary><div class="a"><p>Способ нарисовать компонент в другой DOM-элемент, сохранив его место в дереве React. Нужен для модалок, подсказок, уведомлений, которые не должны обрезаться <code>overflow</code> и перекрываться чужим z-index.</p></div></details>
+<details class="q"><summary>Почему модалка с z-index 1000 может оказаться под блоком с z-index 2?</summary><div class="a"><p>Её родитель создаёт контекст наложения с меньшим z-index, и 1000 действует только внутри него.</p></div></details>
+<details class="q"><summary>Куда всплывает клик из портала?</summary><div class="a"><p>К React-родителям в JSX, хотя в DOM модалка лежит в другом месте.</p></div></details>
+<details class="q"><summary>Видит ли компонент в портале контекст?</summary><div class="a"><p>Да, контекст работает по дереву React.</p></div></details>
+<details class="q"><summary>Что даёт <code>dialog.showModal()</code> по сравнению с div?</summary><div class="a"><p>Фокус внутри окна, Escape, недоступность фона, верхний слой без z-index.</p></div></details>
+</section>

@@ -1,0 +1,12 @@
+<section id="lp-a11y">
+<h2>Доступность модалки</h2>
+<p>В видео этого нет, но модуль отдельно требует доступности и ссылается на <a href="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/">шаблон Dialog из WAI-ARIA</a>. Минимальный список:</p>
+<div class="tbl"><table><thead><tr><th>Требование</th><th>Как сделать</th><th>В нашем примере</th></tr></thead><tbody>
+<tr><td>Окно названо</td><td><code>aria-label</code> или <code>aria-labelledby</code> на заголовок</td><td>да</td></tr>
+<tr><td>Закрывается по Escape</td><td>обработчик <code>keydown</code></td><td>да</td></tr>
+<tr><td>Фокус переходит в окно при открытии и возвращается на кнопку после закрытия</td><td><code>ref.focus()</code> в эффекте</td><td>нет, см. ниже</td></tr>
+<tr><td>Tab не уходит за пределы окна</td><td>«ловушка фокуса» (focus trap)</td><td>нет, см. ниже</td></tr>
+<tr><td>Остальная страница недоступна</td><td>атрибут <code>inert</code> на <code>#root</code></td><td>нет, см. ниже</td></tr>
+</tbody></table></div>
+<div class="note"><b>Короткий путь: нативный <code>showModal()</code></b><p>Если открыть <code>&lt;dialog&gt;</code> методом <code>dialogRef.current.showModal()</code>, браузер сам переносит фокус, держит его внутри, закрывает по Escape, делает остальную страницу недоступной и рисует окно в «верхнем слое» поверх любых z-index. Тогда портал для борьбы с z-index не нужен. Его разбор — в <a href="/lessons/react-advanced-hooks#ah-modal">уроке Task 5</a>. Портал всё ещё полезен для подсказок, выпадающих списков и уведомлений.</p></div>
+</section>

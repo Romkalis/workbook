@@ -1,0 +1,14 @@
+<section id="lp-problem">
+<h2>Проблема: модалка под соседним блоком</h2>
+<p>Кайл начинает с простой модалки: состояние <code>isOpen</code>, кнопка «Открыть», компонент <code>Modal</code>, который возвращает <code>null</code>, если закрыт. Стили: <code>position: fixed</code>, центр экрана через <code>top: 50%; left: 50%; transform: translate(-50%, -50%)</code>, затемнение на весь экран и <code>z-index: 1000</code>, «чтобы было поверх всего».</p>
+<p>И тут красный блок с соседней части страницы оказывается <b>поверх</b> затемнения, хотя у него <code>z-index: 2</code>, а у модалки 1000. Почему?</p>
+<figure class="dg"><div class="dg-title">Почему z-index: 1000 проигрывает z-index: 2</div>
+<ol class="seqlist" aria-hidden="true">
+<li class="card lit" style="--i:0"><span class="hd">div.wrapper { position: relative; z-index: 1 }</span><span class="ln">создаёт свой «слой» — контекст наложения</span></li>
+<li class="card lit no" style="--i:1"><span class="hd">  └ Modal { z-index: 1000 }</span><span class="ln">1000 считается только внутри слоя wrapper</span></li>
+<li class="card lit" style="--i:2"><span class="hd">div.other { position: relative; z-index: 2 }</span><span class="ln">сравнивается с wrapper: 2 &gt; 1 — other сверху</span></li>
+<li class="card lit" style="--i:3"><span class="hd">createPortal(Modal, document.body)</span><span class="ln">модалка в конце body, вне wrapper: её 1000 побеждает</span></li>
+</ol>
+<figcaption>Элемент с <code>position</code> и <code>z-index</code> создаёт контекст наложения: всё внутри него соревнуется только друг с другом. Модалка внутри обёртки с <code>z-index: 1</code> не поднимется выше соседа с <code>z-index: 2</code>, какой бы большой ни был её собственный z-index. Портал переносит её в другое место документа, где её никто не ограничивает.</figcaption></figure>
+<p>Кайл говорит: «вам не нужно знать, что такое контекст наложения» — но мы советуем знать (из общих знаний), это частый вопрос на собеседованиях. Повторить можно в <a href="/lessons/positioning-flex#pf-zindex">уроке о позиционировании</a>.</p>
+</section>
