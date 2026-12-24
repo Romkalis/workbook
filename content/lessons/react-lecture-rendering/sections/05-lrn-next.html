@@ -53,4 +53,12 @@ export function ClientOnly() {
 <tr><td>TanStack Start</td><td>фреймворк на основе TanStack Router</td></tr>
 </tbody></table></div>
 <p>Все три — дополнительные материалы модуля; для Task 8 требуется Next.js.</p>
+<h3 id="lrn-mistakes">Частые ошибки</h3>
+<div class="warn"><ul>
+<li><b><code>'use client'</code> на всю страницу</b> — весь её код уходит в браузер, выигрыш серверных компонентов пропадает. Клиентской делают только интерактивную часть.</li>
+<li><b><code>window</code> или <code>localStorage</code> в теле компонента</b> — на сервере их нет: сборка падает с <code>window is not defined</code>. Читайте в эффекте или грузите компонент с <code>ssr: false</code>.</li>
+<li><b>Разный HTML на сервере и в браузере</b> — <code>Date.now()</code> или случайные числа в рендере дают ошибку гидратации.</li>
+<li><b>Секреты в клиентском компоненте</b> — всё, что импортирует файл с <code>'use client'</code>, видно в браузере. Ключи API — только в серверном коде.</li>
+<li><b><code>params</code> без <code>await</code></b> — в Next.js 15+ <code>params</code> — промис.</li>
+</ul><p>Список составлен из общих знаний и типичных замечаний на кросс-чеке.</p></div>
 </section>

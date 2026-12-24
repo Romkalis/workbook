@@ -36,4 +36,11 @@
 </ul>
 <div class="warn"><p><b>Профилируйте и сборку, но особую.</b> В режиме разработки React медленнее из-за проверок и StrictMode. Но обычная production-сборка в Profiler ничего не пишет: нужна <b>профилирующая</b> сборка. В Vite добавьте в <code>vite.config.ts</code> подмену <code>resolve: { alias: { 'react-dom/client': 'react-dom/profiling' } }</code> и соберите проект; в Next.js — <code>next build --profile</code>. Это из документации React, в лекции не запускалось. Про отчёт — <a href="/lessons/react-performance#pf-profiler">урок Task 7</a>.</p></div>
 <details class="q"><summary>Проверьте себя: в профилировщике у компонента <code>Card</code> написано «The parent component rendered», а props не менялись. Что можно сделать?</summary><div class="a"><p>Обернуть <code>Card</code> в <code>memo</code>: тогда он будет пропускать рендер, если props те же. Сначала убедитесь, что этот рендер действительно заметен по времени.</p></div></details>
+<h3 id="ld-mistakes">Частые ошибки</h3>
+<div class="warn"><ul>
+<li><b>Замер производительности в режиме разработки</b> — dev-сборка медленнее и рендерит дважды в StrictMode. Итоговые цифры снимают на production-сборке.</li>
+<li><b>Оптимизация без замера</b> — <code>memo</code> и <code>useMemo</code> «на всякий случай» усложняют код и не всегда ускоряют.</li>
+<li><b><code>console.log</code> вместо точки останова</b> — лог показывает значение «потом», а отладчик — всё состояние в момент остановки.</li>
+<li><b>Забытый <code>debugger</code> в коммите</b> — сборка остановится у каждого, у кого открыты инструменты разработчика.</li>
+</ul><p>Список составлен из общих знаний и типичных замечаний на кросс-чеке.</p></div>
 </section>
