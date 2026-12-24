@@ -79,4 +79,111 @@
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<article class="task" id="mq-t-burger" data-task="media-queries/mq-t-burger">
+<h4>Задача 8. Иконка меню из трёх полосок <span class="lvl">★★☆ практика</span></h4>
+<p>Нарисуйте кнопку-«гамбургер» без картинок: одна кнопка, внутри один <code>span</code>, три полоски. Кнопка должна быть доступной: читалка экрана должна произнести «Открыть меню».</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>&lt;button class="burger" type="button" aria-label="Открыть меню" aria-expanded="false"&gt;
+  &lt;span class="burger__line"&gt;&lt;/span&gt;
+&lt;/button&gt;</code></pre>
+<pre><code>.burger {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.burger__line,
+.burger__line::before,
+.burger__line::after {
+  position: absolute;
+  left: 8px;
+  width: 24px;
+  height: 3px;
+  border-radius: 2px;
+  background: #2b2118;
+}
+
+.burger__line {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.burger__line::before,
+.burger__line::after {
+  content: "";
+  left: 0;
+}
+
+.burger__line::before { top: -8px; }
+.burger__line::after { top: 8px; }</code></pre>
+<p>Средняя полоска — сам <code>span</code>, верхняя и нижняя — его <code>::before</code> и <code>::after</code>. В вебинаре псевдоэлемент «не появлялся», потому что забыли <code>content: ""</code>: без него <code>::before</code> не рисуется. <code>top: 50%; transform: translateY(-50%)</code> ставит полоску ровно по центру. В вебинаре иконка была на <code>span</code> — но нажимаемое должно быть <code>button</code>, иначе с клавиатуры его не достать. <code>aria-expanded</code> позже будет переключать JavaScript. Проверено в Chrome: три полоски по 3 px через 8 px.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="mq-t-orient" data-task="media-queries/mq-t-orient">
+<h4>Задача 9. Цвет по ориентации и печати <span class="lvl">★☆☆ разминка</span></h4>
+<p>Сделайте заголовок зелёным, когда окно шире, чем выше, и синим — когда наоборот. При печати страницы фон должен быть белым, а меню — скрыто. Проверьте, меняя размер окна и открыв предпросмотр печати (Ctrl+P).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>@media (orientation: landscape) { h1 { color: green; } }
+@media (orientation: portrait)  { h1 { color: blue; } }
+
+@media print {
+  body { background: white; }
+  nav { display: none; }
+}</code></pre>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="mq-exam-8" data-task="media-queries/mq-exam-8">
+<h4>Шаг 8. Адаптив лендинга <span class="lvl">★★★ шаг контрольной</span></h4>
+<p>Сделайте <a href="/lessons/layout-exam">лендинг</a> удобным на телефоне (mobile first), не ломая компьютерную версию:</p>
+<ul>
+<li>до 768 px карточки напитков — в колонку, форма — в одну колонку, первое фото галереи — обычного размера;</li>
+<li>от 768 px — как сейчас: карточки в ряд, форма в две колонки, большое первое фото;</li>
+<li>заголовок первого экрана плавно меняет размер от 2 до 3.5 rem;</li>
+<li>на ширине 360 px нет горизонтальной прокрутки.</li>
+</ul>
+<p>Проверьте в DevTools на 360, 768 и 1280 px. Закоммитьте: <code>style: add responsive layout</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>/* добавить в конец style.css */
+/* Шаг 8. Адаптив: сначала телефон, с 768px — планшет и компьютер */
+.cards {
+  flex-direction: column;
+}
+
+.form {
+  grid-template-columns: 1fr;
+}
+
+.gallery li:first-child {
+  grid-column: auto;
+  grid-row: auto;
+}
+
+.hero h1 {
+  font-size: clamp(2rem, 6vw, 3.5rem);
+}
+
+@media (width &gt;= 768px) {
+  .cards {
+    flex-direction: row;
+  }
+
+  .form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .gallery li:first-child {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+}</code></pre>
+<p>Сначала, вне медиазапроса, пишем мобильные значения — они перебивают раскладку из шагов 6 и 7, потому что стоят ниже. Затем <code>@media (width &gt;= 768px)</code> возвращает компьютерную раскладку. <code>clamp(2rem, 6vw, 3.5rem)</code> — «6% ширины окна, но не меньше 2 и не больше 3.5 rem». Мы проверили в Chrome: на 360 px ширина страницы равна ширине окна, на 1280 px карточки в ряд, в галерее пять колонок, форма в две колонки.</p>
+<p>В реальном проекте мобильные значения пишут сразу в базовых правилах, без «перебивания», — здесь так сделано, чтобы шаги можно было добавлять по одному. В Sass-версии (следующий шаг) это уже собрано правильно.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

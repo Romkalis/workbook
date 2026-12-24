@@ -36,4 +36,12 @@
 <li>Частые виновники: фиксированный <code>width</code>, длинные слова и URL, широкие таблицы и <code>pre</code> без <code>overflow-x: auto</code>, <code>100vw</code> (включает ширину полосы прокрутки), картинки без <code>max-width</code>.</li>
 <li>Проверять на настоящем телефоне — эмуляция не покажет реальный размер пальца и панели браузера.</li>
 </ul>
+<h3 id="mq-breakers">Что ломает адаптив чаще всего</h3>
+<ul>
+<li><b>Фиксированная ширина.</b> Обёртка <code>width: 1000px</code> на телефоне даёт горизонтальную прокрутку. Лечится <code>max-width: 1000px</code>: на широком экране — 1000, на узком — сжимается. Частый приём — обёртка <code>max-width: 1200px; margin: 0 auto; padding: 0 16px;</code>.</li>
+<li><b>Фиксированная высота.</b> В вебинарах Виктории Ворожун «Friday Live Coding» (<a href="https://www.youtube.com/watch?v=ZAde-IJAHzo">1</a>, <a href="https://www.youtube.com/watch?v=BJENQIX2e2o">2</a>, <a href="https://www.youtube.com/watch?v=fooyYgIuZe8">3</a>, <a href="https://www.youtube.com/watch?v=Qk2UGlFNKPE">4</a>) объясняют: если задать блоку <code>height</code>, а контент-менеджер добавит абзац, текст вылезет за край. Уберите <code>height</code> — в DevTools на вкладке Computed видно, что высота считается сама по содержимому.</li>
+<li><b>Длинная строка</b> (адрес, email) раздвигает блок. Либо перенос <code>overflow-wrap: anywhere</code>, либо обрезка с многоточием: <code>white-space: nowrap; overflow: hidden; text-overflow: ellipsis;</code>.</li>
+<li><b>Унаследованное выравнивание.</b> Блок «вдруг» по центру — потому что <code>text-align: center</code> пришёл от родителя. В DevTools → Computed щёлкните по свойству, и вы увидите, откуда оно.</li>
+</ul>
+<p>В DevTools можно добавить своё устройство: в режиме эмуляции Dimensions → Edit → Add custom device (ширина, высота, DPR). Кнопка поворота меняет ориентацию. Порядок работы из вебинаров: доделали блок на компьютере → сразу планшет → сразу телефон → следующий блок. Возвращаться и подчищать стили по ходу — нормально.</p>
 </section>
