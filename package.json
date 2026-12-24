@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "prebuild": "node scripts/pack-starters.mjs"
+    "prebuild": "node scripts/check-content.mjs && node scripts/pack-starters.mjs",
+    "check": "node scripts/check-content.mjs"
   },
   "dependencies": {
     "next": "^15.5.0",
