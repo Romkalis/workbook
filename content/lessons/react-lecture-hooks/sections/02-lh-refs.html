@@ -1,0 +1,82 @@
+<section id="lh-refs">
+<h2>useRef: память без перерисовки</h2>
+<p><code>useRef(начальное)</code> возвращает объект <code>{ current: начальное }</code>. React хранит его между рендерами, как состояние. Но есть два отличия от <code>useState</code>:</p>
+<div class="tbl"><table><thead><tr><th></th><th><code>useState</code></th><th><code>useRef</code></th></tr></thead><tbody>
+<tr><td>Изменение перерисовывает компонент</td><td>да</td><td>нет</td></tr>
+<tr><td>Как менять</td><td>сеттером</td><td>напрямую: <code>ref.current = 5</code></td></tr>
+<tr><td>Можно читать во время рендера</td><td>да</td><td>нет, только в обработчиках и эффектах</td></tr>
+<tr><td>Для чего</td><td>то, что видно на экране</td><td>служебное: id таймера, прошлое значение, DOM-элемент</td></tr>
+</tbody></table></div>
+<p>Пример: запомнить время прошлого клика. Само время на экран не выводится, его не нужно хранить в состоянии; на экран идёт только пауза между кликами.</p>
+<p>Второе применение — <b>ссылка на DOM-элемент</b>: <code>&lt;input ref={inputRef}&gt;</code>, и после рендера в <code>inputRef.current</code> лежит настоящий <code>&lt;input&gt;</code>. Так ставят фокус, прокручивают, измеряют.</p>
+
+<h3 id="lh-ref-prop">ref как проп и useImperativeHandle</h3>
+<p>В React 19 <code>ref</code> можно принять как обычный проп. Раньше для этого нужна была обёртка <code>forwardRef</code>, в старых статьях она встречается постоянно.</p>
+<p><code>useImperativeHandle(ref, () =&gt; ({ … }))</code> решает, <b>что</b> получит родитель по ref. Вместо целого <code>&lt;input&gt;</code> мы отдаём только два метода: <code>focus</code> и <code>clear</code>. Родитель не может случайно сломать поле, а мы можем поменять разметку внутри, не трогая родителя.</p>
+<p><code>useId()</code> выдаёт уникальный id для каждого экземпляра компонента. Два поля <code>SearchInput</code> на странице получат разные id, и <code>label</code> не перепутается. Не используйте <code>useId</code> для ключей списка: для этого нужны id из данных.</p>
+<pre><code>// src/refs.tsx
+import { useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
+
+export function ClickStats({ now = Date.now }: { now?: () =&gt; number }) {
+  const [count, setCount] = useState(0);
+  const lastClick = useRef&lt;number | null&gt;(null);
+  const [gap, setGap] = useState&lt;string&gt;('—');
+
+  function handleClick() {
+    const time = now();
+    if (lastClick.current !== null) setGap(`${time - lastClick.current} мс`);
+    lastClick.current = time;
+    setCount((c) =&gt; c + 1);
+  }
+
+  return (
+    &lt;p&gt;
+      &lt;button type="button" onClick={handleClick}&gt;
+        Клик
+      &lt;/button&gt;{' '}
+      Кликов: {count}, пауза: {gap}
+    &lt;/p&gt;
+  );
+}
+
+export type SearchHandle = { focus: () =&gt; void; clear: () =&gt; void };
+
+export function SearchInput({ ref, label }: { ref?: Ref&lt;SearchHandle&gt;; label: string }) {
+  const inputRef = useRef&lt;HTMLInputElement&gt;(null);
+  const id = useId();
+
+  useImperativeHandle(ref, () =&gt; ({
+    focus: () =&gt; inputRef.current?.focus(),
+    clear: () =&gt; {
+      if (inputRef.current) inputRef.current.value = '';
+    },
+  }));
+
+  return (
+    &lt;&gt;
+      &lt;label htmlFor={id}&gt;{label}&lt;/label&gt;
+      &lt;input id={id} ref={inputRef} /&gt;
+    &lt;/&gt;
+  );
+}
+
+export function SearchPanel() {
+  const searchRef = useRef&lt;SearchHandle&gt;(null);
+  return (
+    &lt;section&gt;
+      &lt;SearchInput ref={searchRef} label="Город" /&gt;
+      &lt;SearchInput label="Страна" /&gt;
+      &lt;button type="button" onClick={() =&gt; searchRef.current?.focus()}&gt;
+        К поиску
+      &lt;/button&gt;
+      &lt;button type="button" onClick={() =&gt; searchRef.current?.clear()}&gt;
+        Очистить
+      &lt;/button&gt;
+    &lt;/section&gt;
+  );
+}</code></pre>
+<details class="q"><summary>Проверьте себя: почему время прошлого клика лежит в ref, а не в useState?</summary><div class="a"><p>Оно не выводится на экран. Хранить его в состоянии — значит делать лишнюю перерисовку на каждый клик ради невидимого значения.</p></div></details>
+
+<h3 id="lh-layout">useLayoutEffect</h3>
+<p>Обычный <code>useEffect</code> запускается <em>после</em> того, как браузер нарисовал экран. Если эффект измеряет подсказку и сдвигает её, человек на долю секунды увидит её не на месте — «мигание». <code>useLayoutEffect</code> запускается <em>до</em> отрисовки: измерили, сдвинули, и только потом браузер показывает результат. Цена — он задерживает отрисовку, поэтому по умолчанию берите <code>useEffect</code>, а <code>useLayoutEffect</code> — только для измерений. В тестах на jsdom его не проверить: у jsdom нет настоящей раскладки, все размеры равны нулю.</p>
+</section>

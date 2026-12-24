@@ -1,0 +1,78 @@
+<section id="lh-concurrent">
+<h2>useDeferredValue и useTransition</h2>
+<p>Представьте поиск по 5000 товарам. Каждая буква в поле запускает фильтрацию и перерисовку большого списка, и ввод начинает «залипать». Конкурентные возможности React позволяют сказать: «поле важнее, список подождёт».</p>
+<figure class="dg"><div class="dg-title">Ввод «4» с useDeferredValue</div>
+<ol class="seqlist" aria-hidden="true">
+<li class="card lit" style="--i:0"><span class="hd">срочный рендер</span><span class="ln">query = "4", deferredQuery = "" — поле сразу показывает «4», список старый</span></li>
+<li class="card lit" style="--i:1"><span class="hd">фоновый рендер</span><span class="ln">deferredQuery = "4" — React считает новый список</span></li>
+<li class="card lit no" style="--i:2"><span class="hd">новая буква «49»</span><span class="ln">фоновый рендер для «4» прерывается и начинается для «49»</span></li>
+<li class="card lit" style="--i:3"><span class="hd">готово</span><span class="ln">список для «49» показан, старый пропал</span></li>
+</ol>
+<figcaption>Значение поля обновляется сразу, а «отложенная» копия догоняет его в фоне. Пока они различаются, список показывает старый результат (мы делаем его полупрозрачным). Если человек печатает дальше, недоделанный фоновый рендер выбрасывается. Ввод не ждёт тяжёлого списка.</figcaption></figure>
+<pre><code>// src/concurrent.tsx
+import { memo, useDeferredValue, useState, useSyncExternalStore } from 'react';
+
+const ITEMS = Array.from({ length: 5000 }, (_, i) =&gt; `Товар ${i + 1}`);
+
+const SlowList = memo(function SlowList({ query }: { query: string }) {
+  const visible = ITEMS.filter((item) =&gt; item.includes(query)).slice(0, 50);
+  return (
+    &lt;ul aria-label="Результаты"&gt;
+      {visible.map((item) =&gt; (
+        &lt;li key={item}&gt;{item}&lt;/li&gt;
+      ))}
+    &lt;/ul&gt;
+  );
+});
+
+export function DeferredSearch() {
+  const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
+  const isStale = query !== deferredQuery;
+  return (
+    &lt;section&gt;
+      &lt;input aria-label="Поиск товара" value={query} onChange={(e) =&gt; setQuery(e.target.value)} /&gt;
+      &lt;div style={{ opacity: isStale ? 0.5 : 1 }}&gt;
+        &lt;SlowList query={deferredQuery} /&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+  );
+}
+
+function subscribe(callback: () =&gt; void) {
+  window.addEventListener('online', callback);
+  window.addEventListener('offline', callback);
+  return () =&gt; {
+    window.removeEventListener('online', callback);
+    window.removeEventListener('offline', callback);
+  };
+}
+
+export function useOnlineStatus(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () =&gt; navigator.onLine,
+    () =&gt; true,
+  );
+}
+
+export function NetworkBadge() {
+  const online = useOnlineStatus();
+  return &lt;output&gt;{online ? 'В сети' : 'Нет сети'}&lt;/output&gt;;
+}</code></pre>
+<div class="tbl"><table><thead><tr><th></th><th><code>useDeferredValue(value)</code></th><th><code>useTransition()</code></th></tr></thead><tbody>
+<tr><td>Что откладывает</td><td>значение, которое пришло извне (проп, состояние)</td><td>само обновление состояния: <code>startTransition(() =&gt; setTab('x'))</code></td></tr>
+<tr><td>Как узнать, что идёт работа</td><td>сравнить <code>value !== deferred</code></td><td>флаг <code>isPending</code></td></tr>
+<tr><td>Пример</td><td>поиск по списку</td><td>переключение тяжёлой вкладки</td></tr>
+</tbody></table></div>
+<div class="warn"><p><b>Без <code>memo</code> не сработает.</b> Список обёрнут в <code>memo</code>: иначе он перерисовывался бы и в срочном рендере, и выигрыша бы не было. Это прямо сказано в <a href="https://react.dev/reference/react/useDeferredValue">документации useDeferredValue</a>. Это не замена задержке (debounce): запросы к серверу так не сократить.</p></div>
+
+<h3 id="lh-external">useSyncExternalStore</h3>
+<p>Есть данные, которые живут вне React: статус сети, размер окна, свой стор. Подписываться на них через <code>useEffect</code> + <code>useState</code> можно, но в конкурентном режиме экран может показать «половину старого, половину нового». <code>useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)</code> делает это правильно:</p>
+<ul>
+<li><code>subscribe(callback)</code> — подписаться на изменения и вернуть функцию отписки;</li>
+<li><code>getSnapshot()</code> — вернуть текущее значение (одинаковое, пока ничего не менялось);</li>
+<li><code>getServerSnapshot()</code> — значение при серверном рендере, где нет <code>navigator</code>.</li>
+</ul>
+<p>Так устроен и Zustand из <a href="/lessons/react-state">Task 3</a>: внутри он использует этот хук.</p>
+</section>

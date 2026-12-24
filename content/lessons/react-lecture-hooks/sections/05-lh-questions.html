@@ -1,0 +1,10 @@
+<section id="lh-questions">
+<h2>Вопросы для кросс-чека</h2>
+<details class="q"><summary>Чем useRef отличается от useState?</summary><div class="a"><p>Изменение ref не перерисовывает компонент, менять можно напрямую. Ref — для служебных значений и DOM, state — для того, что на экране.</p></div></details>
+<details class="q"><summary>Что изменилось с ref в React 19?</summary><div class="a"><p>ref принимается как обычный проп, forwardRef больше не нужен.</p></div></details>
+<details class="q"><summary>Зачем useImperativeHandle?</summary><div class="a"><p>Чтобы отдать родителю не весь DOM-элемент, а только нужные методы.</p></div></details>
+<details class="q"><summary>Когда useLayoutEffect вместо useEffect?</summary><div class="a"><p>Когда нужно измерить элемент и поправить положение до отрисовки, чтобы не было мигания.</p></div></details>
+<details class="q"><summary>Чем useDeferredValue отличается от debounce?</summary><div class="a"><p>Он не задерживает на фиксированное время и не сокращает запросы, а даёт React отложить тяжёлый рендер и прервать его, если пришло новое значение.</p></div></details>
+<details class="q"><summary>Для чего useSyncExternalStore?</summary><div class="a"><p>Подписка на данные вне React (сеть, окно, стор) без рассинхронизации в конкурентном режиме.</p></div></details>
+<details class="q"><summary>Что такое составной компонент?</summary><div class="a"><p>Набор частей, которые делят состояние через контекст, как Tabs.List, Tabs.Tab, Tabs.Panel.</p></div></details>
+</section>

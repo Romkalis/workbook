@@ -1,0 +1,154 @@
+<section id="lh-patterns">
+<h2>Мемоизация и составные компоненты</h2>
+<h3 id="lh-memo">useMemo и useCallback</h3>
+<p><code>useMemo(() =&gt; вычисление, [зависимости])</code> запоминает результат, <code>useCallback(fn, [зависимости])</code> — саму функцию. Пересчёт происходит, только когда меняется что-то из зависимостей. Нужны в двух случаях: вычисление действительно дорогое, или значение передаётся в <code>memo</code>-компонент, контекст или массив зависимостей эффекта. Подробно и с профилировщиком — на неделе 7, в <a href="/lessons/react-performance#pf-usememo">уроке Task 7</a>. Если в проекте включён React Compiler, он расставляет мемоизацию сам (из документации react.dev).</p>
+
+<h3 id="lh-compound">Составные компоненты</h3>
+<p>Модуль ссылается на статью Кента Доддса о паттернах компонентов. <b>Составной компонент</b> (compound component) — набор частей, которые работают вместе, как <code>&lt;select&gt;</code> и <code>&lt;option&gt;</code>. Вместо одного компонента с десятком пропов человек собирает виджет из частей сам:</p>
+<pre><code>&lt;Tabs defaultValue="info"&gt;
+  &lt;Tabs.List&gt;
+    &lt;Tabs.Tab value="info"&gt;Описание&lt;/Tabs.Tab&gt;
+  &lt;/Tabs.List&gt;
+  &lt;Tabs.Panel value="info"&gt;…&lt;/Tabs.Panel&gt;
+&lt;/Tabs&gt;</code></pre>
+<p>Части общаются через контекст: <code>Tabs</code> хранит активную вкладку и кладёт её в провайдер, а <code>Tab</code> и <code>Panel</code> читают. Это тот же шаблон, что в <a href="/lessons/react-lecture-context#lc-step3">лекции о контексте</a>: свой провайдер и хук с ошибкой «вне провайдера».</p>
+<pre><code>// src/Tabs.tsx
+import { createContext, use, useId, useState, type ReactNode } from 'react';
+
+type TabsValue = { active: string; setActive: (v: string) =&gt; void; baseId: string };
+const TabsContext = createContext&lt;TabsValue | null&gt;(null);
+
+function useTabs() {
+  const value = use(TabsContext);
+  if (!value) throw new Error('Части Tabs должны быть внутри &lt;Tabs&gt;');
+  return value;
+}
+
+export function Tabs({ defaultValue, children }: { defaultValue: string; children: ReactNode }) {
+  const [active, setActive] = useState(defaultValue);
+  const baseId = useId();
+  return &lt;TabsContext value={{ active, setActive, baseId }}&gt;{children}&lt;/TabsContext&gt;;
+}
+
+function List({ children }: { children: ReactNode }) {
+  return &lt;div role="tablist"&gt;{children}&lt;/div&gt;;
+}
+
+function Tab({ value, children }: { value: string; children: ReactNode }) {
+  const { active, setActive, baseId } = useTabs();
+  return (
+    &lt;button
+      type="button"
+      role="tab"
+      id={`${baseId}-tab-${value}`}
+      aria-selected={active === value}
+      aria-controls={`${baseId}-panel-${value}`}
+      onClick={() =&gt; setActive(value)}
+    &gt;
+      {children}
+    &lt;/button&gt;
+  );
+}
+
+function Panel({ value, children }: { value: string; children: ReactNode }) {
+  const { active, baseId } = useTabs();
+  if (active !== value) return null;
+  return (
+    &lt;div role="tabpanel" id={`${baseId}-panel-${value}`} aria-labelledby={`${baseId}-tab-${value}`}&gt;
+      {children}
+    &lt;/div&gt;
+  );
+}
+
+Tabs.List = List;
+Tabs.Tab = Tab;
+Tabs.Panel = Panel;</code></pre>
+<p>Роли <code>tablist</code>, <code>tab</code>, <code>tabpanel</code> и связи <code>aria-controls</code>/<code>aria-labelledby</code> взяты из <a href="https://www.w3.org/WAI/ARIA/apg/patterns/tabs/">шаблона Tabs WAI-ARIA</a>. Для полной доступности нужна ещё навигация стрелками; она разобрана в <a href="/lessons/react-advanced-hooks#ah-tabs">уроке Task 5</a>. <code>useId</code> делает id уникальными, даже если на странице двое вкладок.</p>
+<div class="note"><b>Render props</b><p>Модуль упоминает и старый паттерн render props: компонент получает функцию и вызывает её для рендера, <code>&lt;Mouse render={(pos) =&gt; …} /&gt;</code>. Сейчас вместо него обычно пишут свой хук. Знать стоит, чтобы читать старый код.</p></div>
+
+<h3 id="lh-tests">Тесты</h3>
+<pre><code>// src/w5.test.tsx
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DeferredSearch, NetworkBadge } from './concurrent';
+import { ClickStats, SearchPanel } from './refs';
+import { Tabs } from './Tabs';
+
+afterEach(() =&gt; vi.restoreAllMocks());
+
+describe('useRef', () =&gt; {
+  it('помнит время прошлого клика между рендерами', async () =&gt; {
+    const now = vi.fn().mockReturnValueOnce(1000).mockReturnValueOnce(1250);
+    const user = userEvent.setup();
+    render(&lt;ClickStats now={now} /&gt;);
+    await user.click(screen.getByRole('button', { name: 'Клик' }));
+    await user.click(screen.getByRole('button', { name: 'Клик' }));
+    expect(screen.getByText(/Кликов: 2, пауза: 250 мс/u)).toBeInTheDocument();
+    expect(now).toHaveBeenCalledTimes(2);
+  });
+
+  it('ref как проп и useImperativeHandle', async () =&gt; {
+    const user = userEvent.setup();
+    render(&lt;SearchPanel /&gt;);
+    const city = screen.getByLabelText('Город');
+    await user.type(city, 'Минск');
+    await user.click(screen.getByRole('button', { name: 'К поиску' }));
+    expect(city).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Очистить' }));
+    expect(city).toHaveValue('');
+  });
+
+  it('useId даёт разные id двум одинаковым компонентам', () =&gt; {
+    render(&lt;SearchPanel /&gt;);
+    expect(screen.getByLabelText('Город').id).not.toBe(screen.getByLabelText('Страна').id);
+  });
+});
+
+describe('конкурентные хуки', () =&gt; {
+  it('useDeferredValue: поле отвечает сразу, список догоняет', async () =&gt; {
+    const user = userEvent.setup();
+    render(&lt;DeferredSearch /&gt;);
+    await user.type(screen.getByLabelText('Поиск товара'), '4999');
+    expect(screen.getByLabelText('Поиск товара')).toHaveValue('4999');
+    expect(await screen.findByText('Товар 4999')).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('useSyncExternalStore следит за сетью', () =&gt; {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    render(&lt;NetworkBadge /&gt;);
+    expect(screen.getByText('В сети')).toBeInTheDocument();
+    online.mockReturnValue(false);
+    act(() =&gt; {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(screen.getByText('Нет сети')).toBeInTheDocument();
+  });
+});
+
+describe('составной компонент Tabs', () =&gt; {
+  it('переключает вкладки и связывает их с панелями', async () =&gt; {
+    const user = userEvent.setup();
+    render(
+      &lt;Tabs defaultValue="info"&gt;
+        &lt;Tabs.List&gt;
+          &lt;Tabs.Tab value="info"&gt;Описание&lt;/Tabs.Tab&gt;
+          &lt;Tabs.Tab value="reviews"&gt;Отзывы&lt;/Tabs.Tab&gt;
+        &lt;/Tabs.List&gt;
+        &lt;Tabs.Panel value="info"&gt;Хорошая книга&lt;/Tabs.Panel&gt;
+        &lt;Tabs.Panel value="reviews"&gt;5 звёзд&lt;/Tabs.Panel&gt;
+      &lt;/Tabs&gt;,
+    );
+    expect(screen.getByRole('tabpanel', { name: 'Описание' })).toHaveTextContent('Хорошая книга');
+    await user.click(screen.getByRole('tab', { name: 'Отзывы' }));
+    expect(screen.getByRole('tab', { name: 'Отзывы' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel', { name: 'Отзывы' })).toHaveTextContent('5 звёзд');
+  });
+});</code></pre>
+<dl class="gloss">
+<dt><code>vi.fn().mockReturnValueOnce(1000)</code></dt><dd>функция, которая по очереди возвращает заданные значения. Мы передаём её как «часы» вместо <code>Date.now</code>: подменять сам <code>Date.now</code> нельзя, его вызывает и <code>user-event</code>.</dd>
+<dt><code>vi.spyOn(navigator, 'onLine', 'get')</code></dt><dd>подменяет геттер свойства.</dd>
+<dt><code>act(() =&gt; …)</code></dt><dd>говорит React: «внутри что-то меняется, обнови экран до проверки». <code>user-event</code> делает это сам, а для ручного <code>dispatchEvent</code> нужно явно.</dd>
+</dl>
+</section>
