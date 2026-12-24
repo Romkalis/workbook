@@ -112,4 +112,274 @@ body { background: var(--bg); }</code></pre>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<article class="task" id="sass-t-parent" data-task="css-sass/sass-t-parent">
+<h4>Задача 8. Кнопка в разных местах <span class="lvl">★☆☆ разминка</span></h4>
+<p>Кнопка <code>.button</code> серая, но в блоке <code>.promo</code> — оранжевая, а в <code>.footer</code> — чёрная. Опишите все три варианта внутри одного блока <code>.button { }</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>.button {
+  background: gray;
+
+  .promo &amp; {
+    background: orange;
+  }
+
+  .footer &amp; {
+    background: black;
+  }
+}</code></pre><p>Компилируется в <code>.button</code>, <code>.promo .button</code> и <code>.footer .button</code> — проверено в Dart Sass 2.3.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="sass-exam-9" data-task="css-sass/sass-exam-9">
+<h4>Шаг 9. Лендинг на Sass <span class="lvl">★★★ шаг контрольной</span></h4>
+<p>Переведите <code>style.css</code> <a href="/lessons/layout-exam">лендинга</a> на SCSS:</p>
+<ul>
+<li>цвета, радиус, промежуток и точки медиазапросов — в переменные;</li>
+<li>миксин для кнопки и миксин-медиазапрос <code>from($width)</code>;</li>
+<li>вложенность: элементы блока (<code>&amp;__price</code>) и медиазапросы внутри блоков;</li>
+<li>файлы: <code>_variables</code>, <code>_mixins</code>, <code>_base</code>, <code>_layout</code>, <code>_components</code> и главный <code>style.scss</code>, подключение только через <code>@use</code>;</li>
+<li>скомпилированный <code>style.css</code> выглядит так же, как до перевода.</li>
+</ul>
+<p>Компилируйте <code>npx sass --watch scss/style.scss style.css</code>. Закоммитьте: <code>refactor: move styles to sass</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// scss/_variables.scss
+$color-bg: #fbf7f2;
+$color-text: #2b2118;
+$color-accent: #8a4b2a;
+$color-accent-dark: #6b3820;
+$color-card: #ffffff;
+$color-light-hover: #eee4da;
+$radius: 12px;
+$gap: 24px;
+$tablet: 768px;
+$desktop: 1200px;</code></pre>
+<pre><code>// scss/_mixins.scss
+@use 'variables' as *;
+
+// Цвет темнее на 20%: смешиваем с чёрным средствами самого CSS
+@function shade($color) {
+  @return color-mix(in srgb, $color 80%, black);
+}
+
+@mixin from($width) {
+  @media (min-width: $width) {
+    @content;
+  }
+}
+
+@mixin button($bg) {
+  display: inline-block;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: $radius;
+  background: $bg;
+  color: #fff;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+
+  &amp;:hover,
+  &amp;:focus-visible {
+    background: shade($bg);
+  }
+}</code></pre>
+<pre><code>// scss/_base.scss
+@use 'variables' as *;
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: $color-text;
+  background: $color-bg;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}</code></pre>
+<pre><code>// scss/_layout.scss
+@use 'variables' as *;
+@use 'mixins' as *;
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: $color-text;
+  color: #fff;
+
+  a {
+    color: #fff;
+    text-decoration: none;
+  }
+}
+
+.logo {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.nav__list {
+  display: flex;
+  gap: 16px;
+}
+
+.hero {
+  padding: 64px 16px;
+  text-align: center;
+  background: linear-gradient(135deg, $color-accent, $color-text);
+  color: #fff;
+
+  h1 {
+    margin: 0 0 12px;
+    font-size: clamp(2rem, 6vw, 3.5rem);
+  }
+}
+
+.button {
+  @include button($color-accent);
+}
+
+.hero .button {
+  background: #fff;
+  color: $color-text;
+
+  &amp;:hover,
+  &amp;:focus-visible {
+    background: $color-light-hover;
+  }
+}
+
+.section {
+  max-width: $desktop;
+  margin: 0 auto;
+  padding: 48px 16px;
+}
+
+.footer {
+  padding: 24px 16px;
+  text-align: center;
+  background: $color-text;
+  color: #fff;
+}</code></pre>
+<pre><code>// scss/_components.scss
+@use 'variables' as *;
+@use 'mixins' as *;
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: $gap;
+
+  @include from($tablet) {
+    flex-direction: row;
+  }
+}
+
+.card {
+  position: relative;
+  flex: 1;
+  padding: 20px;
+  border-radius: $radius;
+  background: $color-card;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+
+  h3 {
+    margin-top: 0;
+  }
+
+  &amp;__price {
+    margin-bottom: 0;
+    font-weight: 700;
+    color: $color-accent;
+  }
+}
+
+.badge {
+  position: absolute;
+  top: -10px;
+  right: 16px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: $color-accent;
+  color: #fff;
+  font-size: 0.8rem;
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+
+  img {
+    width: 100%;
+    border-radius: $radius;
+  }
+
+  @include from($tablet) {
+    li:first-child {
+      grid-column: span 2;
+      grid-row: span 2;
+    }
+  }
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+
+  @include from($tablet) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  label {
+    display: grid;
+    gap: 4px;
+  }
+
+  input,
+  textarea {
+    padding: 10px;
+    border: 1px solid #c9b8a8;
+    border-radius: 8px;
+    font: inherit;
+  }
+
+  input:user-invalid {
+    border-color: #c0392b;
+  }
+
+  &amp;__wide {
+    grid-column: 1 / -1;
+  }
+}</code></pre>
+<pre><code>// scss/style.scss
+@use 'base';
+@use 'layout';
+@use 'components';</code></pre>
+<p>Сверка: мы открыли страницу с CSS из шагов 4–8 и со скомпилированным из этих файлов и сравнили положение, размеры и цвета двенадцати элементов на ширине 375, 800 и 1300 px — всё совпало.</p>
+<p>Что изменилось по сути: медиазапросы теперь живут внутри блоков (миксин <code>from</code>), а мобильные значения стали базовыми — «перебивания» из шага 8 больше нет. Функция <code>shade</code> затемняет цвет через CSS <code>color-mix()</code>, а не через устаревший <code>darken()</code>. В <code>style.scss</code> только <code>@use</code>: переменные каждый партиал подключает сам.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

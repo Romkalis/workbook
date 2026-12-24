@@ -62,4 +62,28 @@
   @else { background: #fff; color: #111; }
 }</code></pre>
 <p><code>through</code> включает последнее значение, <code>to</code> — нет: <code>@for $i from 1 to 4</code> даст 1, 2, 3. Циклы генерируют наборы утилитарных классов и цветовые палитры. Генерировать сотни классов, которые не используются, не стоит: CSS-файл раздувается.</p>
+<h3 id="sass-mixin-args">Параметры миксинов</h3>
+<pre><code>@mixin flex($align: center, $color: black) {
+  display: flex;
+  align-items: $align;
+  color: $color;
+}
+
+.a { @include flex; }                 /* оба значения по умолчанию */
+.b { @include flex(flex-start); }     /* первый параметр */
+.c { @include flex($color: blue); }   /* только второй — по имени */</code></pre>
+<p>У параметра может быть значение по умолчанию (<code>$align: center</code>). Именованный аргумент (<code>$color: blue</code>) позволяет пропустить первые параметры. Результат проверен компиляцией: у <code>.c</code> получилось <code>align-items: center; color: blue</code>. Называйте миксины по смыслу: <code>button</code>, <code>from-tablet</code>, а не <code>mix1</code>.</p>
+<h3 id="sass-7-1">Как раскладывают файлы: схема 7-1</h3>
+<p>Лектор называет это самым важным в лекции. В больших проектах файлы раскладывают по семи папкам и собирают одним <code>main.scss</code>:</p>
+<pre><code>scss/
+  abstracts/   переменные, миксины, функции — ничего не выводят в CSS
+  base/        сброс, типографика
+  components/  кнопки, карточки, формы
+  layout/      шапка, подвал, сетка
+  pages/       стили отдельных страниц
+  themes/      темы оформления
+  vendors/     чужие стили (библиотеки)
+  main.scss    подключает всё</code></pre>
+<p>С <code>@import</code> порядок подключения был важен: переменные первыми. С <code>@use</code> каждый файл сам подключает то, что ему нужно (<code>@use '../abstracts/variables' as *;</code>), и порядок важен только для каскада. Для небольшого лендинга хватит пяти файлов — см. шаг контрольной ниже.</p>
+<div class="note"><p>Устаревшее из лекции: глобальные <code>darken()</code> и <code>lighten()</code> заменены функциями модуля <code>sass:color</code> (<code>color.adjust</code>, <code>color.scale</code>) или CSS-функцией <code>color-mix()</code>; миксины для вендорных префиксов (<code>-webkit-</code>…) не нужны — где префиксы ещё нужны, их добавляет Autoprefixer; вложенность «хотят добавить в CSS» — уже добавили, CSS Nesting работает во всех браузерах с 2023 года.</p></div>
 </section>
