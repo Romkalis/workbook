@@ -17,4 +17,30 @@
 <details class="q"><summary>Что будет, если middleware не вызовет next() и не ответит?</summary><p>Запрос повиснет: клиент будет ждать ответа, пока не сработает тайм-аут.</p></details>
 <details class="q"><summary>Почему req.params.id нужно превращать в число?</summary><p>Параметры пути и query string всегда строки. <code>'5' === 5</code> ложно, поэтому без <code>Number</code> поиск не найдёт задачу.</p></details>
 <details class="q"><summary>Как Express понимает, что middleware — обработчик ошибок?</summary><p>По четырём параметрам: <code>(err, req, res, next)</code>. Его подключают последним.</p></details>
+<h3 id="nb-exam4-step">Шаг к контрольной: Первый сервер: /api/health</h3>
+<div class="note"><p>Треки «Frontend» и «Backend» вместе складываются в одну работу — <a href="/lessons/fullstack-exam">контрольную «Магазин: shop-web и shop-api»</a>. Четыре шага в уроках фронтенда собирают витрину, четыре шага в уроках серверной части — API с проверкой данных и входом. Каждый шаг небольшой и опирается на код урока.</p></div>
+<article class="task" id="nb-exam-5" data-task="node-basics/nb-exam-5">
+<h4>Шаг 5. Первый сервер: /api/health <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Начните серверную часть: папка <code>shop-api</code>, <code>npm init -y</code>, <code>"type": "module"</code>. На чистом <code>node:http</code> сделайте сервер, который на <code>GET /api/health</code> отвечает <code>{"ok":true}</code> с заголовком <code>Content-Type: application/json</code>, а на всё остальное — 404 с JSON-ошибкой. Порт — из <code>process.env.PORT</code>, по умолчанию 3000. Проверьте через <code>curl -i localhost:3000/api/health</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// server.mjs
+import http from 'node:http';
+
+const PORT = Number(process.env.PORT ?? 3000);
+
+const server = http.createServer((req, res) =&gt; {
+  const url = new URL(req.url ?? '/', `http://${req.headers.host}`);
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  if (req.method === 'GET' &amp;&amp; url.pathname === '/api/health') {
+    res.end(JSON.stringify({ ok: true }));
+    return;
+  }
+  res.statusCode = 404;
+  res.end(JSON.stringify({ error: 'Not found' }));
+});
+
+server.listen(PORT, () =&gt; console.log(`http://localhost:${PORT}`));</code></pre><p>Сервер на чистом Node показывает, что делает за нас Express: разбор адреса, выбор обработчика по методу и пути, заголовки, код ответа. <code>new URL(req.url, …)</code> отделяет путь от строки запроса: <code>/api/health?x=1</code> тоже попадёт в нужную ветку. Похожие серверы разобраны в <a href="#nb-http">разделе о HTTP-сервере</a>. В следующем шаге этот файл заменит Express на TypeScript.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

@@ -12,4 +12,14 @@
 <li>Вход с неверным паролем → 401 с тем же текстом, что и для несуществующего email.</li>
 </ol>
 <p>Шаги 6 и 7 мы проверили на библиотеке jsonwebtoken: подделанный токен даёт <code>invalid signature</code>, просроченный — <code>jwt expired</code>.</p>
+<h3 id="jwt-exam4-step">Шаг к контрольной: Вход и мои заказы</h3>
+<div class="note"><p>Треки «Frontend» и «Backend» вместе складываются в одну работу — <a href="/lessons/fullstack-exam">контрольную «Магазин: shop-web и shop-api»</a>. Четыре шага в уроках фронтенда собирают витрину, четыре шага в уроках серверной части — API с проверкой данных и входом. Каждый шаг небольшой и опирается на код урока.</p></div>
+<article class="task" id="jwt-exam-8" data-task="jwt-auth/jwt-exam-8">
+<h4>Шаг 8. Вход и мои заказы <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Добавьте регистрацию и вход (<code>POST /api/auth/register</code>, <code>/login</code>) с хешем пароля, выдачу JWT и защищённый маршрут <code>GET /api/orders/my</code> — заказы только текущего пользователя. <code>POST /api/orders</code> тоже требует входа и записывает в заказ <code>userId</code> из токена, а не из тела запроса. В витрине — форма входа и страница «Мои заказы».</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Модель пользователя, вход и middleware — в разделах <a href="/lessons/jwt-auth#jwt-middleware">о защищённых маршрутах</a> и <a href="#jwt-practice">«Проверяем, что всё работает»</a>; где держать токен на клиенте — в <a href="/lessons/jwt-auth#jwt-storage">разделе о хранении</a>. Главное правило шага: <code>userId</code> берётся только из проверенного токена (<code>req.user.id</code>). Если брать его из тела запроса, любой сможет создать заказ от чужого имени или прочитать чужие заказы. Проверьте это тестом: запрос с токеном пользователя A не видит заказы пользователя B.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

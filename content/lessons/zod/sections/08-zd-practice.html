@@ -4,4 +4,21 @@
 <details class="q"><summary>Когда parse, а когда safeParse?</summary><div class="a"><p>parse — когда неверные данные это авария (конфигурация). safeParse — когда это обычная ситуация (ввод пользователя, запрос клиента).</p></div></details>
 <details class="q"><summary>Почему после проверки работают с result.data, а не с исходным объектом?</summary><div class="a"><p>В result.data уже применены trim, default и transform, а лишние поля удалены.</p></div></details>
 <details class="q"><summary>Что не так с z.coerce.number() для параметра ?maxPrice=?</summary><div class="a"><p>Пустая строка превращается в 0 и проходит проверку. Пустые значения нужно сначала превратить в undefined.</p></div></details>
+<h3 id="zd-exam4-step">Шаг к контрольной: Проверка заказа схемой Zod</h3>
+<div class="note"><p>Треки «Frontend» и «Backend» вместе складываются в одну работу — <a href="/lessons/fullstack-exam">контрольную «Магазин: shop-web и shop-api»</a>. Четыре шага в уроках фронтенда собирают витрину, четыре шага в уроках серверной части — API с проверкой данных и входом. Каждый шаг небольшой и опирается на код урока.</p></div>
+<article class="task" id="zd-exam-7" data-task="zod/zd-exam-7">
+<h4>Шаг 7. Проверка заказа схемой Zod <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Замените ручную проверку тела <code>POST /api/orders</code> схемой Zod: массив позиций <code>{ productId, quantity }</code> (не пустой, количество — целое от 1 до 99), имя и телефон покупателя. Ошибка проверки — ответ 400 со списком полей. Ту же схему используйте во витрине перед отправкой формы заказа, чтобы сообщения об ошибках совпадали.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Middleware для проверки и подключение к маршрутам — в <a href="#zd-express">разделе «Zod в Express»</a>, общая схема для клиента — в <a href="/lessons/zod#zd-front">разделе «Zod во фронтенде»</a>. Пример схемы:</p><pre><code>export const orderSchema = z.object({
+  items: z
+    .array(z.object({ productId: z.string().min(1), quantity: z.int().min(1).max(99) }))
+    .min(1, 'Корзина пуста'),
+  name: z.string().trim().min(2, 'Укажите имя'),
+  phone: z.string().regex(/^\+?\d{10,15}$/, 'Телефон: 10–15 цифр'),
+});
+export type Order = z.infer&lt;typeof orderSchema&gt;;</code></pre><p>Тип <code>Order</code> выводится из схемы, поэтому проверка и тип не разойдутся. Схема в общем файле, который импортируют и сервер, и витрина, — один источник правды. Клиентская проверка нужна для удобства, серверная — для безопасности: запрос можно отправить и в обход формы.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

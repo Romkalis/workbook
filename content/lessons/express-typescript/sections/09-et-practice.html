@@ -23,4 +23,14 @@
 <dt>supertest</dt><dd>Библиотека для HTTP-тестов приложения Express без ручного запуска сервера.</dd>
 <dt>origin</dt><dd>Схема, домен и порт адреса. <code>localhost:5173</code> и <code>localhost:3000</code> — разные origin.</dd>
 </dl>
+<h3 id="et-exam4-step">Шаг к контрольной: shop-api на Express и TypeScript</h3>
+<div class="note"><p>Треки «Frontend» и «Backend» вместе складываются в одну работу — <a href="/lessons/fullstack-exam">контрольную «Магазин: shop-web и shop-api»</a>. Четыре шага в уроках фронтенда собирают витрину, четыре шага в уроках серверной части — API с проверкой данных и входом. Каждый шаг небольшой и опирается на код урока.</p></div>
+<article class="task" id="et-exam-6" data-task="express-typescript/et-exam-6">
+<h4>Шаг 6. shop-api на Express и TypeScript <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Переведите сервер на Express и TypeScript так, как в этом уроке: <code>app.ts</code> отдельно от <code>server.ts</code>, маршруты <code>GET /api/products</code>, <code>GET /api/products/:id</code> (404 для несуществующего), <code>POST /api/orders</code>, общий обработчик ошибок и CORS для адреса витрины. Напишите тесты через supertest и подключите витрину из шага 4 к своему API.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Сверяйтесь с разделами урока: <a href="#et-structure">структура app и server</a>, <a href="#et-test">тесты через supertest</a>, <a href="#et-front">подключение фронтенда</a>. Что проверить: тесты импортируют <code>app</code> и не открывают порт; 404 и 500 приходят в одном JSON-формате; CORS разрешает только адрес витрины из переменной окружения, а не <code>*</code>; в витрине каталог теперь приходит с вашего сервера.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>
