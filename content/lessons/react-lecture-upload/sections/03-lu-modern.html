@@ -1,0 +1,104 @@
+<section id="lu-modern">
+<h2>То же на RHF 7 с проверками</h2>
+<p>Наша версия: аватар PNG или JPEG не больше 2 МБ. Ошибка показывается под полем.</p>
+<pre><code>// src/AvatarForm.tsx
+import { useForm } from 'react-hook-form';
+
+type Fields = { picture: FileList };
+
+const MAX_SIZE = 2 * 1024 * 1024;
+
+export function AvatarForm({ onUpload }: { onUpload: (file: File) =&gt; void }) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm&lt;Fields&gt;();
+
+  return (
+    &lt;form onSubmit={handleSubmit((data) =&gt; onUpload(data.picture[0]))}&gt;
+      &lt;label htmlFor="picture"&gt;Аватар&lt;/label&gt;
+      &lt;input
+        id="picture"
+        type="file"
+        accept="image/png, image/jpeg"
+        aria-invalid={errors.picture ? 'true' : 'false'}
+        {...register('picture', {
+          validate: {
+            required: (files) =&gt; files.length &gt; 0 || 'Выберите файл',
+            type: (files) =&gt; ['image/png', 'image/jpeg'].includes(files[0]?.type) || 'Только PNG или JPEG',
+            size: (files) =&gt; files[0]?.size &lt;= MAX_SIZE || 'Файл больше 2 МБ',
+          },
+        })}
+      /&gt;
+      {errors.picture &amp;&amp; &lt;p role="alert"&gt;{errors.picture.message}&lt;/p&gt;}
+      &lt;button type="submit"&gt;Загрузить&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre>
+<div class="tbl"><table><thead><tr><th>Часть</th><th>Что делает</th></tr></thead><tbody>
+<tr><td><code>useForm&lt;Fields&gt;()</code></td><td>создаёт форму. Тип <code>Fields</code> говорит TypeScript, что <code>picture</code> — это <code>FileList</code></td></tr>
+<tr><td><code>{...register('picture', …)}</code></td><td>отдаёт полю <code>name</code>, <code>ref</code>, <code>onChange</code> и <code>onBlur</code>. Поле для файла всегда <b>неуправляемое</b>: React не может записать в него значение, только прочитать</td></tr>
+<tr><td><code>accept="image/png, image/jpeg"</code></td><td>подсказка окну выбора файла. Это не защита: человек может выбрать «Все файлы». Поэтому тип проверяем ещё и в <code>validate</code></td></tr>
+<tr><td><code>validate: { required, type, size }</code></td><td>три проверки. Каждая возвращает <code>true</code> или текст ошибки. Порядок важен: сначала «файл есть», потом остальные</td></tr>
+<tr><td><code>handleSubmit(fn)</code></td><td>вызывает <code>fn</code>, только если все проверки прошли</td></tr>
+<tr><td><code>role="alert"</code></td><td>программа чтения с экрана сразу прочитает ошибку</td></tr>
+</tbody></table></div>
+<figure class="dg"><div class="dg-title">Что происходит при нажатии «Загрузить»</div>
+<ol class="seqlist" aria-hidden="true">
+<li class="card lit" style="--i:0"><span class="hd">handleSubmit</span><span class="ln">RHF читает FileList из поля</span></li>
+<li class="card lit" style="--i:1"><span class="hd">required</span><span class="ln">files.length &gt; 0 ? дальше : «Выберите файл»</span></li>
+<li class="card lit" style="--i:2"><span class="hd">type, size</span><span class="ln">PNG/JPEG и не больше 2 МБ ? дальше : текст ошибки</span></li>
+<li class="card lit" style="--i:3"><span class="hd">onUpload(data.picture[0])</span><span class="ln">в обработчик попадает один File</span></li>
+</ol>
+<figcaption>Отправка проходит через три проверки по очереди. Первая не пройденная проверка останавливает отправку, а её текст попадает в <code>errors.picture.message</code> и показывается под полем. Только если всё в порядке, вызывается <code>onUpload</code> с первым файлом из списка.</figcaption></figure>
+<div class="note"><b>Куда потом деть файл</b><p>Отправить на сервер: <code>const body = new FormData(); body.append('picture', file); fetch(url, { method: 'POST', body })</code>. Показать превью или сохранить в стор, как требует Task 6: перевести в base64 через <code>FileReader.readAsDataURL</code>. Этот путь разобран в <a href="/lessons/react-forms#fm-trap-file">уроке Task 6</a>.</p></div>
+
+<h3 id="lu-test">Тест</h3>
+<p>В user-event есть специальное действие <code>user.upload(поле, файл)</code>. Файл создаём прямо в тесте: <code>new File([содержимое], 'cat.png', { type: 'image/png' })</code>. Для «большого» файла хватит массива нулей нужной длины.</p>
+<pre><code>// src/AvatarForm.test.tsx
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import { AvatarForm } from './AvatarForm';
+
+const png = (bytes: number) =&gt; new File([new Uint8Array(bytes)], 'cat.png', { type: 'image/png' });
+
+it('передаёт выбранный файл', async () =&gt; {
+  const onUpload = vi.fn();
+  const user = userEvent.setup();
+  render(&lt;AvatarForm onUpload={onUpload} /&gt;);
+
+  await user.upload(screen.getByLabelText('Аватар'), png(100));
+  await user.click(screen.getByRole('button', { name: 'Загрузить' }));
+
+  expect(onUpload).toHaveBeenCalledTimes(1);
+  expect(onUpload.mock.calls[0][0]).toBeInstanceOf(File);
+  expect(onUpload.mock.calls[0][0].name).toBe('cat.png');
+});
+
+it('без файла показывает ошибку', async () =&gt; {
+  const onUpload = vi.fn();
+  const user = userEvent.setup();
+  render(&lt;AvatarForm onUpload={onUpload} /&gt;);
+
+  await user.click(screen.getByRole('button', { name: 'Загрузить' }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Выберите файл');
+  expect(onUpload).not.toHaveBeenCalled();
+});
+
+it('слишком большой файл не проходит', async () =&gt; {
+  const onUpload = vi.fn();
+  const user = userEvent.setup();
+  render(&lt;AvatarForm onUpload={onUpload} /&gt;);
+
+  await user.upload(screen.getByLabelText('Аватар'), png(3 * 1024 * 1024));
+  await user.click(screen.getByRole('button', { name: 'Загрузить' }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('больше 2 МБ');
+  expect(onUpload).not.toHaveBeenCalled();
+});</code></pre>
+<p>Ошибка появляется не сразу: проверки RHF асинхронные. Поэтому <code>findByRole</code> с <code>await</code>, а не <code>getByRole</code> (повторите <a href="/lessons/react-lecture-testing#lt-queries">таблицу запросов</a>). <code>onUpload.mock.calls[0][0]</code> — первый аргумент первого вызова шпиона.</p>
+<details class="q"><summary>Проверьте себя: зачем проверять тип в <code>validate</code>, если у поля уже есть <code>accept</code>?</summary><div class="a"><p><code>accept</code> только фильтрует окно выбора, его легко обойти. Настоящая проверка — в коде (а на сервере — ещё раз).</p></div></details>
+</section>

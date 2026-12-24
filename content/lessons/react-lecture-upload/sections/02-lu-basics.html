@@ -1,0 +1,11 @@
+<section id="lu-basics">
+<h2>Что делает автор</h2>
+<p>Автор создаёт форму с одним полем <code>&lt;input type="file" name="picture"&gt;</code> и кнопкой «Отправить». Подключает RHF и в обработчике отправки печатает данные в консоль. Выбирает картинку, жмёт кнопку и видит:</p>
+<pre><code>{ picture: FileList [ File { name: 'dino.png', size: 10240, type: 'image/png', … } ] }</code></pre>
+<dl class="gloss">
+<dt><code>FileList</code></dt><dd>список выбранных файлов. Это не массив, но у него есть <code>length</code> и доступ по индексу: первый файл — <code>picture[0]</code>. Если у поля есть атрибут <code>multiple</code>, файлов может быть несколько.</dd>
+<dt><code>File</code></dt><dd>сам файл: <code>name</code> (имя), <code>size</code> (размер в байтах), <code>type</code> (тип, например <code>image/png</code>). Содержимое можно прочитать или отправить на сервер.</dd>
+</dl>
+<p>Ключ в данных называется <code>picture</code>, потому что так назван <code>name</code> поля: «RHF берёт атрибут name и создаёт поле данных с тем же именем», — объясняет автор.</p>
+<p>Во второй половине видео он переделывает старый пример. Раньше файл загружался в Firebase Storage сразу в <code>onChange</code>, при выборе. Теперь поле стало частью формы, загрузка идёт по кнопке через <code>handleSubmit</code>, а в обработчик попадает <code>data.image[0]</code>. Ручной <code>onChange</code> больше не нужен.</p>
+</section>

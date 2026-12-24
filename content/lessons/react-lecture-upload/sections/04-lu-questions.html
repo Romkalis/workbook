@@ -1,0 +1,8 @@
+<section id="lu-questions">
+<h2>Вопросы для кросс-чека</h2>
+<details class="q"><summary>Что лежит в данных формы для поля type="file"?</summary><div class="a"><p><code>FileList</code>: список <code>File</code>. Первый файл — <code>[0]</code>.</p></div></details>
+<details class="q"><summary>Почему поле для файла нельзя сделать управляемым?</summary><div class="a"><p>Браузер из соображений безопасности не даёт коду записать файл в поле. Можно только прочитать выбранный или очистить поле.</p></div></details>
+<details class="q"><summary>Как подключить поле к RHF версии 7?</summary><div class="a"><p><code>{...register('name')}</code>. Старый вариант <code>ref={register}</code> из видео — для версии 6.</p></div></details>
+<details class="q"><summary>Как проверить размер файла?</summary><div class="a"><p>Сравнить <code>file.size</code> (байты) с пределом, например <code>2 * 1024 * 1024</code>.</p></div></details>
+<details class="q"><summary>Как протестировать выбор файла?</summary><div class="a"><p><code>await user.upload(поле, new File([...], 'name.png', { type: 'image/png' }))</code>.</p></div></details>
+</section>
