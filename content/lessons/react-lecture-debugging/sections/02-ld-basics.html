@@ -1,0 +1,20 @@
+<section id="ld-basics">
+<h2>Подготовка: расширение и двойные логи</h2>
+<ol>
+<li><b>Установите React Developer Tools</b> для своего браузера (Chrome, Firefox, Edge). После установки в DevTools (F12) появятся две вкладки: <b>Components</b> и <b>Profiler</b>.</li>
+<li><b>Уберите двойные логи.</b> В режиме разработки <code>&lt;StrictMode&gt;</code> вызывает компоненты дважды, и каждый <code>console.log</code> печатается два раза (почему так — в <a href="/lessons/react-foundations#rf-strict">уроке недели 1</a>). Кайл: «честно, это огромная боль». Лечение: шестерёнка во вкладке Components → <b>Hide logs during second render in Strict Mode</b> («скрывать логи второго рендера»). Теперь каждый лог один раз.</li>
+</ol>
+
+<h3 id="ld-vscode">Отладчик в VS Code</h3>
+<p>Вместо <code>console.log</code> можно остановить код и посмотреть все переменные. Шаги из видео:</p>
+<ol>
+<li>Откройте в VS Code панель <b>Run and Debug</b> и выберите <b>Web App (Chrome)</b>. Создастся файл <code>.vscode/launch.json</code>.</li>
+<li>Поменяйте в нём <code>url</code> на адрес вашего dev-сервера. Для Vite обычно <code>http://localhost:5173</code>.</li>
+<li>Нажмите зелёный треугольник. Откроется отдельное окно браузера, подключённое к VS Code.</li>
+<li>Поставьте точку останова кликом слева от номера строки или напишите в коде <code>debugger;</code>. Когда выполнение дойдёт до неё, VS Code остановится и покажет локальные переменные.</li>
+</ol>
+<p><b>Хитрость со StrictMode:</b> из-за двойного рендера остановка происходит дважды. Кайл ставит точку с условием <b>Hit Count</b> = <code>%2</code>: «останавливаться каждый второй раз». Тогда один рендер — одна остановка. Правый клик по точке → Edit Breakpoint → Hit Count.</p>
+
+<h3 id="ld-next">Next.js</h3>
+<p>В Next.js код выполняется и на сервере, и в браузере, поэтому настройка другая. Скопируйте готовый <code>launch.json</code> из <a href="https://nextjs.org/docs/app/guides/debugging">документации Next.js</a>. В нём три режима: server-side, client-side и full stack. Кайл обычно берёт full stack: точки останова работают с обеих сторон. Всё остальное в видео работает одинаково для React и Next.js. Пригодится в <a href="/lessons/react-nextjs">Task 8</a>.</p>
+</section>

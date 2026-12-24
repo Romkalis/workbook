@@ -1,0 +1,39 @@
+<section id="ld-profiler">
+<h2>Вкладка Profiler</h2>
+<p>Отвечает на вопросы «что перерисовалось, сколько это заняло и почему». Порядок работы:</p>
+<ol>
+<li>Нажмите синюю кнопку записи.</li>
+<li>Поработайте с приложением: покликайте, повводите.</li>
+<li>Нажмите стоп.</li>
+</ol>
+<p>Вверху появятся столбики — <b>коммиты</b>, по одному на каждое обновление страницы. Кайл трижды нажал кнопку счётчика — получил три коммита. Чем выше столбик, тем дольше шло обновление: ищите самые высокие.</p>
+<figure class="dg"><div class="dg-title">Как читать flame graph</div>
+<ol class="seqlist" aria-hidden="true">
+<li class="card lit" style="--i:0"><span class="hd">App (0.5ms of 1ms)</span><span class="ln">сам App — 0.5 мс, App вместе с детьми — 1 мс</span></li>
+<li class="card lit" style="--i:1"><span class="hd">  ErrorBoundary (0.3ms of 0.5ms)</span><span class="ln">сам 0.3 мс, с детьми 0.5 мс</span></li>
+<li class="card lit no" style="--i:2"><span class="hd">    Child — серый</span><span class="ln">в этом коммите не перерисовывался</span></li>
+</ol>
+<figcaption>В flame graph («пламенный график») дерево идёт сверху вниз. У каждого компонента два числа: время его собственного рендера и время вместе со всеми потомками. Серые полосы — компоненты, которые в этом коммите не перерисовывались. Цветные от зелёного к жёлтому — перерисованные, чем желтее, тем дольше.</figcaption></figure>
+<div class="tbl"><table><thead><tr><th>Вид</th><th>Для чего</th></tr></thead><tbody>
+<tr><td><b>Flamegraph</b></td><td>всё дерево сверху вниз: где тратится время</td></tr>
+<tr><td><b>Ranked</b></td><td>компоненты по убыванию времени: сверху — самый медленный</td></tr>
+<tr><td><b>Timeline</b></td><td>низкоуровневая шкала: обновление состояния → рендер → коммит → эффекты. Кайл признаётся, что почти не пользуется</td></tr>
+</tbody></table></div>
+
+<h3 id="ld-why">Почему перерисовался?</h3>
+<p>Самая полезная настройка: шестерёнка → Profiler → <b>Record why each component rendered while profiling</b> («записывать, почему перерисовался каждый компонент»). Тогда у каждого компонента написана причина:</p>
+<ul>
+<li><b>The parent component rendered</b> («перерисовался родитель»). Кандидат на <a href="/lessons/react-performance#pf-memo"><code>memo</code></a>.</li>
+<li><b>Props changed: (onClick)</b> («изменились props»). Если это функция, которая каждый раз новая, поможет <a href="/lessons/react-performance#pf-usecallback"><code>useCallback</code></a>.</li>
+<li><b>Hook 1 changed</b> («изменился хук 1») — изменилось состояние первого хука.</li>
+</ul>
+
+<h3 id="ld-throttle">Как у пользователя со слабым телефоном</h3>
+<ul>
+<li><b>Hide commits below N ms</b> — скрыть быстрые коммиты и оставить только медленные.</li>
+<li><b>Замедление процессора</b> (во вкладке Performance браузера: CPU 4× или 6× slowdown). «У вас мощный компьютер, а у многих — слабые телефоны». У Кайла коммит с 2 мс вырос до 8 мс.</li>
+<li><b>Кнопка перезагрузки с записью</b> (круговая стрелка рядом с записью) — профилирует первую загрузку приложения. Первый рендер у Кайла занял 3.1 мс: рисуется всё приложение.</li>
+</ul>
+<div class="warn"><p><b>Профилируйте и сборку, но особую.</b> В режиме разработки React медленнее из-за проверок и StrictMode. Но обычная production-сборка в Profiler ничего не пишет: нужна <b>профилирующая</b> сборка. В Vite добавьте в <code>vite.config.ts</code> подмену <code>resolve: { alias: { 'react-dom/client': 'react-dom/profiling' } }</code> и соберите проект; в Next.js — <code>next build --profile</code>. Это из документации React, в лекции не запускалось. Про отчёт — <a href="/lessons/react-performance#pf-profiler">урок Task 7</a>.</p></div>
+<details class="q"><summary>Проверьте себя: в профилировщике у компонента <code>Card</code> написано «The parent component rendered», а props не менялись. Что можно сделать?</summary><div class="a"><p>Обернуть <code>Card</code> в <code>memo</code>: тогда он будет пропускать рендер, если props те же. Сначала убедитесь, что этот рендер действительно заметен по времени.</p></div></details>
+</section>

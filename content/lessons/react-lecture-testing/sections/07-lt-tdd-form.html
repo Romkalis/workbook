@@ -1,0 +1,72 @@
+<section id="lt-tdd-form">
+<h2>TDD формы входа</h2>
+<p>В пятом видео Кент Доддс пишет форму входа «от теста». Есть пустой компонент <code>Login</code> и требование: при отправке вызвать <code>onSubmit</code> с логином и паролем. Тест пишется по шагам, и каждый шаг подсказывает, какую разметку добавить.</p>
+<div class="tbl"><table><thead><tr><th>Шаг теста</th><th>Тест падает, потому что…</th><th>Что добавили в компонент</th></tr></thead><tbody>
+<tr><td>найти поле по подписи «Логин»</td><td>поля с такой подписью нет</td><td><code>&lt;label htmlFor="username"&gt;</code> и <code>&lt;input id="username"&gt;</code></td></tr>
+<tr><td>то же для «Пароль»</td><td>нет поля пароля</td><td>вторая пара label + input</td></tr>
+<tr><td>кликнуть «Войти»</td><td>нет кнопки</td><td><code>&lt;button type="submit"&gt;</code></td></tr>
+<tr><td><code>onSubmit</code> вызван один раз</td><td>никто его не вызывает</td><td><code>&lt;form onSubmit&gt;</code> и <code>event.preventDefault()</code></td></tr>
+<tr><td>вызван с логином и паролем</td><td>передаём пустоту</td><td>читаем значения полей формы</td></tr>
+</tbody></table></div>
+<p>Кент обращает внимание на побочную пользу: поиск по <code>getByLabelText</code> заставляет добавить <code>&lt;label&gt;</code>, а это делает форму доступной. И он сознательно вешает обработчик на <code>&lt;form onSubmit&gt;</code>, а не на <code>onClick</code> кнопки: тогда форма отправляется и клавишей Enter в поле пароля. Мы добавили на это отдельный тест.</p>
+<pre><code>// src/Login.tsx
+import type { FormEvent } from 'react';
+
+type Props = { onSubmit: (data: { username: string; password: string }) =&gt; void };
+
+export function Login({ onSubmit }: Props) {
+  function handleSubmit(event: FormEvent&lt;HTMLFormElement&gt;) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    onSubmit({
+      username: String(form.get('username')),
+      password: String(form.get('password')),
+    });
+  }
+
+  return (
+    &lt;form onSubmit={handleSubmit}&gt;
+      &lt;label htmlFor="username"&gt;Логин&lt;/label&gt;
+      &lt;input id="username" name="username" /&gt;
+      &lt;label htmlFor="password"&gt;Пароль&lt;/label&gt;
+      &lt;input id="password" name="password" type="password" /&gt;
+      &lt;button type="submit"&gt;Войти&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre>
+<pre><code>// src/Login.test.tsx
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import { Login } from './Login';
+
+it('передаёт логин и пароль в onSubmit', async () =&gt; {
+  const handleSubmit = vi.fn();
+  const user = userEvent.setup();
+  render(&lt;Login onSubmit={handleSubmit} /&gt;);
+
+  await user.type(screen.getByLabelText(/логин/iu), 'chuck');
+  await user.type(screen.getByLabelText(/пароль/iu), 'norris');
+  await user.click(screen.getByRole('button', { name: /войти/iu }));
+
+  expect(handleSubmit).toHaveBeenCalledTimes(1);
+  expect(handleSubmit).toHaveBeenCalledWith({ username: 'chuck', password: 'norris' });
+});
+
+it('отправляет форму клавишей Enter', async () =&gt; {
+  const handleSubmit = vi.fn();
+  const user = userEvent.setup();
+  render(&lt;Login onSubmit={handleSubmit} /&gt;);
+
+  await user.type(screen.getByLabelText(/пароль/iu), 'norris{Enter}');
+
+  expect(handleSubmit).toHaveBeenCalledTimes(1);
+});</code></pre>
+<dl class="gloss">
+<dt><code>vi.fn()</code></dt><dd>функция-шпион. Её передают вместо настоящего обработчика, а потом спрашивают: сколько раз вызвали (<code>toHaveBeenCalledTimes</code>) и с чем (<code>toHaveBeenCalledWith</code>). В видео — <code>jest.fn()</code>, это то же самое.</dd>
+<dt><code>event.preventDefault()</code></dt><dd>отменяет действие браузера по умолчанию. Без него отправка формы перезагрузит страницу.</dd>
+<dt><code>FormData</code></dt><dd>встроенный объект: собирает значения всех полей формы по их <code>name</code>. Кент в видео берёт их из <code>event.target.elements.username.value</code>, это тоже работает, но с <code>FormData</code> проще с TypeScript.</dd>
+<dt><code>{Enter}</code> в <code>user.type</code></dt><dd>нажатие клавиши Enter. В фигурных скобках пишут специальные клавиши: <code>{Backspace}</code>, <code>{Tab}</code>.</dd>
+</dl>
+<div class="note"><b>Что в видео устарело</b><p>Кент вызывает <code>renderIntoDocument</code> и <code>cleanup</code> после каждого теста, потому что в 2018 году <code>render</code> не вставлял компонент в документ, и настоящие события браузера не работали. Сейчас <code>render</code> делает это сам. В конце видео тест у Кента не проходит, и он списывает это на ошибку CodeSandbox. Наша версия выше запущена и проходит.</p></div>
+</section>

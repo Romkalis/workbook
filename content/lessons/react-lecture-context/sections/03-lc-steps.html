@@ -1,0 +1,116 @@
+<section id="lc-steps">
+<h2>Три шага по видео</h2>
+<h3 id="lc-step1">Шаг 1. Создать контекст и провайдер</h3>
+<p>В начале видео всё лежит в <code>App</code>: состояние <code>darkTheme</code>, функция переключения и <code>&lt;ThemeContext.Provider value={darkTheme}&gt;</code> вокруг детей. <code>createContext(значение)</code> создаёт контекст; аргумент — значение по умолчанию, которое получит компонент <b>вне</b> провайдера.</p>
+<pre><code>// минимальный «скелет» контекста
+const ThemeContext = createContext('light');
+
+function App() {
+  return (
+    &lt;ThemeContext value="dark"&gt;
+      &lt;Toolbar /&gt;
+    &lt;/ThemeContext&gt;
+  );
+}
+
+function ThemeButton() {
+  const theme = use(ThemeContext); // "dark"
+  return &lt;button className={theme}&gt;Кнопка&lt;/button&gt;;
+}</code></pre>
+<h3 id="lc-step2">Шаг 2. Прочитать в компоненте</h3>
+<p>Кайл показывает два способа рядом. В классе — <code>&lt;ThemeContext.Consumer&gt;</code> и функция внутри функции внутри разметки, «вложенность, которую я всегда ненавидел». В функции — одна строка: <code>const darkTheme = useContext(ThemeContext)</code>. В этом, по его словам, и весь хук: даёте контекст, получаете значение.</p>
+<h3 id="lc-step3">Шаг 3. Свой провайдер и свои хуки</h3>
+<p>Главная часть видео. Кайл выносит всё про тему в отдельный файл:</p>
+<ol>
+<li>Компонент <code>ThemeProvider</code> сам хранит состояние и рисует провайдер. <code>App</code> просто оборачивается в <code>&lt;ThemeProvider&gt;</code> и больше ничего не знает о теме.</li>
+<li><b>Два контекста</b>: один для значения темы, другой для функции переключения. Так кнопке, которой нужна только функция, не обязательно знать саму тему.</li>
+<li>Хуки <code>useTheme()</code> и <code>useThemeUpdate()</code>. Компоненты зовут их и не импортируют сам контекст. Контекст живёт в одном файле, снаружи его не видно.</li>
+</ol>
+<p>Кайл называет это шаблоном, который можно повторять для любого контекста. Ниже наша версия на React 19 и TypeScript с одним улучшением (из общих знаний): значение по умолчанию <code>null</code>, и хук бросает понятную ошибку, если компонент забыли обернуть в провайдер. Без этого вы получите <code>null</code> и странную ошибку где-то дальше.</p>
+<pre><code>// src/ThemeContext.tsx
+import { createContext, use, useCallback, useState, type ReactNode } from 'react';
+
+type Theme = 'light' | 'dark';
+
+const ThemeContext = createContext&lt;Theme | null&gt;(null);
+const ThemeToggleContext = createContext&lt;(() =&gt; void) | null&gt;(null);
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [theme, setTheme] = useState&lt;Theme&gt;('light');
+  const toggle = useCallback(() =&gt; setTheme((t) =&gt; (t === 'light' ? 'dark' : 'light')), []);
+
+  return (
+    &lt;ThemeContext value={theme}&gt;
+      &lt;ThemeToggleContext value={toggle}&gt;{children}&lt;/ThemeToggleContext&gt;
+    &lt;/ThemeContext&gt;
+  );
+}
+
+export function useTheme(): Theme {
+  const theme = use(ThemeContext);
+  if (theme === null) throw new Error('useTheme нужно вызывать внутри &lt;ThemeProvider&gt;');
+  return theme;
+}
+
+export function useThemeToggle(): () =&gt; void {
+  const toggle = use(ThemeToggleContext);
+  if (toggle === null) throw new Error('useThemeToggle нужно вызывать внутри &lt;ThemeProvider&gt;');
+  return toggle;
+}</code></pre>
+<pre><code>// src/ThemeDemo.tsx
+import { useTheme, useThemeToggle } from './ThemeContext';
+
+export function ThemeLabel() {
+  const theme = useTheme();
+  return &lt;p&gt;Сейчас тема: {theme === 'light' ? 'светлая' : 'тёмная'}&lt;/p&gt;;
+}
+
+export function ThemeButton() {
+  const toggle = useThemeToggle();
+  return (
+    &lt;button type="button" onClick={toggle}&gt;
+      Сменить тему
+    &lt;/button&gt;
+  );
+}</code></pre>
+<div class="tbl"><table><thead><tr><th>Строка</th><th>Что значит</th></tr></thead><tbody>
+<tr><td><code>createContext&lt;Theme | null&gt;(null)</code></td><td>контекст для темы; вне провайдера будет <code>null</code></td></tr>
+<tr><td><code>&lt;ThemeContext value={theme}&gt;</code></td><td>провайдер в React 19. Раньше — <code>ThemeContext.Provider</code></td></tr>
+<tr><td><code>useCallback(...)</code></td><td>функция переключения создаётся один раз. Иначе при каждом рендере новая функция = новое значение второго контекста = лишние перерисовки</td></tr>
+<tr><td><code>use(ThemeContext)</code></td><td>читает контекст. В отличие от <code>useContext</code>, <code>use</code> можно вызвать внутри <code>if</code>: это исключение из правил хуков, остальные хуки в условиях вызывать по-прежнему нельзя</td></tr>
+<tr><td><code>throw new Error(...)</code></td><td>честная ошибка «забыли провайдер» вместо тихого <code>null</code></td></tr>
+</tbody></table></div>
+<div class="note"><b><code>useCallback</code> и <code>useMemo</code> в двух словах</b><p><code>useCallback(fn, [])</code> запоминает функцию между рендерами, чтобы это была та же самая функция, а не новая копия. <code>useMemo(() =&gt; obj, [lang])</code> делает то же для объекта: пересоздаёт его, только когда меняется <code>lang</code>. Подробно — в <a href="/lessons/react-performance#pf-usecallback">уроке Task 7</a>. Пока достаточно знать: так контекст не перерисовывает всех без нужды.</p></div>
+<p>Тест: кнопка в шапке меняет текст в <code>main</code>, хотя между ними нет props. И второй тест: без провайдера хук сразу сообщает, в чём дело.</p>
+<pre><code>// src/Theme.test.tsx
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import { ThemeProvider } from './ThemeContext';
+import { ThemeButton, ThemeLabel } from './ThemeDemo';
+
+it('кнопка в одном месте меняет текст в другом', async () =&gt; {
+  const user = userEvent.setup();
+  render(
+    &lt;ThemeProvider&gt;
+      &lt;header&gt;
+        &lt;ThemeButton /&gt;
+      &lt;/header&gt;
+      &lt;main&gt;
+        &lt;ThemeLabel /&gt;
+      &lt;/main&gt;
+    &lt;/ThemeProvider&gt;,
+  );
+
+  expect(screen.getByText(/светлая/iu)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /сменить тему/iu }));
+  expect(screen.getByText(/тёмная/iu)).toBeInTheDocument();
+});
+
+it('без провайдера хук сразу говорит, что не так', () =&gt; {
+  vi.spyOn(console, 'error').mockImplementation(() =&gt; {});
+  expect(() =&gt; render(&lt;ThemeLabel /&gt;)).toThrow(/внутри &lt;ThemeProvider&gt;/u);
+});</code></pre>
+<p>В тесте компонент обёрнут в провайдер. Это пункт 3 из чек-листа Кента Доддса «что тестировать» — <a href="/lessons/react-lecture-testing#lt-four-ways">значение контекста</a>. <code>vi.spyOn(console, 'error')</code> глушит красный текст, который React печатает при ошибке рендера.</p>
+<details class="q"><summary>Проверьте себя: компонент вызывает <code>useTheme()</code>, но стоит вне <code>&lt;ThemeProvider&gt;</code>. Что будет с нашим кодом и что было бы без проверки на <code>null</code>?</summary><div class="a"><p>С проверкой — сразу ошибка «useTheme нужно вызывать внутри ThemeProvider». Без неё хук вернул бы <code>null</code>, компонент показал бы «тёмная» (ведь <code>null !== 'light'</code>), и ошибку пришлось бы искать долго.</p></div></details>
+</section>

@@ -1,0 +1,18 @@
+<section id="lc-problem">
+<h2>Какую проблему решает контекст</h2>
+<p>Обычно данные идут от родителя к детям через props. Пусть тему (светлая или тёмная) хранит <code>App</code>, а нужна она кнопке глубоко внутри: <code>App → Layout → Header → Menu → ThemeButton</code>. Придётся передавать <code>theme</code> через три компонента, которым она самим не нужна. Это называют <b>prop drilling</b> — «сверление пропсами».</p>
+<figure class="dg"><div class="dg-title">Props по цепочке и контекст</div>
+<ol class="seqlist" aria-hidden="true">
+<li class="card lit no" style="--i:0"><span class="hd">без контекста</span><span class="ln">App → Layout(theme) → Header(theme) → Menu(theme) → ThemeButton(theme)</span></li>
+<li class="card lit" style="--i:1"><span class="hd">провайдер</span><span class="ln">&lt;ThemeContext value="dark"&gt; оборачивает всё приложение</span></li>
+<li class="card lit" style="--i:2"><span class="hd">с контекстом</span><span class="ln">ThemeButton сам берёт тему: use(ThemeContext) → "dark"</span></li>
+</ol>
+<figcaption>Без контекста тема проходит через каждый уровень, даже если уровню она не нужна. С контекстом провайдер кладёт значение «в воздух» над деревом, и любой компонент внутри достаёт его напрямую. Промежуточные компоненты про тему ничего не знают.</figcaption></figure>
+<p>Кайл объясняет, что у контекста две части:</p>
+<dl class="gloss">
+<dt>Провайдер (provider, «поставщик»)</dt><dd>компонент-обёртка с одним пропом <code>value</code>. Всё внутри него — дети, внуки, правнуки — видят это значение.</dd>
+<dt>Потребитель (consumer)</dt><dd>компонент, который читает значение: <code>useContext(ThemeContext)</code> или в React 19 <code>use(ThemeContext)</code>.</dd>
+</dl>
+<p>«Это как глобальное состояние, но только для детей провайдера», — говорит Кайл. Когда <code>value</code> меняется, React перерисовывает все компоненты, которые этот контекст читают.</p>
+<div class="note"><b>Когда контекст не нужен</b><p>Если значение нужно одному-двум уровням ниже, просто передайте props: так видно, откуда берутся данные. react.dev советует сначала попробовать props или передачу JSX через <code>children</code>. Контекст хорош для того, что нужно многим и далеко: тема, язык, текущий пользователь. Для большого изменяемого состояния в курсе берут стор (store, «склад») — отдельное хранилище состояния вне компонентов, например zustand; см. <a href="/lessons/react-state">Task 3</a>.</p></div>
+</section>

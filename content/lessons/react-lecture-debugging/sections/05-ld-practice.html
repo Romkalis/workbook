@@ -1,0 +1,18 @@
+<section id="ld-practice">
+<h2>Практика</h2>
+<article class="task" id="ld-t-explore" data-task="react-lecture-debugging/ld-t-explore">
+<h4>Задача 1. Осмотр своего приложения <span class="lvl">★☆☆ разминка</span></h4>
+<p>Откройте своё решение Task 1 (или любое React-приложение) и найдите в DevTools:</p>
+<ol>
+<li>компонент, который рисует кнопку «Найти» — через стрелку выбора элемента;</li>
+<li>значение состояния поля поиска — поменяйте его в панели;</li>
+<li>запасной экран Error Boundary — через кнопку с восклицательным знаком.</li>
+</ol>
+<details class="q spoiler"><summary>Подсказка</summary><div class="a"><p>Если кнопки с восклицательным знаком нет, выбранный компонент не находится внутри Error Boundary. Выберите компонент ниже по дереву.</p></div></details>
+</article>
+<article class="task" id="ld-t-why" data-task="react-lecture-debugging/ld-t-why">
+<h4>Задача 2. Найти лишний рендер <span class="lvl">★★☆ основа</span></h4>
+<p>Включите «Record why each component rendered». Запишите профиль ввода в поле поиска. Какие компоненты перерисовываются на каждую букву, хотя не зависят от поля? Почему?</p>
+<details class="q spoiler"><summary>Разбор</summary><div class="a"><p>Обычно это соседи поля, у которых общий родитель с состоянием: причина «The parent component rendered». Варианты: опустить состояние ниже, в компонент поля; обернуть соседей в <code>memo</code>; передавать JSX через <code>children</code>. Все три разобраны в <a href="/lessons/react-performance">уроке Task 7</a>.</p></div></details>
+</article>
+</section>

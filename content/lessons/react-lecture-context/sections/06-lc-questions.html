@@ -1,0 +1,8 @@
+<section id="lc-questions">
+<h2>Вопросы для кросс-чека</h2>
+<details class="q"><summary>Что такое prop drilling и как его избежать?</summary><div class="a"><p>Передача пропа через уровни, которым он не нужен. Решения: контекст, стор, или передать готовый JSX через <code>children</code>.</p></div></details>
+<details class="q"><summary>Из каких частей состоит контекст?</summary><div class="a"><p><code>createContext</code> создаёт его, провайдер с <code>value</code> поставляет значение, <code>useContext</code>/<code>use</code> читает.</p></div></details>
+<details class="q"><summary>Зачем оборачивать контекст в свой провайдер и хук?</summary><div class="a"><p>Чтобы логика была в одном файле, компоненты не импортировали контекст напрямую и получали понятную ошибку без провайдера.</p></div></details>
+<details class="q"><summary>Почему <code>value={{ a, b }}</code> может замедлить приложение?</summary><div class="a"><p>Новый объект при каждом рендере провайдера: все потребители перерисуются. Лечится <code>useMemo</code> или разделением на несколько контекстов.</p></div></details>
+<details class="q"><summary>Чем <code>use</code> отличается от <code>useContext</code>?</summary><div class="a"><p><code>use</code> (React 19) можно вызывать в условиях и циклах, и он умеет читать ещё и промисы. Для обычного чтения контекста оба дают одно и то же.</p></div></details>
+</section>
