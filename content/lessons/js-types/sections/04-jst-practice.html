@@ -88,7 +88,7 @@ parseAmount('-890');      // -89000
 parseAmount('0.1');       // 10
 parseAmount('сто');       // NaN
 parseAmount('1,234,5');   // NaN — две запятые
-parseAmount(42);          // NaN — пришла не строка</code></pre><p>Подумайте, почему <code>parseFloat('1 234')</code> не подходит (он вернёт 1) и почему <code>Number('')</code> опасен (вернёт 0, а не <code>NaN</code>). Проверка, что получилось <code>NaN</code>, — только <code>Number.isNaN(x)</code>: <code>NaN === NaN</code> даёт <code>false</code>.</p>
+parseAmount(42);          // NaN — пришла не строка</code></pre><p>Подумайте, почему <code>parseFloat('1 234')</code> не подходит (он вернёт 1) и почему <code>Number('')</code> опасен (вернёт 0, а не <code>NaN</code>). Проверка, что получилось <code>NaN</code>, — только <code>Number.isNaN(x)</code>: <code>NaN === NaN</code> даёт <code>false</code>.</p><p><b>Подсказка про проверку формата.</b> Удобнее всего — <dfn>регулярное выражение</dfn>, шаблон строки. <code>/^-?\d+(\.\d{1,2})?$/.test(s)</code> читается так: <code>^</code> — начало строки, <code>-?</code> — минус есть или нет, <code>\d+</code> — одна или больше цифр, <code>(\.\d{1,2})?</code> — необязательная группа «точка и одна-две цифры», <code>$</code> — конец строки. <code>.test(s)</code> возвращает <code>true</code> или <code>false</code>. Без регулярки тоже можно: <code>Number(clean)</code> плюс проверки, что строка не пустая и после точки не больше двух цифр (<code>clean.split('.')[1]?.length</code>). Подробнее регулярки — в уроке core-js-strings.</p>
 <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
 <pre><code>function parseAmount(text) {
   if (typeof text !== 'string') return NaN;

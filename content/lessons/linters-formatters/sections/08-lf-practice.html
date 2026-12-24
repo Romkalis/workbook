@@ -137,7 +137,7 @@ import globals from 'globals';
 export default [
   js.configs.recommended,
   { languageOptions: { globals: globals.node } },
-];</code></pre><p><code>.prettierrc</code>: <code>{ "singleQuote": true }</code>.</p><p>Без <code>globals.node</code> ESLint посчитает <code>process</code> и <code>console</code> необъявленными переменными (правило <code>no-undef</code>). Коммит с неиспользуемой переменной остановится на правиле <code>no-unused-vars</code>, а в терминале будет имя файла и номер строки. Обойти проверку можно флагом <code>git commit --no-verify</code>, но в команде за это не похвалят.</p>
+];</code></pre><p><code>.prettierrc</code>: <code>{ "singleQuote": true }</code>. Итоговый <code>package.json</code> со скриптами и зависимостями — в решении контрольной.</p><p>Без <code>globals.node</code> ESLint посчитает <code>process</code> и <code>console</code> необъявленными переменными (правило <code>no-undef</code>). Коммит с неиспользуемой переменной остановится на правиле <code>no-unused-vars</code>, а в терминале будет имя файла и номер строки. Обойти проверку можно флагом <code>git commit --no-verify</code>, но в команде за это не похвалят.</p>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>

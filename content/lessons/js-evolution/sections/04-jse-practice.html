@@ -135,7 +135,7 @@ test('parseAmount', () =&gt; {
   assert.ok(Number.isNaN(parseAmount('1,234,5')));
   assert.ok(Number.isNaN(parseAmount(42)));
 });
-</code></pre><p>Запустите <code>npm test</code>: должно быть <code>pass 2</code>. Сломайте что-нибудь в <code>formatMoney</code> и посмотрите, как выглядит упавший тест.</p>
+</code></pre><p>Как связаны файлы: <code>export function formatMoney…</code> в <code>src/money.js</code> делает функцию видимой снаружи, а <code>import { formatMoney } from '../src/money.js'</code> в тесте забирает её по имени; путь относительный, расширение <code>.js</code> обязательно. Подробно о модулях — в уроке «Модули в JavaScript» в конце блока. Запустите <code>npm test</code>: в конце вывода есть сводка, строка <code>ℹ pass 2</code> значит «прошло два теста», <code>ℹ fail 0</code> — «упавших нет». Сломайте что-нибудь в <code>formatMoney</code> и посмотрите, как выглядит упавший тест.</p>
 <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
 <p><code>package.json</code>:</p><pre><code>{
   "name": "budget",

@@ -1,15 +1,31 @@
 <section id="jx-solution">
 <h2>Решение</h2>
-<p>Полное решение. Все 14 тестов проходят в Node.js 24, <code>npm run lint</code> чистый, код отформатирован Prettier. Курс доллара проверен живым запросом к серверу ЦБ 24 декабря 2026 года. Откройте решение, когда сделаете свою версию или застрянете на шаге.</p>
+<p>Полное решение. Все 14 тестов проходят в Node.js 24, <code>npm run lint</code> без замечаний (ESLint 10), код отформатирован Prettier. Курсы валют проверены живым запросом к серверу ЦБ 24 декабря 2026 года. Откройте решение, когда сделаете свою версию или застрянете на шаге.</p>
 <details class="q spoiler"><summary><code>package.json</code></summary><div class="a"><pre><code>{
   "name": "budget",
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "test": "node --test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
     "start": "node cli.js data.csv"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "husky": "^9.1.7",
+    "prettier": "^3.10.3"
   }
 }</code></pre></div></details>
+<details class="q spoiler"><summary><code>eslint.config.js</code></summary><div class="a"><pre><code>import js from '@eslint/js';
+import globals from 'globals';
+
+export default [
+  js.configs.recommended,
+  { languageOptions: { globals: globals.node } },
+];</code></pre></div></details>
 <details class="q spoiler"><summary><code>src/money.js</code></summary><div class="a"><pre><code>// Деньги храним в копейках: целые числа складываются без ошибок 0.1 + 0.2.
 
 export function formatMoney(kopecks) {
@@ -177,16 +193,6 @@ export class Budget {
 
 export const RATES_URL = 'https://www.cbr-xml-daily.ru/daily_json.js';
 
-// Курс валюты в рублях. Ответ сервера: { Valute: { USD: { Value, Nominal } } }.
-export async function fetchRate(code, url = RATES_URL) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`сервер ответил ${response.status}`);
-  const data = await response.json();
-  const valute = data.Valute[code];
-  if (!valute) throw new Error(`нет курса для ${code}`);
-  return valute.Value / valute.Nominal;
-}
-
 export function memoize(fn) {
   const cache = new Map();
   return (key, ...rest) =&gt; {
@@ -195,9 +201,36 @@ export function memoize(fn) {
   };
 }
 
+// Все курсы одним запросом. Ответ сервера: { Valute: { USD: { Value, Nominal }, EUR: … } }.
+export async function fetchRates(url = RATES_URL) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`сервер курсов ответил ${response.status}`);
+  const data = await response.json();
+  return data.Valute;
+}
+
+// Один и тот же адрес не запрашиваем дважды: --usd и --eur обойдутся одним запросом.
+const getRates = memoize(fetchRates);
+
+// Курс валюты в рублях за одну единицу.
+export async function fetchRate(code, url = RATES_URL) {
+  const valute = (await getRates(url))[code];
+  if (!valute) throw new Error(`нет курса для ${code}`);
+  return valute.Value / valute.Nominal;
+}
+
 export async function loadFiles(paths) {
-  const texts = await Promise.all(paths.map((p) =&gt; readFile(p, 'utf8')));
-  return texts.join('\n');
+  return Promise.all(
+    paths.map(async (path) =&gt; {
+      try {
+        return { path, text: await readFile(path, 'utf8') };
+      } catch (error) {
+        if (error.code === 'ENOENT')
+          throw new Error(`файл не найден: ${path}`, { cause: error });
+        throw error;
+      }
+    }),
+  );
 }</code></pre></div></details>
 <details class="q spoiler"><summary><code>src/report.js</code></summary><div class="a"><pre><code>import { formatMoney, share } from './money.js';
 import { total, topCategories } from './stats.js';
@@ -225,31 +258,42 @@ import { parseCsv } from './src/parse.js';
 import { makeFilter } from './src/filters.js';
 import { buildReport } from './src/report.js';
 import { total } from './src/stats.js';
+import { lastDays } from './src/dates.js';
 
 const args = process.argv.slice(2);
+const option = (name) =&gt;
+  args.find((a) =&gt; a.startsWith(`--${name}=`))?.split('=')[1];
 const files = args.filter((a) =&gt; !a.startsWith('--'));
-const month = args.find((a) =&gt; a.startsWith('--month='))?.split('=')[1];
-const usd = args.includes('--usd');
+const month = option('month');
+const last = Number(option('last'));
+const currencies = ['usd', 'eur'].filter((c) =&gt; args.includes(`--${c}`));
 
 if (files.length === 0) {
   console.log(
-    'Использование: node cli.js файл.csv [ещё.csv] [--month=2026-12] [--usd]',
+    'Использование: node cli.js файл.csv [ещё.csv] [--month=2026-12 | --last=7] [--usd] [--eur]',
   );
   process.exit(1);
 }
 
 try {
-  const { items, errors } = parseCsv(await loadFiles(files));
-  errors.forEach((e) =&gt; console.warn(`Пропущено, ${e}`));
-  const filter = month
-    ? makeFilter({ from: `${month}-01`, to: `${month}-31` })
-    : () =&gt; true;
-  const selected = items.filter(filter);
+  const items = [];
+  for (const { path, text } of await loadFiles(files)) {
+    const parsed = parseCsv(text);
+    parsed.errors.forEach((e) =&gt; console.warn(`Пропущено, ${path}, ${e}`));
+    items.push(...parsed.items);
+  }
+  let selected = items;
+  if (month)
+    selected = items.filter(
+      makeFilter({ from: `${month}-01`, to: `${month}-31` }),
+    );
+  if (last &gt; 0)
+    selected = lastDays(items, last, new Date().toISOString().slice(0, 10));
   console.log(buildReport(selected));
-  if (usd) {
-    const rate = await fetchRate('USD');
+  for (const code of currencies) {
+    const rate = await fetchRate(code.toUpperCase());
     console.log(
-      `\nБаланс в долларах: ${(total(selected) / 100 / rate).toFixed(2)} $`,
+      `Баланс в ${code.toUpperCase()}: ${(total(selected) / 100 / rate).toFixed(2)}`,
     );
   }
 } catch (error) {
@@ -333,7 +377,7 @@ test('isRealDate ловит 31 февраля', () =&gt; {
 import assert from 'node:assert/strict';
 import { total, byCategory, topCategories } from '../src/stats.js';
 import { makeFilter } from '../src/filters.js';
-import { byMonth, lastDays } from '../src/dates.js';
+import { byMonth, lastDays, monthKey } from '../src/dates.js';
 import { Budget } from '../src/budget.js';
 import { memoize } from '../src/rates.js';
 
@@ -370,7 +414,8 @@ test('makeFilter', () =&gt; {
   assert.equal(items.filter(makeFilter()).length, 4);
 });
 
-test('byMonth и lastDays', () =&gt; {
+test('byMonth, monthKey и lastDays', () =&gt; {
+  assert.equal(monthKey('2026-12-05'), '2026-12');
   assert.deepEqual(byMonth(items), { '2026-11': -500, '2026-12': 8700 });
   assert.equal(lastDays(items, 3, '2026-12-02').length, 3);
   assert.equal(lastDays(items, 1, '2026-12-01').length, 1);
@@ -400,5 +445,5 @@ test('memoize вызывает функцию один раз на ключ', ()
   assert.equal(slow(2), 4);
   assert.equal(calls, 1);
 });</code></pre></div></details>
-<p>Скрипты <code>lint</code> и <code>format</code> и Husky из <a href="/lessons/linters-formatters#lf-exam-8">шага 8</a> в <code>package.json</code> выше не показаны, чтобы не загромождать решение.</p>
+<p>Класс <code>Budget</code> из шагов 5 и 11 в <code>cli.js</code> не нужен: программа только читает файлы. Он пригодится в задании «Команда add» из раздела «Если хочется ещё», где операции добавляются и отменяются.</p>
 </section>

@@ -175,7 +175,7 @@ console.log(anna.score, result.score, anna === result);</code></pre><p>Что н
 ];
 items.filter(makeFilter({ category: 'еда' })).length;                    // 2
 items.filter(makeFilter({ from: '2026-12-01', to: '2026-12-02' })).length; // 1
-items.filter(makeFilter()).length;                                         // 3</code></pre><p>Напишите тест на эти три случая в <code>test/filters.test.js</code>.</p>
+items.filter(makeFilter()).length;                                         // 3</code></pre><p>Напишите тест на эти три случая в <code>test/stats.test.js</code> — там будут тесты всех функций подсчёта (в решении контрольной они в одном файле).</p>
 <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
 <pre><code>// makeFilter возвращает функцию-предикат: условия запоминаются в замыкании.
 export function makeFilter({ category, from, to } = {}) {
