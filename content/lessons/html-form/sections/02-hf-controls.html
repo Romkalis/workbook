@@ -39,4 +39,19 @@
 <li><code>disabled</code> — поле недоступно и <b>не отправляется</b>. <code>readonly</code> — нельзя изменить, но значение отправляется.</li>
 <li><code>autofocus</code> — фокус при загрузке (не злоупотреблять: сбивает скринридеры).</li>
 </ul>
+<h3 id="hf-webinar">Что показали в вебинаре</h3>
+<ul>
+<li><b>Кнопка вне <code>&lt;form&gt;</code> форму не отправляет.</b> Если кнопка по макету стоит отдельно, свяжите её атрибутом <code>form</code>: <code>&lt;button form="booking"&gt;</code>, где <code>booking</code> — <code>id</code> формы. И помните: <code>button</code> без <code>type</code> внутри формы — это <code>submit</code>. Мы проверили оба факта в Chrome.</li>
+<li><b><code>maxlength</code> обрезает молча.</b> Вставили 10 символов в <code>textarea maxlength="5"</code> — осталось 5, без сообщения. Если важно предупредить человека, покажите счётчик символов.</li>
+<li><b><code>textarea</code>:</b> <code>rows</code> и <code>cols</code> задают размер в строках и символах, <code>resize: none</code> в CSS убирает уголок растягивания (лучше <code>resize: vertical</code> — тянуть только по высоте).</li>
+<li><b><code>select multiple</code></b> выбирают с зажатым Shift (диапазон) или Ctrl/Cmd (по одному). На телефоне и для новичков это неудобно — чаще берут группу чекбоксов.</li>
+<li><b><code>type="hidden"</code></b> — поле, которое человек не видит, но оно отправляется с формой. Его видно в DevTools, поэтому секреты туда класть нельзя.</li>
+<li><b><code>placeholder</code></b> работает только у текстовых полей (text, email, search, textarea), у чекбоксов и дат его нет. <b><code>autofocus</code></b> уместен там, где человек точно начнёт с этого поля, — например, у строки поиска.</li>
+</ul>
+<dl class="gloss">
+<dt>Менеджер паролей</dt><dd>программа или встроенная функция браузера, которая запоминает и подставляет логины. Ей помогают <code>autocomplete="username"</code> и <code>"current-password"</code>.</dd>
+<dt><code>enctype="multipart/form-data"</code></dt><dd>способ упаковки данных, без которого форма не может отправить файл.</dd>
+<dt><code>inputmode</code></dt><dd>подсказка телефону, какую клавиатуру показать: <code>numeric</code> — только цифры.</dd>
+<dt><code>optgroup</code></dt><dd>группа пунктов внутри <code>select</code> с подписью.</dd>
+</dl>
 </section>
