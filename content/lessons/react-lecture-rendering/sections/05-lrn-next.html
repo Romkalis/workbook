@@ -1,10 +1,64 @@
 <section id="lrn-next">
 <h2>Next.js и альтернативы</h2>
 <p>Модуль заканчивается документацией Next.js: быстрый старт и переход с Vite. Общая логика перехода (из <a href="https://nextjs.org/docs/app/guides/migrating/from-vite">руководства Next.js</a>): поставить пакет <code>next</code>, сделать корневой <code>app/layout.tsx</code> вместо <code>index.html</code>, сначала завести одну страницу, которая рисует всё старое приложение как клиентский компонент, и уже потом по одной переносить страницы в файловую маршрутизацию. Так приложение всё время остаётся рабочим. Подробные шаги для задания — в <a href="/lessons/react-nextjs#nx-files">уроке Task 8</a>.</p>
+<h3 id="lrn-migrate">Первый шаг переезда на деле</h3>
+<p>Мы проверили этот шаг на маленьком приложении Vite: кнопка со счётчиком и строка с <code>window.innerWidth</code>. Файл <code>src/App.tsx</code> не трогали совсем. Добавили три файла.</p>
+<p><b>1. Корневой макет</b> вместо <code>index.html</code>. В нём то, что раньше было в HTML-шаблоне: язык, заголовок, контейнер <code>root</code>.</p>
+<pre><code>// app/layout.tsx
+import type { ReactNode } from 'react';
+
+export const metadata = { title: 'Приложение' };
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    &lt;html lang="ru"&gt;
+      &lt;body&gt;
+        &lt;div id="root"&gt;{children}&lt;/div&gt;
+      &lt;/body&gt;
+    &lt;/html&gt;
+  );
+}</code></pre>
+<p><b>2. Страница, которая ловит любой адрес.</b> Папка <code>[[...slug]]</code> — «необязательный сборщик всех сегментов»: она совпадает и с <code>/</code>, и с <code>/books/1</code>. Пока все адреса обрабатывает старый роутер внутри <code>App</code>, Next.js просто отдаёт ему управление.</p>
+<pre><code>// app/[[...slug]]/page.tsx
+import { ClientOnly } from './client';
+
+export function generateStaticParams() {
+  return [{ slug: [''] }];
+}
+
+export default function Page() {
+  return &lt;ClientOnly /&gt;;
+}</code></pre>
+<p><b>3. Клиентская обёртка.</b> Старое приложение рассчитано на браузер, поэтому грузим его через <code>next/dynamic</code> с <code>ssr: false</code>: на сервере оно не рендерится вовсе.</p>
+<pre><code>// app/[[...slug]]/client.tsx
+'use client';
+
+import dynamic from 'next/dynamic';
+
+const App = dynamic(() =&gt; import('../../src/App'), { ssr: false });
+
+export function ClientOnly() {
+  return &lt;App /&gt;;
+}</code></pre>
+<p>Что показала сборка Next.js 16.5.3 с <code>output: 'export'</code> (статический экспорт, как у Vite):</p>
+<ul>
+<li>сборка прошла, страница <code>/</code> помечена ● — собрана заранее;</li>
+<li>в готовом <code>index.html</code> текста приложения нет, он есть только в JS-файле в <code>_next/static</code>: значит, до загрузки JS человек видит пустую страницу, ровно как в Vite;</li>
+<li>если убрать <code>ssr: false</code>, сборка падает: <code>ReferenceError: window is not defined</code>. На сервере нет <code>window</code>, а Next.js пытается отрендерить компонент заранее.</li>
+</ul>
+<div class="warn"><p>Этот шаг ничего не ускоряет: приложение по-прежнему рендерится только в браузере. Польза появляется дальше, когда страницы по одной переезжают в <code>app/</code> и становятся серверными. Последний шаг — удалить <code>index.html</code>, <code>main.tsx</code> и <code>vite.config.ts</code>.</p></div>
 <div class="tbl"><table><thead><tr><th>Инструмент</th><th>Что это</th></tr></thead><tbody>
 <tr><td>Next.js (App Router)</td><td>основной фреймворк курса: файловые маршруты, серверные компоненты, SSR/SSG/ISR</td></tr>
 <tr><td>React Router в режиме фреймворка</td><td>тот же роутер из <a href="/lessons/react-lecture-router">недели 2</a>, но с сервером: loader выполняется на сервере</td></tr>
 <tr><td>TanStack Start</td><td>фреймворк на основе TanStack Router</td></tr>
 </tbody></table></div>
 <p>Все три — дополнительные материалы модуля; для Task 8 требуется Next.js.</p>
+<h3 id="lrn-mistakes">Частые ошибки</h3>
+<div class="warn"><ul>
+<li><b><code>'use client'</code> на всю страницу</b> — весь её код уходит в браузер, выигрыш серверных компонентов пропадает. Клиентской делают только интерактивную часть.</li>
+<li><b><code>window</code> или <code>localStorage</code> в теле компонента</b> — на сервере их нет: сборка падает с <code>window is not defined</code>. Читайте в эффекте или грузите компонент с <code>ssr: false</code>.</li>
+<li><b>Разный HTML на сервере и в браузере</b> — <code>Date.now()</code> или случайные числа в рендере дают ошибку гидратации.</li>
+<li><b>Секреты в клиентском компоненте</b> — всё, что импортирует файл с <code>'use client'</code>, видно в браузере. Ключи API — только в серверном коде.</li>
+<li><b><code>params</code> без <code>await</code></b> — в Next.js 15+ <code>params</code> — промис.</li>
+</ul><p>Список составлен из общих знаний и типичных замечаний на кросс-чеке.</p></div>
 </section>

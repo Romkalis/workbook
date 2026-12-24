@@ -1,0 +1,13 @@
+<section id="sp-next">
+<h2>Неделя 8: что изменится в Next.js</h2>
+<p>Этот раздел мы не запускали отдельно, он опирается на <a href="/lessons/react-lecture-rendering">лекцию о рендеринге</a>, где каждый шаг проверен сборкой.</p>
+<div class="tbl"><table><thead><tr><th>Сейчас</th><th>В Next.js</th></tr></thead><tbody>
+<tr><td>маршруты в массиве <code>routes</code></td><td>папки: <code>app/page.tsx</code>, <code>app/books/[id]/page.tsx</code></td></tr>
+<tr><td><code>useQuery</code> для страницы книги</td><td>серверный компонент: <code>const book = await api.one(id)</code> прямо в странице, без загрузки в браузере</td></tr>
+<tr><td><code>lazy</code> для страницы книги</td><td>не нужен: Next.js сам делит код по страницам</td></tr>
+<tr><td>избранное в контексте</td><td>остаётся клиентским: провайдер с <code>'use client'</code> в корневом макете</td></tr>
+<tr><td>окно добавления</td><td>клиентский компонент; после сохранения — <code>router.refresh()</code> или серверное действие</td></tr>
+<tr><td>поиск в <code>?q=</code></td><td><code>searchParams</code> страницы на сервере или <code>useSearchParams</code> из <code>next/navigation</code></td></tr>
+</tbody></table></div>
+<p>Главная мысль: при переезде клиентскими остаются только части с состоянием и обработчиками (избранное, поиск, форма). Всё, что просто показывает данные, становится серверным.</p>
+</section>

@@ -1,0 +1,14 @@
+<section id="cs-state">
+<h2>Состояние и данные</h2>
+<p>Главный вопрос: откуда берутся данные. С сервера — одно, придумал человек в браузере — другое, лежит в адресе — третье.</p>
+<div class="tbl"><table><thead><tr><th>Ситуация</th><th>Что брать</th><th>Где подробно</th></tr></thead><tbody>
+<tr><td>Значение меняется, экран должен обновиться</td><td><code>useState</code></td><td><a href="/lessons/react-foundations#rf-state">Неделя 1</a></td></tr>
+<tr><td>Много связанных действий над одним состоянием</td><td><code>useReducer</code></td><td><a href="/lessons/react-foundations#rf-reducer">Неделя 1</a></td></tr>
+<tr><td>Значение можно вычислить из других</td><td>обычная переменная в рендере, не состояние</td><td><a href="/lessons/react-foundations#rf-no-effect">Неделя 1: когда эффект не нужен</a></td></tr>
+<tr><td>Данные с сервера: загрузка, кеш, обновление</td><td>TanStack Query или RTK Query</td><td><a href="/lessons/react-lecture-queries#lq-server-state">Лекция недели 4</a></td></tr>
+<tr><td>Одно значение нужно многим компонентам, меняется редко (тема, язык, пользователь)</td><td>Context</td><td><a href="/lessons/react-lecture-context#lc-problem">Лекция о контексте</a></td></tr>
+<tr><td>Общее состояние меняется часто, много подписчиков</td><td>Zustand или Redux Toolkit</td><td><a href="/lessons/react-state#rst-choice">Task 3</a></td></tr>
+<tr><td>Поиск, фильтр, номер страницы</td><td>строка запроса: <code>useSearchParams</code></td><td><a href="/lessons/react-lecture-router#lr-routes">Лекция недели 2</a></td></tr>
+<tr><td>Должно пережить перезагрузку, но не нужно серверу</td><td><code>localStorage</code> (+ persist в сторе)</td><td><a href="/lessons/react-state#rst-persist">Task 3</a></td></tr>
+</tbody></table></div>
+</section>

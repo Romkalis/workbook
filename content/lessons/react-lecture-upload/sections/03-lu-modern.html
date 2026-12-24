@@ -103,4 +103,11 @@ it('слишком большой файл не проходит', async () =&gt
 });</code></pre>
 <p>Ошибка появляется не сразу: проверки RHF асинхронные. Поэтому <code>findByRole</code> с <code>await</code>, а не <code>getByRole</code> (повторите <a href="/lessons/react-lecture-testing#lt-queries">таблицу запросов</a>). <code>onUpload.mock.calls[0][0]</code> — первый аргумент первого вызова шпиона.</p>
 <details class="q"><summary>Проверьте себя: зачем проверять тип в <code>validate</code>, если у поля уже есть <code>accept</code>?</summary><div class="a"><p><code>accept</code> только фильтрует окно выбора, его легко обойти. Настоящая проверка — в коде (а на сервере — ещё раз).</p></div></details>
+<h3 id="lu-mistakes">Частые ошибки</h3>
+<div class="warn"><ul>
+<li><b><code>value</code> у <code>input type="file"</code></b> — поле файла нельзя сделать управляемым: браузер не даёт подставить файл из кода.</li>
+<li><b>Файл в JSON</b> — <code>JSON.stringify</code> превращает файл в <code>{}</code>. Отправляют <code>FormData</code> или превращают в base64.</li>
+<li><b>Проверка только на клиенте</b> — размер и тип файла сервер обязан проверить сам: клиентскую проверку легко обойти.</li>
+<li><b>Забытый <code>URL.revokeObjectURL</code></b> — превью через <code>createObjectURL</code> держит файл в памяти, пока страница открыта.</li>
+</ul><p>Список составлен из общих знаний и типичных замечаний на кросс-чеке.</p></div>
 </section>

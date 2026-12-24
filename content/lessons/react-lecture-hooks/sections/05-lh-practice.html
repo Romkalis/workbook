@@ -1,0 +1,71 @@
+<section id="lh-practice">
+<h2>Практика</h2>
+<article class="task" id="lh-t-width" data-task="react-lecture-hooks/lh-t-width">
+<h4>Задача 1. Хук ширины окна <span class="lvl">★★☆ основа</span></h4>
+<p>Напишите <code>useWindowWidth()</code> на <code>useSyncExternalStore</code> и компонент, который пишет «Телефон» при ширине меньше 600 px и «Компьютер» иначе.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function subscribe(callback: () =&gt; void) {
+  window.addEventListener('resize', callback);
+  return () =&gt; window.removeEventListener('resize', callback);
+}
+
+export function useWindowWidth() {
+  return useSyncExternalStore(
+    subscribe,
+    () =&gt; window.innerWidth,
+    () =&gt; 1024,
+  );
+}
+
+export function WidthLabel() {
+  const width = useWindowWidth();
+  return &lt;p&gt;{width &lt; 600 ? 'Телефон' : 'Компьютер'}&lt;/p&gt;;
+}</code></pre>
+<p><code>subscribe</code> вынесена из компонента, чтобы React не переподписывался на каждом рендере. Снимок — просто число <code>window.innerWidth</code>. Третий аргумент — значение при серверном рендере, где нет <code>window</code>.</p>
+<p>В тесте подменяем <code>innerWidth</code> и сами шлём событие <code>resize</code>: jsdom окно не растягивает.</p>
+<pre><code>  it('useWindowWidth реагирует на resize', () =&gt; {
+    vi.stubGlobal('innerWidth', 1200);
+    render(&lt;WidthLabel /&gt;);
+    expect(screen.getByText('Компьютер')).toBeInTheDocument();
+    act(() =&gt; {
+      vi.stubGlobal('innerWidth', 400);
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(screen.getByText('Телефон')).toBeInTheDocument();
+  });</code></pre>
+</div></details>
+</article>
+<article class="task" id="lh-t-focus" data-task="react-lecture-hooks/lh-t-focus">
+<h4>Задача 2. Фокус при редактировании <span class="lvl">★☆☆ разминка</span></h4>
+<p>По кнопке «Изменить» заголовок превращается в поле. Сделайте так, чтобы курсор сразу стоял в поле.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export function EditableTitle({ initial }: { initial: string }) {
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(initial);
+  const inputRef = useRef&lt;HTMLInputElement&gt;(null);
+
+  useEffect(() =&gt; {
+    if (editing) inputRef.current?.focus();
+  }, [editing]);
+
+  if (!editing) {
+    return (
+      &lt;p&gt;
+        {title}{' '}
+        &lt;button type="button" onClick={() =&gt; setEditing(true)}&gt;
+          Изменить
+        &lt;/button&gt;
+      &lt;/p&gt;
+    );
+  }
+  return (
+    &lt;label&gt;
+      Название
+      &lt;input ref={inputRef} value={title} onChange={(e) =&gt; setTitle(e.target.value)} onBlur={() =&gt; setEditing(false)} /&gt;
+    &lt;/label&gt;
+  );
+}</code></pre>
+<p>Когда <code>editing</code> стал <code>true</code>, поля ещё нет в DOM: оно появится только после рендера. Поэтому фокус ставим в эффекте, который зависит от <code>editing</code>. Ref здесь читается в эффекте, а не во время рендера, как советует React. Тест проверяет <code>toHaveFocus()</code>.</p>
+</div></details>
+</article>
+</section>

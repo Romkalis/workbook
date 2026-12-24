@@ -1,0 +1,14 @@
+<section id="cs-perf">
+<h2>Скорость и рендеринг</h2>
+<p>Сначала измерить в Profiler, потом оптимизировать. Без замера <code>memo</code> и <code>useMemo</code> чаще мешают, чем помогают.</p>
+<div class="tbl"><table><thead><tr><th>Ситуация</th><th>Что брать</th><th>Где подробно</th></tr></thead><tbody>
+<tr><td>Понять, что тормозит и почему перерисовалось</td><td>React DevTools → Profiler</td><td><a href="/lessons/react-lecture-debugging#ld-profiler">Лекция об отладке</a></td></tr>
+<tr><td>Компонент перерисовывается с теми же пропсами</td><td><code>memo</code></td><td><a href="/lessons/react-performance#pf-memo">Task 7</a></td></tr>
+<tr><td>Дорогое вычисление в каждом рендере</td><td><code>useMemo</code></td><td><a href="/lessons/react-performance#pf-usememo">Task 7</a></td></tr>
+<tr><td>Функция в пропсах ломает <code>memo</code> ребёнка</td><td><code>useCallback</code></td><td><a href="/lessons/react-performance#pf-usecallback">Task 7</a></td></tr>
+<tr><td>Тысячи строк в списке</td><td>виртуализация</td><td><a href="/lessons/react-performance#pf-virtual">Task 7</a></td></tr>
+<tr><td>Редкая тяжёлая часть увеличивает первую загрузку</td><td><code>lazy</code> + <code>Suspense</code></td><td><a href="/lessons/react-lecture-lazy#ll-how">Лекция о ленивой загрузке</a></td></tr>
+<tr><td>Страница должна быть видна поисковику</td><td>SSR или SSG в Next.js</td><td><a href="/lessons/react-lecture-rendering#lrn-kinds">Лекция недели 8</a></td></tr>
+<tr><td>Нужен onClick или useState в Next.js</td><td>отдельный файл с <code>'use client'</code></td><td><a href="/lessons/react-lecture-rendering#lrn-rsc">Лекция недели 8</a></td></tr>
+</tbody></table></div>
+</section>

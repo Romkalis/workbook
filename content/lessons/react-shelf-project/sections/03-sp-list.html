@@ -1,0 +1,52 @@
+<section id="sp-list">
+<h2>Список: роутер, запрос и отложенный поиск</h2>
+<p>В одном компоненте встречаются три недели:</p>
+<ul>
+<li><b>Неделя 2.</b> Текст поиска хранится в адресе (<code>useSearchParams</code>), поэтому ссылкой с поиском можно поделиться, а кнопка «Назад» возвращает прошлый запрос.</li>
+<li><b>Неделя 4.</b> <code>useQuery</code> с ключом <code>['books']</code> загружает список. Пока данных нет — «Загрузка…», при ошибке — сообщение.</li>
+<li><b>Неделя 5.</b> <code>useDeferredValue(q)</code>: поле обновляется сразу, а фильтрация может отстать. На двух книгах разницы не видно, на тысячах — заметно.</li>
+</ul>
+<pre><code>// src/shelf/BookList.tsx
+import { useQuery } from '@tanstack/react-query';
+import { useDeferredValue, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { api } from './api';
+import { AddBookDialog } from './AddBookDialog';
+import { useFavorites } from './favorites';
+
+export function BookList() {
+  const [params, setParams] = useSearchParams();
+  const q = params.get('q') ?? '';
+  const deferredQ = useDeferredValue(q);
+  const [adding, setAdding] = useState(false);
+  const { ids } = useFavorites();
+  const { data, isPending, isError } = useQuery({ queryKey: ['books'], queryFn: api.list });
+
+  if (isPending) return &lt;p&gt;Загрузка…&lt;/p&gt;;
+  if (isError) return &lt;p role="alert"&gt;Не удалось загрузить&lt;/p&gt;;
+
+  const visible = data.filter((b) =&gt; b.title.toLowerCase().includes(deferredQ.toLowerCase()));
+
+  return (
+    &lt;section&gt;
+      &lt;label&gt;
+        Поиск
+        &lt;input value={q} onChange={(e) =&gt; setParams(e.target.value ? { q: e.target.value } : {})} /&gt;
+      &lt;/label&gt;
+      &lt;button type="button" onClick={() =&gt; setAdding(true)}&gt;
+        Добавить книгу
+      &lt;/button&gt;
+      &lt;ul&gt;
+        {visible.map((b) =&gt; (
+          &lt;li key={b.id}&gt;
+            &lt;Link to={`/books/${b.id}`}&gt;{b.title}&lt;/Link&gt;
+            {ids.includes(b.id) &amp;&amp; ' ★'}
+          &lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+      {adding &amp;&amp; &lt;AddBookDialog onClose={() =&gt; setAdding(false)} /&gt;}
+    &lt;/section&gt;
+  );
+}</code></pre>
+<p>Обратите внимание на порядок: все хуки вызываются до первого <code>return</code>. Если поставить <code>useDeferredValue</code> после <code>if (isPending) return</code>, React выдаст ошибку о порядке хуков.</p>
+</section>

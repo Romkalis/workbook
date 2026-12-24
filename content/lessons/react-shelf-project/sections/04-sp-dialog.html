@@ -1,0 +1,79 @@
+<section id="sp-dialog">
+<h2>Форма в модальном окне</h2>
+<p>Окно добавления собирает недели 4, 5 и 6:</p>
+<ul>
+<li><b>Портал</b> (<code>createPortal</code>) выносит окно в конец <code>body</code>, чтобы его не обрезал <code>overflow</code> родителя.</li>
+<li><b><code>&lt;dialog&gt;</code> и <code>showModal()</code></b> дают настоящее модальное окно: фокус внутри, Escape закрывает, фон недоступен. <code>showModal</code> вызываем в эффекте через ref: в момент рендера элемента ещё нет в DOM.</li>
+<li><b><code>useId</code></b> связывает заголовок с окном через <code>aria-labelledby</code>, и читалка экрана объявит «Новая книга».</li>
+<li><b>Мутация</b> отправляет книгу, а <code>invalidateQueries</code> помечает список устаревшим: он перезапросится, и новая книга появится сама.</li>
+<li><b>Проверка формы</b> простая, без библиотеки: пустое название — сообщение с <code>role="alert"</code>, запрос не уходит.</li>
+</ul>
+<pre><code>// src/shelf/AddBookDialog.tsx
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { api } from './api';
+
+export function AddBookDialog({ onClose }: { onClose: () =&gt; void }) {
+  const dialogRef = useRef&lt;HTMLDialogElement&gt;(null);
+  const titleId = useId();
+  const [error, setError] = useState('');
+  const client = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: api.add,
+    onSuccess: async () =&gt; {
+      await client.invalidateQueries({ queryKey: ['books'] });
+      onClose();
+    },
+  });
+
+  useEffect(() =&gt; {
+    dialogRef.current?.showModal();
+  }, []);
+
+  function handleSubmit(event: FormEvent&lt;HTMLFormElement&gt;) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const title = String(form.get('title')).trim();
+    const author = String(form.get('author')).trim();
+    if (!title) {
+      setError('Введите название');
+      return;
+    }
+    mutation.mutate({ title, author });
+  }
+
+  return createPortal(
+    &lt;dialog ref={dialogRef} aria-labelledby={titleId} onClose={onClose}&gt;
+      &lt;h2 id={titleId}&gt;Новая книга&lt;/h2&gt;
+      &lt;form onSubmit={handleSubmit} noValidate&gt;
+        &lt;BookFields error={error} /&gt;
+        &lt;button type="submit" disabled={mutation.isPending}&gt;
+          Сохранить
+        &lt;/button&gt;
+        &lt;button type="button" onClick={onClose}&gt;
+          Отмена
+        &lt;/button&gt;
+      &lt;/form&gt;
+    &lt;/dialog&gt;,
+    document.body,
+  );
+}
+
+function BookFields({ error }: { error: string }) {
+  return (
+    &lt;&gt;
+      &lt;label&gt;
+        Название
+        &lt;input name="title" aria-invalid={Boolean(error)} /&gt;
+      &lt;/label&gt;
+      {error &amp;&amp; &lt;p role="alert"&gt;{error}&lt;/p&gt;}
+      &lt;label&gt;
+        Автор
+        &lt;input name="author" /&gt;
+      &lt;/label&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p><code>BookFields</code> вынесен отдельно только потому, что линтер шаблона ограничивает функцию 50 строками. В Task 6 вы будете делать форму на React Hook Form и Zod, здесь — минимум, чтобы не отвлекаться.</p>
+</section>

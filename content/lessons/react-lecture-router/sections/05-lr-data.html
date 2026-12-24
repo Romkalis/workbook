@@ -60,4 +60,12 @@ it('ошибка в loader показывает errorElement', async () =&gt; {
 });</code></pre>
 <p><code>vi.stubGlobal('fetch', …)</code> подменяет глобальный <code>fetch</code>, а <code>vi.unstubAllGlobals()</code> возвращает настоящий после каждого теста.</p>
 <div class="note"><p>Пока роутер ждёт loader, на экране остаётся прошлая страница. Показать индикатор можно через <code>useNavigation().state === 'loading'</code> (из документации React Router).</p></div>
+<h3 id="lr-mistakes">Частые ошибки</h3>
+<div class="warn"><ul>
+<li><b><code>&lt;a href&gt;</code> вместо <code>&lt;Link&gt;</code></b> — страница перезагружается, состояние приложения теряется.</li>
+<li><b>Импорт из <code>react-router-dom</code></b> — в версии 8 этого пакета нет: всё берут из <code>react-router</code>, а <code>RouterProvider</code> — из <code>react-router/dom</code>.</li>
+<li><b>Забытый <code>&lt;Outlet /&gt;</code> в макете</b> — дочерние маршруты совпадают, но на экране ничего не появляется.</li>
+<li><b>Число из адреса без <code>Number(...)</code></b> — <code>useParams</code> и <code>useSearchParams</code> всегда дают строки: <code>"2" + 1</code> даст <code>"21"</code>.</li>
+<li><b><code>navigate</code> после входа без <code>replace</code></b> — кнопка «Назад» возвращает на страницу входа.</li>
+</ul><p>Список составлен из общих знаний и типичных замечаний на кросс-чеке.</p></div>
 </section>

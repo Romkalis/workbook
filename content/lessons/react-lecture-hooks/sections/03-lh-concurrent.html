@@ -65,6 +65,31 @@ export function NetworkBadge() {
 <tr><td>Как узнать, что идёт работа</td><td>сравнить <code>value !== deferred</code></td><td>флаг <code>isPending</code></td></tr>
 <tr><td>Пример</td><td>поиск по списку</td><td>переключение тяжёлой вкладки</td></tr>
 </tbody></table></div>
+<p>Пример <code>useTransition</code>: переключение вкладок. <code>setTab</code> вызывается внутри <code>startTransition</code>, поэтому React считает его несрочным: кнопки откликаются сразу, а пока тяжёлая вкладка рисуется, <code>isPending</code> равен <code>true</code> и можно показать «Переключаю…».</p>
+<pre><code>export function TabSwitcher({ renderTab }: { renderTab: (tab: string) =&gt; string }) {
+  const [tab, setTab] = useState('about');
+  const [isPending, startTransition] = useTransition();
+
+  function select(next: string) {
+    startTransition(() =&gt; {
+      setTab(next);
+    });
+  }
+
+  return (
+    &lt;section&gt;
+      &lt;button type="button" onClick={() =&gt; select('about')}&gt;
+        О книге
+      &lt;/button&gt;
+      &lt;button type="button" onClick={() =&gt; select('reviews')}&gt;
+        Отзывы
+      &lt;/button&gt;
+      {isPending &amp;&amp; &lt;p&gt;Переключаю…&lt;/p&gt;}
+      &lt;p&gt;{renderTab(tab)}&lt;/p&gt;
+    &lt;/section&gt;
+  );
+}</code></pre>
+<p>Тест проверяет, что после щелчка показана нужная вкладка и надпись «Переключаю…» исчезла. Само «не тормозит» в тестах не измерить, как и у <code>useDeferredValue</code>.</p>
 <div class="warn"><p><b>Без <code>memo</code> не сработает.</b> Список обёрнут в <code>memo</code>: иначе он перерисовывался бы и в срочном рендере, и выигрыша бы не было. Это прямо сказано в <a href="https://react.dev/reference/react/useDeferredValue">документации useDeferredValue</a>. Это не замена задержке (debounce): запросы к серверу так не сократить.</p></div>
 
 <h3 id="lh-external">useSyncExternalStore</h3>

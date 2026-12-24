@@ -4,15 +4,29 @@
 <h4>Задача 1. Номер страницы в адресе <span class="lvl">★★☆ основа</span></h4>
 <p>Добавьте в список книг кнопки «Следующая» и «Предыдущая», которые меняют <code>?page=</code> и не теряют <code>?q=</code>. Без параметра — страница 1.</p>
 <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
-<pre><code>const [params, setParams] = useSearchParams();
-const page = Number(params.get('page') ?? '1');
+<pre><code>export function Pager() {
+  const [params, setParams] = useSearchParams();
+  const page = Number(params.get('page') ?? '1');
 
-function goTo(next: number) {
-  setParams((prev) =&gt; {
-    const copy = new URLSearchParams(prev);
-    copy.set('page', String(next));
-    return copy;
-  });
+  function goTo(next: number) {
+    setParams((prev) =&gt; {
+      const copy = new URLSearchParams(prev);
+      copy.set('page', String(next));
+      return copy;
+    });
+  }
+
+  return (
+    &lt;nav aria-label="Страницы"&gt;
+      &lt;button type="button" disabled={page &lt;= 1} onClick={() =&gt; goTo(page - 1)}&gt;
+        Предыдущая
+      &lt;/button&gt;
+      &lt;span&gt;Страница {page}&lt;/span&gt;
+      &lt;button type="button" onClick={() =&gt; goTo(page + 1)}&gt;
+        Следующая
+      &lt;/button&gt;
+    &lt;/nav&gt;
+  );
 }</code></pre>
 <p>В <code>setParams</code> передаём функцию: она получает текущие параметры, поэтому <code>q</code> сохраняется. Если передать объект <code>{ page: '2' }</code>, остальные параметры пропадут. <code>Number(...)</code>, потому что из адреса всегда приходит строка. Так же устроена пагинация в <a href="/lessons/react-routing#rr-list">Task 2</a>.</p>
 </div></details>
@@ -24,6 +38,6 @@ function goTo(next: number) {
 function handleLogin() {
   login();
   navigate(from, { replace: true });
-}</code></pre><p><code>replace: true</code> заменяет запись страницы входа в истории.</p></div></details>
+}</code></pre><p><code>replace: true</code> заменяет запись страницы входа в истории. В тесте после входа <code>navigate(-1)</code> ведёт на главную, а не обратно на вход.</p></div></details>
 </article>
 </section>

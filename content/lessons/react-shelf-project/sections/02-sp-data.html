@@ -1,0 +1,48 @@
+<section id="sp-data">
+<h2>Данные: API и избранное</h2>
+<h3 id="sp-api">Все запросы в одном файле</h3>
+<p>Функции запросов отделены от компонентов. Общая <code>request</code> бросает ошибку, если ответ не 2xx: <code>fetch</code> сам этого не делает, а TanStack Query узнаёт об ошибке только по брошенному исключению (<a href="/lessons/react-lecture-queries">неделя 4</a>). <code>Omit&lt;Book, 'id'&gt;</code> — тип книги без поля <code>id</code>: его назначает сервер.</p>
+<pre><code>// src/shelf/api.ts
+export type Book = { id: number; title: string; author: string };
+
+const BASE = 'https://api.example.com';
+
+async function request&lt;T&gt;(path: string, init?: RequestInit): Promise&lt;T&gt; {
+  const res = await fetch(`${BASE}${path}`, init);
+  if (!res.ok) throw new Error(`Статус ${res.status}`);
+  return res.json() as Promise&lt;T&gt;;
+}
+
+export const api = {
+  list: () =&gt; request&lt;Book[]&gt;('/books'),
+  one: (id: number) =&gt; request&lt;Book&gt;(`/books/${id}`),
+  add: (book: Omit&lt;Book, 'id'&gt;) =&gt;
+    request&lt;Book&gt;('/books', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(book),
+    }),
+};</code></pre>
+<h3 id="sp-favorites">Избранное через контекст</h3>
+<p>Избранное нужно и в списке (звёздочка), и на странице книги (кнопка). Это <b>клиентское</b> состояние: его нет на сервере, поэтому оно живёт в контексте, а не в кеше запросов. В React 19 провайдером служит сам контекст (<code>&lt;FavoritesContext value&gt;</code>), а читать его можно через <code>use</code>. Хук <code>useFavorites</code> бросает понятную ошибку, если провайдер забыли.</p>
+<pre><code>// src/shelf/favorites.tsx
+import { createContext, use, useState, type ReactNode } from 'react';
+
+type Favorites = { ids: number[]; toggle: (id: number) =&gt; void };
+
+const FavoritesContext = createContext&lt;Favorites | null&gt;(null);
+
+export function FavoritesProvider({ children }: { children: ReactNode }) {
+  const [ids, setIds] = useState&lt;number[]&gt;([]);
+  const toggle = (id: number) =&gt;
+    setIds((prev) =&gt; (prev.includes(id) ? prev.filter((x) =&gt; x !== id) : [...prev, id]));
+  return &lt;FavoritesContext value={{ ids, toggle }}&gt;{children}&lt;/FavoritesContext&gt;;
+}
+
+export function useFavorites() {
+  const value = use(FavoritesContext);
+  if (!value) throw new Error('useFavorites нужен FavoritesProvider');
+  return value;
+}</code></pre>
+<div class="note"><p>Правило из <a href="/lessons/react-lecture-queries">недели 4</a> в действии: данные с сервера — в TanStack Query, всё остальное — в <code>useState</code> или контексте. Копировать книги из запроса в контекст не нужно.</p></div>
+</section>
