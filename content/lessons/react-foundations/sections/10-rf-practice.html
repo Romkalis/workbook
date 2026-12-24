@@ -84,4 +84,46 @@ function todosReducer(state: Todo[], action: Action): Todo[] {
 <p>Ответ приходит не сразу, поэтому <code>findByText</code> с <code>await</code>, а не <code>getByText</code>. Важно: <code>fetch</code> не бросает ошибку на статус 500, компонент должен сам проверять <code>res.ok</code>. Если тест не проходит, вероятно, в компоненте нет этой проверки.</p>
 </div></details>
 </article>
+<h3 id="rf-exam3-step">Шаг к контрольной: Список книг с поиском</h3>
+<div class="note"><p>За курс вы шаг за шагом собираете одно приложение — <a href="/lessons/react-shelf-project">контрольную «Книжная полка» на React</a>: список книг с сервера, поиск в адресе, избранное, страница книги, форма в модальном окне, ленивая загрузка и сценарные тесты. Это отдельно от Task 1–8: там у вас свои требования, а здесь — короткие шаги на тему каждого урока.</p></div>
+<article class="task" id="rf-exam-2" data-task="react-foundations/rf-exam-2">
+<h4>Шаг 2. Список книг с поиском <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Создайте компонент <code>StaticList</code>, который получает массив книг через пропс <code>books</code> и показывает их списком. Над списком — поле поиска по названию без учёта регистра. Если ничего не нашлось, вместо пустого списка — «Ничего не нашлось». Данные пока из константы в <code>App</code>:</p><pre><code>const books = [
+  { id: 1, title: 'Дюна', author: 'Фрэнк Герберт' },
+  { id: 2, title: 'Солярис', author: 'Станислав Лем' },
+];</code></pre><p>Что будет, если убрать <code>key</code> у элементов списка? А если сделать <code>key={index}</code> и удалить первую книгу?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>import { useState } from 'react';
+
+export interface Book {
+  id: number;
+  title: string;
+  author: string;
+}
+
+export function StaticList({ books }: { books: Book[] }) {
+  const [q, setQ] = useState('');
+  const visible = books.filter((b) =&gt; b.title.toLowerCase().includes(q.trim().toLowerCase()));
+  return (
+    &lt;section&gt;
+      &lt;label&gt;
+        Поиск &lt;input type="search" value={q} onChange={(e) =&gt; setQ(e.target.value)} /&gt;
+      &lt;/label&gt;
+      {visible.length === 0 ? (
+        &lt;p&gt;Ничего не нашлось&lt;/p&gt;
+      ) : (
+        &lt;ul&gt;
+          {visible.map((b) =&gt; (
+            &lt;li key={b.id}&gt;
+              {b.title} — {b.author}
+            &lt;/li&gt;
+          ))}
+        &lt;/ul&gt;
+      )}
+    &lt;/section&gt;
+  );
+}</code></pre><p>Текст поиска — состояние (<code>useState</code>), а отфильтрованный список — нет: он вычисляется из <code>books</code> и <code>q</code> при каждом рендере. Хранить <code>visible</code> в отдельном состоянии — частая ошибка, его пришлось бы синхронизировать вручную. Поле контролируемое: значение берётся из состояния, <code>onChange</code> его обновляет. <code>key={b.id}</code> помогает React понять, какой элемент какой; с индексом после удаления первой книги React решит, что удалилась последняя, и состояние внутри элементов (если оно есть) перепутается.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

@@ -5,4 +5,44 @@
 <details class="q"><summary>Как подключить поле к RHF версии 7?</summary><div class="a"><p><code>{...register('name')}</code>. Старый вариант <code>ref={register}</code> из видео — для версии 6.</p></div></details>
 <details class="q"><summary>Как проверить размер файла?</summary><div class="a"><p>Сравнить <code>file.size</code> (байты) с пределом, например <code>2 * 1024 * 1024</code>.</p></div></details>
 <details class="q"><summary>Как протестировать выбор файла?</summary><div class="a"><p><code>await user.upload(поле, new File([...], 'name.png', { type: 'image/png' }))</code>.</p></div></details>
+<h3 id="lu-practice">Задачи для тренировки</h3>
+<article class="task" id="lu-t-controlled" data-task="react-lecture-upload/lu-t-controlled">
+<h4>Задача. Почему файл не контролируется <span class="lvl">★☆☆ разминка</span></h4>
+<p>Однокурсник пишет <code>&lt;input type="file" value={file} onChange={...} /&gt;</code> и получает ошибку в консоли. Почему поле выбора файла нельзя сделать контролируемым, как текстовое? Как тогда сбросить выбранный файл после отправки формы?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Браузер не даёт скрипту записать путь к файлу в <code>value</code>: иначе страница могла бы «выбрать» за человека любой файл с диска и отправить его. Поэтому <code>input type="file"</code> всегда неконтролируемый: значение читают из события (<code>e.target.files?.[0]</code>) или через <code>ref</code>, а React Hook Form регистрирует его через <code>register</code> и отдаёт <code>FileList</code>. Сбросить можно двумя способами: <code>form.reset()</code> у формы или <code>inputRef.current.value = ''</code> — пустую строку записывать разрешено. Ещё вариант — сменить <code>key</code> у поля, и React создаст новый пустой элемент.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<h3 id="lu-exam3-step">Шаг к контрольной: Обложка: проверка файла</h3>
+<div class="note"><p>За курс вы шаг за шагом собираете одно приложение — <a href="/lessons/react-shelf-project">контрольную «Книжная полка» на React</a>: список книг с сервера, поиск в адресе, избранное, страница книги, форма в модальном окне, ленивая загрузка и сценарные тесты. Это отдельно от Task 1–8: там у вас свои требования, а здесь — короткие шаги на тему каждого урока.</p></div>
+<article class="task" id="lu-exam-9" data-task="react-lecture-upload/lu-exam-9">
+<h4>Шаг 9. Обложка: проверка файла <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Добавьте в форму поле «Обложка» (<code>input type="file" accept="image/*"</code>). Обложка необязательна, но если она есть — только JPEG, PNG или WebP и не больше 2 МБ. Логику проверки вынесите в чистую функцию <code>validateCover(file)</code>, которая возвращает текст ошибки или <code>null</code>, и покройте её тестом через <code>it.each</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export const MAX_COVER_BYTES = 2 * 1024 * 1024;
+const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+// Возвращает текст ошибки или null, если файл подходит. Файла может не быть: обложка необязательна.
+export function validateCover(file: File | undefined): string | null {
+  if (!file) return null;
+  if (!TYPES.includes(file.type)) return 'Нужна картинка JPEG, PNG или WebP';
+  if (file.size &gt; MAX_COVER_BYTES) return 'Файл больше 2 МБ';
+  return null;
+}</code></pre><pre><code>import { expect, it } from 'vitest';
+import { MAX_COVER_BYTES, validateCover } from './cover';
+
+const file = (type: string, size: number) =&gt; new File([new Uint8Array(size)], 'cover', { type });
+
+it.each([
+  [undefined, null],
+  [file('image/png', 10), null],
+  [file('application/pdf', 10), 'Нужна картинка JPEG, PNG или WebP'],
+  [file('image/jpeg', MAX_COVER_BYTES + 1), 'Файл больше 2 МБ'],
+])('validateCover %#', (input, expected) =&gt; {
+  expect(validateCover(input)).toBe(expected);
+});</code></pre><p>Атрибут <code>accept</code> — только подсказка для окна выбора файла: человек может выбрать «Все файлы». Поэтому проверка в коде обязательна, а сервер должен проверить ещё раз — проверке на клиенте доверять нельзя. Тип берётся из <code>file.type</code> (браузер определяет его по расширению). В тесте файл создаётся прямо в коде: <code>new File([new Uint8Array(size)], 'cover', { type })</code>. Функция не зависит от React, поэтому её одинаково можно вызвать в обработчике <code>onChange</code> или в схеме Zod через <code>refine</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

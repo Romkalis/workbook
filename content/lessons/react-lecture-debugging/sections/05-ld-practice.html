@@ -15,4 +15,124 @@
 <p>Включите «Record why each component rendered». Запишите профиль ввода в поле поиска. Какие компоненты перерисовываются на каждую букву, хотя не зависят от поля? Почему?</p>
 <details class="q spoiler"><summary>Разбор</summary><div class="a"><p>Обычно это соседи поля, у которых общий родитель с состоянием: причина «The parent component rendered». Варианты: опустить состояние ниже, в компонент поля; обернуть соседей в <code>memo</code>; передавать JSX через <code>children</code>. Все три разобраны в <a href="/lessons/react-performance">уроке Task 7</a>.</p></div></details>
 </article>
+<h3 id="ld-exam3-step">Шаг к контрольной: Сценарные тесты всего приложения</h3>
+<div class="note"><p>За курс вы шаг за шагом собираете одно приложение — <a href="/lessons/react-shelf-project">контрольную «Книжная полка» на React</a>: список книг с сервера, поиск в адресе, избранное, страница книги, форма в модальном окне, ленивая загрузка и сценарные тесты. Это отдельно от Task 1–8: там у вас свои требования, а здесь — короткие шаги на тему каждого урока.</p></div>
+<article class="task" id="ld-exam-11" data-task="react-lecture-debugging/ld-exam-11">
+<h4>Шаг 11. Сценарные тесты всего приложения <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Напишите тесты, которые проходят приложение как человек: открыть список, поискать (поиск попал в адрес), открыть книгу и отметить избранное, добавить новую книгу через окно. Сеть подмените маленьким поддельным сервером на <code>vi.fn</code>. Затем откройте React DevTools → Profiler, запишите ввод в поиск и посмотрите, какие компоненты перерисовываются на каждую букву.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// src/shelf/shelf.test.tsx
+import { QueryClient } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Book } from './api';
+import { Providers, routes } from './App';
+
+function fakeServer(initial: Book[]) {
+  const books = [...initial];
+  const fetchMock = vi.fn((input: string, init?: RequestInit) =&gt; {
+    const id = Number(input.split('/books/')[1]);
+    if (init?.method === 'POST') {
+      const book = { id: books.length + 1, ...(JSON.parse(String(init.body)) as Omit&lt;Book, 'id'&gt;) };
+      books.push(book);
+      return Promise.resolve(Response.json(book, { status: 201 }));
+    }
+    if (id) {
+      const book = books.find((b) =&gt; b.id === id);
+      return Promise.resolve(book ? Response.json(book) : new Response(null, { status: 404 }));
+    }
+    return Promise.resolve(Response.json(books));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+function renderApp(path = '/') {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(
+    &lt;Providers client={client}&gt;
+      &lt;RouterProvider router={router} /&gt;
+    &lt;/Providers&gt;,
+  );
+  return router;
+}
+
+// В jsdom нет showModal: заглушка просто открывает окно
+function showModalStub(this: HTMLDialogElement) {
+  this.setAttribute('open', '');
+}
+
+beforeAll(() =&gt; {
+  HTMLDialogElement.prototype.showModal = showModalStub;
+});
+
+afterEach(() =&gt; {
+  vi.unstubAllGlobals();
+});
+
+const books = [
+  { id: 1, title: 'Дюна', author: 'Фрэнк Герберт' },
+  { id: 2, title: 'Солярис', author: 'Станислав Лем' },
+];
+
+describe('Книжная полка: чтение', () =&gt; {
+
+  it('показывает список и ищет по адресу ?q=', async () =&gt; {
+    fakeServer(books);
+    const user = userEvent.setup();
+    const router = renderApp();
+
+    expect(await screen.findByRole('link', { name: 'Дюна' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Поиск'), 'сол');
+    expect(router.state.location.search).toBe('?q=%D1%81%D0%BE%D0%BB');
+    expect(await screen.findByRole('link', { name: 'Солярис' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Дюна' })).not.toBeInTheDocument();
+  });
+
+  it('открывает книгу лениво и помечает избранное через контекст', async () =&gt; {
+    fakeServer(books);
+    const user = userEvent.setup();
+    renderApp();
+
+    await user.click(await screen.findByRole('link', { name: 'Дюна' }));
+    expect(await screen.findByRole('heading', { name: 'Дюна' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'В избранное' }));
+    expect(screen.getByRole('button', { name: 'В избранное' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('link', { name: 'Полка' }));
+    expect(await screen.findByText(/★/u)).toBeInTheDocument();
+  });
+
+});
+
+describe('Книжная полка: добавление и ошибки', () =&gt; {
+  it('добавляет книгу через форму в модальном окне', async () =&gt; {
+    const fetchMock = fakeServer(books);
+    const user = userEvent.setup();
+    renderApp();
+
+    await user.click(await screen.findByRole('button', { name: 'Добавить книгу' }));
+    const dialog = screen.getByRole('dialog', { name: 'Новая книга' });
+    expect(dialog.parentElement).toBe(document.body);
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Введите название');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await user.type(screen.getByLabelText('Название'), 'Пикник на обочине');
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    expect(await screen.findByRole('link', { name: 'Пикник на обочине' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('несуществующая книга и неизвестный адрес', async () =&gt; {
+    fakeServer(books);
+    renderApp('/books/99');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Книга не найдена');
+  });
+});</code></pre><p>Тесты берут те же <code>routes</code> и <code>Providers</code>, что и приложение, но с <code>createMemoryRouter</code> и своим <code>QueryClient</code> с <code>retry: false</code> — иначе ответ 404 повторялся бы трижды, и тест ждал бы. В jsdom нет <code>showModal</code>, поэтому нужна заглушка, которая просто ставит атрибут <code>open</code>. В Profiler вы увидите, что при вводе перерисовывается и поле, и список; список — с задержкой, это работа <code>useDeferredValue</code> из шага 7.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>
