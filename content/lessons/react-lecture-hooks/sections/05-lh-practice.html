@@ -76,17 +76,15 @@ export function WidthLabel() {
 <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
 <pre><code>// src/shelf/BookList.tsx
 import { useQuery } from '@tanstack/react-query';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api } from './api';
-import { AddBookDialog } from './AddBookDialog';
 import { useFavorites } from './favorites';
 
 export function BookList() {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const deferredQ = useDeferredValue(q);
-  const [adding, setAdding] = useState(false);
   const { ids } = useFavorites();
   const { data, isPending, isError } = useQuery({ queryKey: ['books'], queryFn: api.list });
 
@@ -99,11 +97,9 @@ export function BookList() {
     &lt;section&gt;
       &lt;label&gt;
         Поиск
-        &lt;input value={q} onChange={(e) =&gt; setParams(e.target.value ? { q: e.target.value } : {})} /&gt;
+        &lt;input type="search" value={q} onChange={(e) =&gt; setParams(e.target.value ? { q: e.target.value } : {})} /&gt;
       &lt;/label&gt;
-      &lt;button type="button" onClick={() =&gt; setAdding(true)}&gt;
-        Добавить книгу
-      &lt;/button&gt;
+      {visible.length === 0 &amp;&amp; &lt;p&gt;Ничего не нашлось&lt;/p&gt;}
       &lt;ul&gt;
         {visible.map((b) =&gt; (
           &lt;li key={b.id}&gt;
@@ -112,10 +108,9 @@ export function BookList() {
           &lt;/li&gt;
         ))}
       &lt;/ul&gt;
-      {adding &amp;&amp; &lt;AddBookDialog onClose={() =&gt; setAdding(false)} /&gt;}
     &lt;/section&gt;
   );
-}</code></pre><p>React сначала перерисовывает поле с новым <code>q</code>, а список — со старым <code>deferred</code>, и только потом, в фоне, — список с новым. На двух книгах разницы не видно, на тысячах поле перестаёт «залипать». Все хуки должны вызываться до первого <code>return</code> и в одном порядке при каждом рендере. Если <code>useDeferredValue</code> окажется после раннего возврата, в первом рендере (загрузка) его не будет, во втором будет — и React выдаст ошибку о порядке хуков.</p>
+}</code></pre><p>Кнопки «Добавить книгу» здесь пока нет: диалог появится в шаге 8, и туда же переедет состояние <code>adding</code>.</p><p>React сначала перерисовывает поле с новым <code>q</code>, а список — со старым <code>deferred</code>, и только потом, в фоне, — список с новым. На двух книгах разницы не видно, на тысячах поле перестаёт «залипать». Все хуки должны вызываться до первого <code>return</code> и в одном порядке при каждом рендере. Если <code>useDeferredValue</code> окажется после раннего возврата, в первом рендере (загрузка) его не будет, во втором будет — и React выдаст ошибку о порядке хуков.</p>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>

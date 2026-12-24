@@ -31,11 +31,12 @@ export function BookList() {
     &lt;section&gt;
       &lt;label&gt;
         Поиск
-        &lt;input value={q} onChange={(e) =&gt; setParams(e.target.value ? { q: e.target.value } : {})} /&gt;
+        &lt;input type="search" value={q} onChange={(e) =&gt; setParams(e.target.value ? { q: e.target.value } : {})} /&gt;
       &lt;/label&gt;
       &lt;button type="button" onClick={() =&gt; setAdding(true)}&gt;
         Добавить книгу
       &lt;/button&gt;
+      {visible.length === 0 &amp;&amp; &lt;p&gt;Ничего не нашлось&lt;/p&gt;}
       &lt;ul&gt;
         {visible.map((b) =&gt; (
           &lt;li key={b.id}&gt;

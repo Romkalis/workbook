@@ -13,11 +13,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from './api';
+import { validateCover } from './cover';
 
 export function AddBookDialog({ onClose }: { onClose: () =&gt; void }) {
   const dialogRef = useRef&lt;HTMLDialogElement&gt;(null);
   const titleId = useId();
   const [error, setError] = useState('');
+  const [coverError, setCoverError] = useState&lt;string | null&gt;(null);
   const client = useQueryClient();
   const mutation = useMutation({
     mutationFn: api.add,
@@ -36,10 +38,13 @@ export function AddBookDialog({ onClose }: { onClose: () =&gt; void }) {
     const form = new FormData(event.currentTarget);
     const title = String(form.get('title')).trim();
     const author = String(form.get('author')).trim();
-    if (!title) {
-      setError('Введите название');
-      return;
-    }
+    // пустое поле файла FormData отдаёт как File размером 0
+    const cover = form.get('cover');
+    const file = cover instanceof File &amp;&amp; cover.size &gt; 0 ? cover : undefined;
+    const badCover = validateCover(file);
+    setError(title ? '' : 'Введите название');
+    setCoverError(badCover);
+    if (!title || badCover) return;
     mutation.mutate({ title, author });
   }
 
@@ -47,7 +52,7 @@ export function AddBookDialog({ onClose }: { onClose: () =&gt; void }) {
     &lt;dialog ref={dialogRef} aria-labelledby={titleId} onClose={onClose}&gt;
       &lt;h2 id={titleId}&gt;Новая книга&lt;/h2&gt;
       &lt;form onSubmit={handleSubmit} noValidate&gt;
-        &lt;BookFields error={error} /&gt;
+        &lt;BookFields error={error} coverError={coverError} /&gt;
         &lt;button type="submit" disabled={mutation.isPending}&gt;
           Сохранить
         &lt;/button&gt;
@@ -60,7 +65,7 @@ export function AddBookDialog({ onClose }: { onClose: () =&gt; void }) {
   );
 }
 
-function BookFields({ error }: { error: string }) {
+function BookFields({ error, coverError }: { error: string; coverError: string | null }) {
   return (
     &lt;&gt;
       &lt;label&gt;
@@ -72,6 +77,11 @@ function BookFields({ error }: { error: string }) {
         Автор
         &lt;input name="author" /&gt;
       &lt;/label&gt;
+      &lt;label&gt;
+        Обложка (необязательно)
+        &lt;input name="cover" type="file" accept="image/*" aria-invalid={Boolean(coverError)} /&gt;
+      &lt;/label&gt;
+      {coverError &amp;&amp; &lt;p role="alert"&gt;{coverError}&lt;/p&gt;}
     &lt;/&gt;
   );
 }</code></pre>

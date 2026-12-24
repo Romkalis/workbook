@@ -125,7 +125,7 @@ function BookFields({ error }: { error: string }) {
       &lt;/label&gt;
     &lt;/&gt;
   );
-}</code></pre><p>Портал выносит разметку в конец <code>body</code>, поэтому окно не обрежет <code>overflow: hidden</code> родителя. События из портала всплывают по дереву React, а не DOM: клик внутри окна дойдёт до обработчиков родительских компонентов. <code>showModal()</code> вызываем в эффекте через <code>ref</code>: во время рендера элемента ещё нет в DOM. Нативный <code>&lt;dialog&gt;</code> сам держит фокус внутри, закрывается по Escape и делает фон недоступным — вручную это сделать трудно.</p>
+}</code></pre><p>Подключите диалог в <code>BookList</code>: состояние <code>const [adding, setAdding] = useState(false)</code>, кнопка <code>&lt;button type="button" onClick={() =&gt; setAdding(true)}&gt;Добавить книгу&lt;/button&gt;</code> над списком и в конце секции <code>{adding &amp;&amp; &lt;AddBookDialog onClose={() =&gt; setAdding(false)} /&gt;}</code>. Целиком файл — в <a href="/lessons/react-shelf-project#sp-list">готовом решении</a>.</p><p>Портал выносит разметку в конец <code>body</code>, поэтому окно не обрежет <code>overflow: hidden</code> родителя. События из портала всплывают по дереву React, а не DOM: клик внутри окна дойдёт до обработчиков родительских компонентов. <code>showModal()</code> вызываем в эффекте через <code>ref</code>: во время рендера элемента ещё нет в DOM. Нативный <code>&lt;dialog&gt;</code> сам держит фокус внутри, закрывается по Escape и делает фон недоступным — вручную это сделать трудно.</p>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>

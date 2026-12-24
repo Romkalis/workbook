@@ -70,7 +70,7 @@ export function useFavorites() {
   const value = use(FavoritesContext);
   if (!value) throw new Error('useFavorites нужен FavoritesProvider');
   return value;
-}</code></pre><p>В React 19 провайдером служит сам контекст: <code>&lt;FavoritesContext value={...}&gt;</code> вместо <code>.Provider</code>, а читать его можно через <code>use</code>. Значение по умолчанию <code>null</code> позволяет хуку понять, что провайдера нет, и сказать об этом сразу, а не упасть позже на <code>undefined.has</code>. Избранное — клиентское состояние: на сервере его нет, поэтому оно живёт в контексте, а не в кеше запросов.</p>
+}</code></pre><p>В React 19 провайдером служит сам контекст: <code>&lt;FavoritesContext value={...}&gt;</code> вместо <code>.Provider</code>, а читать его можно через <code>use</code>. Значение по умолчанию <code>null</code> позволяет хуку понять, что провайдера нет, и сказать об этом сразу, а не упасть позже с непонятным «Cannot read properties of null» при первом обращении к <code>ids</code>. Избранное — клиентское состояние: на сервере его нет, поэтому оно живёт в контексте, а не в кеше запросов.</p>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>

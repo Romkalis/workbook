@@ -106,10 +106,16 @@ describe('Книжная полка: добавление и ошибки', () =
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('несуществующая книга и неизвестный адрес', async () =&gt; {
+  it('несуществующая книга', async () =&gt; {
     fakeServer(books);
     renderApp('/books/99');
     expect(await screen.findByRole('alert')).toHaveTextContent('Книга не найдена');
+  });
+
+  it('неизвестный адрес', async () =&gt; {
+    fakeServer(books);
+    renderApp('/no-such-page');
+    expect(await screen.findByText('Страница не найдена')).toBeInTheDocument();
   });
 });</code></pre>
 <dl class="gloss">
