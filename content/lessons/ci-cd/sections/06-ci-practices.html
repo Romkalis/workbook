@@ -66,7 +66,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4</code></pre><p>Два задания (job): <code>check</code> на каждый PR и <code>deploy</code> только для <code>main</code> (<code>if: github.ref == 'refs/heads/main'</code>), причём после успешной проверки (<code>needs: check</code>). <code>npm ci</code> ставит ровно то, что в <code>package-lock.json</code>, и падает, если lock-файл расходится с <code>package.json</code>. <code>permissions</code> дают заданию право публиковать Pages и ничего больше. Сломанный тест в PR теперь виден до слияния, а не после — это и есть fail fast.</p>
+        uses: actions/deploy-pages@v4</code></pre><p>Два задания (job): <code>check</code> на каждый PR и <code>deploy</code> только для <code>main</code> (<code>if: github.ref == 'refs/heads/main'</code>), причём после успешной проверки (<code>needs: check</code>). <code>npm ci</code> ставит ровно то, что в <code>package-lock.json</code>, и падает, если lock-файл расходится с <code>package.json</code>. <code>permissions</code> дают право публиковать Pages и ничего больше; <code>id-token: write</code> нужен <code>deploy-pages</code>, чтобы GitHub выдал заданию временный токен вместо постоянного секрета. <code>environment: github-pages</code> — окружение в настройках репозитория: там видна история публикаций и адрес сайта. Артефакт собирается в <code>check</code> и на PR тоже — так сборка проверяется заранее, хотя публикуется только <code>main</code>. Сломанный тест в PR теперь виден до слияния, а не после — это и есть fail fast.</p>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>

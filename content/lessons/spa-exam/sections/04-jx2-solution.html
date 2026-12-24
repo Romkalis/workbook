@@ -24,7 +24,7 @@
 &lt;/html&gt;</code></pre></div></details>
 <details class="q spoiler"><summary><code>vite.config.ts</code></summary><div class="a"><pre><code>import { defineConfig } from 'vite';
 
-// base — имя репозитория: сайт на GitHub Pages живёт по адресу user.github.io/shelf/
+// Относительные пути к файлам сборки: сайт работает и на user.github.io/shelf/, и в любой другой папке
 export default defineConfig({ base: './' });</code></pre></div></details>
 <details class="q spoiler"><summary><code>src/types.ts</code></summary><div class="a"><pre><code>export interface Book {
   id: string; // ключ Open Library без префикса: 'OL676009W'

@@ -10,7 +10,7 @@
 <div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
 <article class="task" id="news-exam-13" data-task="news-api/news-exam-13">
 <h4>Шаг 13. Сетка карточек и ленивые обложки <span class="lvl">★★☆ шаг контрольной</span></h4>
-<p>Как в задании News API, приведите внешний вид в порядок: адаптивная сетка карточек без медиазапросов, обложка с пропорцией 2:3, кнопка прижата к низу карточки. У обложек — <code>loading="lazy"</code>, размеры <code>width</code>/<code>height</code> и <code>alt</code> (пустой, если обложки нет). Функция <code>renderList(books, isOnShelf, actions)</code> собирает список <code>ul.grid</code>. Проверьте на ширине 360 и 1440 px.</p>
+<p>Как в задании News API, приведите внешний вид в порядок: адаптивная сетка карточек без медиазапросов, обложка с пропорцией 2:3, кнопка прижата к низу карточки. У обложек — <code>loading="lazy"</code>, размеры <code>width</code>/<code>height</code> и <code>alt</code> (пустой, если обложки нет). Функция <code>renderList(books, isOnShelf, actions)</code> собирает список <code>ul.grid</code>. Проверьте на ширине 360 и 1440 px. Цвета задайте CSS-переменными и переопределите их в <code>@media (prefers-color-scheme: dark)</code>, чтобы приложение следовало теме системы, — пример в <code>style.css</code> решения.</p>
 <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
 <pre><code>.grid {
   display: grid;
@@ -25,7 +25,7 @@
   const list = el('ul', 'grid');
   books.forEach((book) =&gt; list.append(renderCard(book, isOnShelf(book.id), actions)));
   return list;
-}</code></pre><p><code>auto-fill</code> с <code>minmax(160px, 1fr)</code> сам решает, сколько колонок влезет: две на телефоне, шесть на большом экране. <code>margin-top: auto</code> во flex-колонке отталкивает кнопку вниз, и кнопки в ряду стоят на одной линии при разной длине названий. Атрибуты <code>width</code> и <code>height</code> позволяют браузеру зарезервировать место до загрузки картинки, и карточки не прыгают (метрика CLS). <code>loading="lazy"</code> откладывает загрузку обложек ниже экрана.</p>
+}</code></pre><p><code>auto-fill</code> с <code>minmax(160px, 1fr)</code> сам решает, сколько колонок влезет: две на телефоне, шесть на большом экране. <code>margin-top: auto</code> во flex-колонке отталкивает кнопку вниз, и кнопки в ряду стоят на одной линии при разной длине названий. Атрибуты <code>width</code> и <code>height</code> позволяют браузеру зарезервировать место до загрузки картинки, и карточки не прыгают. Этот «прыжок» измеряет метрика CLS (Cumulative Layout Shift — суммарный сдвиг раскладки) в Lighthouse. <code>loading="lazy"</code> откладывает загрузку обложек ниже экрана.</p>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>

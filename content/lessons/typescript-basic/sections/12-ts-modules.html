@@ -87,7 +87,22 @@ export interface OpenLibraryDoc {
 export interface OpenLibraryResponse {
   numFound: number;
   docs: OpenLibraryDoc[];
-}</code></pre><p><code>ShelfItem extends Book</code> — книга со всеми полями плюс два новых. Знак <code>?</code> делает поле необязательным: у многих книг в Open Library нет года или обложки, и TypeScript заставит это учесть (<code>book.year ?? '—'</code>). Ответ <code>response.json()</code> имеет тип <code>any</code>, поэтому в <code>searchBooks</code> пишем <code>(await response.json()) as OpenLibraryResponse</code> — это обещание компилятору, а не проверка; настоящую проверку данных из хранилища сделаем в шаге 11. В <code>import</code> типов используйте <code>import type</code>.</p>
+}</code></pre><p><code>ShelfItem extends Book</code> — книга со всеми полями плюс два новых. Знак <code>?</code> делает поле необязательным: у многих книг в Open Library нет года или обложки, и TypeScript заставит это учесть (<code>book.year ?? '—'</code>). Ответ <code>response.json()</code> имеет тип <code>any</code>, поэтому в <code>searchBooks</code> пишем <code>(await response.json()) as OpenLibraryResponse</code> — это обещание компилятору, а не проверка; настоящую проверку данных из хранилища сделаем в шаге 11. В <code>import</code> типов используйте <code>import type</code>.</p><p>Ещё три вещи, на которых спотыкаются. Импорты с расширением <code>./api.ts</code> работают, потому что в tsconfig шаблона Vite включён <code>allowImportingTsExtensions</code> (сборщик сам уберёт расширение); в серверном проекте без сборщика так нельзя — об этом урок express-typescript. Методы ES2023 вроде <code>toSorted</code> требуют <code>"lib": ["ES2023", "DOM"]</code>. Типы для остального:</p><pre><code>// shelf.ts
+#items = new Map&lt;string, ShelfItem&gt;();
+add(book: Book, now = new Date()): void { ... }
+
+// debounce.ts — подойдёт любая функция с любыми аргументами
+export function debounce&lt;A extends unknown[]&gt;(fn: (...args: A) =&gt; void, ms: number) {
+  let timer: ReturnType&lt;typeof setTimeout&gt; | undefined; // в браузере число, в Node — объект
+  return (...args: A): void =&gt; {
+    clearTimeout(timer);
+    timer = setTimeout(() =&gt; fn(...args), ms);
+  };
+}
+
+// DOM: querySelector не знает, что найдёт, и может вернуть null
+const input = document.querySelector&lt;HTMLInputElement&gt;('#q');
+if (!input) throw new Error('Нет поля поиска');</code></pre><p>Если дженерик <code>&lt;A extends unknown[]&gt;</code> пока непонятен, напишите <code>fn: (...args: string[]) =&gt; void</code> — разберём в шаге 8.</p>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>

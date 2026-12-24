@@ -137,7 +137,7 @@ export function errorMessage(error) {
   if (error instanceof HttpError) return 'Сервис поиска недоступен, попробуйте позже';
   if (error instanceof TypeError) return 'Нет соединения с интернетом';
   return 'Что-то пошло не так';
-}</code></pre><p><code>this.name</code> меняет заголовок ошибки в консоли: вместо <code>Error: …</code> будет <code>HttpError: …</code>. <code>instanceof</code> работает и для подклассов, поэтому порядок проверок в <code>errorMessage</code> важен, если один класс наследует другой. Пользователю не показываем <code>error.message</code> сетевых ошибок: «Failed to fetch» ему ничего не скажет. В TypeScript-версии (шаг 6) поле <code>status</code> объявляется отдельно и становится <code>readonly</code>.</p>
+}</code></pre><p><code>this.name</code> меняет заголовок ошибки в консоли: вместо <code>Error: …</code> будет <code>HttpError: …</code>. <code>instanceof</code> работает и для подклассов, поэтому порядок проверок в <code>errorMessage</code> важен, если один класс наследует другой. Пользователю не показываем <code>error.message</code> сетевых ошибок: «Failed to fetch» ему ничего не скажет. Осторожно с <code>TypeError</code>: так называется и ошибка в вашем собственном коде (<code>undefined.title</code>), и пользователь увидит «Нет соединения» при работающей сети. Поэтому <code>errorMessage</code> вызывают только для ошибок вокруг <code>fetch</code>, а ошибки своего кода ловят тестами; можно дополнительно проверить <code>navigator.onLine</code>. В TypeScript-версии (шаг 6) поле <code>status</code> объявляется отдельно и становится <code>readonly</code>.</p>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>

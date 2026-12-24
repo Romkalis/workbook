@@ -99,7 +99,19 @@ export class Shelf {
   #notify(): void {
     this.#events.emit('change', this.list());
   }
-}</code></pre><p>Полка ничего не знает ни про DOM, ни про localStorage: она только сообщает «я изменилась». Подписчики решают, что делать: один сохраняет, другой перерисовывает. Функция отписки нужна, чтобы при уходе со страницы не копились лишние слушатели. Типизацию <code>createEmitter</code> через дженерики разберём в следующем шаге; если она пока непонятна, напишите версию с <code>string</code> и <code>unknown</code>.</p>
+}</code></pre><p>Полка ничего не знает ни про DOM, ни про localStorage: она только сообщает «я изменилась». Подписчики решают, что делать: один сохраняет, другой перерисовывает. Функция отписки нужна, чтобы при уходе со страницы не копились лишние слушатели. Типизацию <code>createEmitter</code> через дженерики разберём в следующем шаге; если она пока непонятна, начните с простой версии:</p><pre><code>export function createEmitter() {
+  const listeners = new Map&lt;string, Set&lt;(payload: unknown) =&gt; void&gt;&gt;();
+  return {
+    on(event: string, listener: (payload: unknown) =&gt; void) {
+      if (!listeners.has(event)) listeners.set(event, new Set());
+      listeners.get(event)!.add(listener);
+      return () =&gt; listeners.get(event)?.delete(listener);
+    },
+    emit(event: string, payload: unknown) {
+      listeners.get(event)?.forEach((listener) =&gt; listener(payload));
+    },
+  };
+}</code></pre><p>Она работает, но <code>emit('chnage', 42)</code> пройдёт без ошибки — это и чинит шаг 8.</p>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
