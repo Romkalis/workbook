@@ -1,0 +1,16 @@
+{
+  "slug": "react-lecture-debugging",
+  "title": "Лекция. Отладка React и React DevTools по видео модуля",
+  "stage": 3,
+  "track": "react",
+  "order": 95.75,
+  "kicker": "React AI Era · неделя 7 · лекция по видео",
+  "heading": "Как искать ошибки в React, а не гадать",
+  "lead": "Пересказ ролика «How To Debug React Apps Like A Senior Developer» (Web Dev Simplified): двойные логи StrictMode, отладчик VS Code, вкладки Components и Profiler, проверка загрузки и ошибок одной кнопкой, замедление процессора.",
+  "chips": [
+    "видео по расшифровке",
+    "пошаговые инструкции",
+    "таблица кнопок DevTools",
+    "5 вопросов с объяснениями"
+  ]
+}
