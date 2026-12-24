@@ -131,4 +131,5 @@ export const easeOutBack = (t: number) =&gt; 1 + c3 * (t - 1) ** 3 + c1 * (t - 1
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<div class="note"><p><b>Опыт из лекции.</b> В <a href="https://www.youtube.com/watch?v=EBKPtN7sjYc">лекции RS School «Async JS»</a> два блока двигаются по экрану: один через <code>setInterval(move, 0)</code>, другой через <code>requestAnimationFrame</code>. Первый дёргается. Интервал срабатывает несколько раз за один кадр, а экран всё равно покажет только последнее положение — лишние вызовы впустую тратят время и сбивают ритм. Повторите опыт и посмотрите на кадры во вкладке Performance. Лектор называет 60 кадров в секунду константой и потом сам поправляется: сейчас обычны экраны на 90, 120 и 144 Гц, и <code>requestAnimationFrame</code> подстраивается под частоту экрана (из общих знаний). Поэтому скорость анимации считают от времени (аргумент колбэка), а не от числа кадров.</p></div>
 </section>
