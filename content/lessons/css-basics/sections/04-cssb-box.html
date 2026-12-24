@@ -14,4 +14,6 @@
 </ul>
 <h3 id="cssb-overflow">Переполнение</h3>
 <p>Если содержимое не помещается, свойство <code>overflow</code> решает, что делать: <code>visible</code> (вылезти наружу, по умолчанию), <code>hidden</code> (обрезать), <code>auto</code> (полоса прокрутки, если нужно). Широкие таблицы и блоки кода оборачивают в контейнер с <code>overflow-x: auto</code> — так на телефоне не появляется горизонтальная прокрутка у всей страницы.</p>
+<h3 id="cssb-box-layout">Блочная модель и макет</h3>
+<p>В макете блок шириной 560 px. Если у него <code>padding: 20px</code> и рамка 1 px, а <code>box-sizing</code> обычный (<code>content-box</code>), то <code>width</code> нужно поставить 560 − 40 − 2 = 518 px. С <code>box-sizing: border-box</code> пишете <code>width: 560px</code> — и всё. Поэтому почти все начинают CSS с правила <code>*, *::before, *::after { box-sizing: border-box; }</code>. В DevTools на вкладке Computed внизу нарисована схема: содержимое, padding, border, margin с реальными числами.</p>
 </section>
