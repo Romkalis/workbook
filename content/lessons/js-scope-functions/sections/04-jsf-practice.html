@@ -127,4 +127,41 @@ var c = 1;</code></pre>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<article class="task" id="jsf-t-ref" data-task="js-scope-functions/jsf-t-ref">
+<h4>Задача. Что стало с объектом <span class="lvl">★☆☆ разминка</span></h4>
+<pre><code>function reset(user) {
+  user.score = 0;
+  user = { name: 'гость', score: 100 };
+  return user;
+}
+const anna = { name: 'Аня', score: 50 };
+const result = reset(anna);
+console.log(anna.score, result.score, anna === result);</code></pre><p>Что напечатается?</p>
+<p class="why"><b>Зачем:</b> передача по ссылке — основа для понимания мутаций в React и сторах.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>0 100 false</code>. Первая строка меняет объект по ссылке — это видит и <code>anna</code>. Вторая перенаправляет только параметр на новый объект; его и возвращает функция.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jsf-t-spy" data-task="js-scope-functions/jsf-t-spy">
+<h4>Задача. Шпион со счётчиком <span class="lvl">★★☆ практика</span></h4>
+<p>Допишите <code>spy</code> из урока: добавьте свойство <code>callCount</code> и метод <code>reset()</code>, который обнуляет и счётчик, и список вызовов.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function spy(fn) {
+  function wrapper(...args) {
+    wrapper.calls.push(args);
+    wrapper.callCount++;
+    return fn.apply(this, args);
+  }
+  wrapper.calls = [];
+  wrapper.callCount = 0;
+  wrapper.reset = () =&gt; {
+    wrapper.calls = [];
+    wrapper.callCount = 0;
+  };
+  return wrapper;
+}</code></pre><p>Функция — объект, поэтому ей можно добавлять свойства. Внутри <code>reset</code> мы обращаемся к <code>wrapper</code> через замыкание.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>
