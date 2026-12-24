@@ -21,11 +21,11 @@
 </tbody></table></div>
 
 <h3 id="ld-why">Почему перерисовался?</h3>
-<p>Самая полезная настройка: шестерёнка → Profiler → <b>Record why each component rendered while profiling</b>. Тогда у каждого компонента написана причина:</p>
+<p>Самая полезная настройка: шестерёнка → Profiler → <b>Record why each component rendered while profiling</b> («записывать, почему перерисовался каждый компонент»). Тогда у каждого компонента написана причина:</p>
 <ul>
-<li><b>The parent component rendered</b> — перерисовался родитель. Кандидат на <a href="/lessons/react-performance#pf-memo"><code>memo</code></a>.</li>
-<li><b>Props changed: (onClick)</b> — поменялся проп. Если это функция, которая каждый раз новая, поможет <a href="/lessons/react-performance#pf-usecallback"><code>useCallback</code></a>.</li>
-<li><b>Hook 1 changed</b> — изменилось состояние первого хука.</li>
+<li><b>The parent component rendered</b> («перерисовался родитель»). Кандидат на <a href="/lessons/react-performance#pf-memo"><code>memo</code></a>.</li>
+<li><b>Props changed: (onClick)</b> («изменились props»). Если это функция, которая каждый раз новая, поможет <a href="/lessons/react-performance#pf-usecallback"><code>useCallback</code></a>.</li>
+<li><b>Hook 1 changed</b> («изменился хук 1») — изменилось состояние первого хука.</li>
 </ul>
 
 <h3 id="ld-throttle">Как у пользователя со слабым телефоном</h3>
@@ -34,6 +34,6 @@
 <li><b>Замедление процессора</b> (во вкладке Performance браузера: CPU 4× или 6× slowdown). «У вас мощный компьютер, а у многих — слабые телефоны». У Кайла коммит с 2 мс вырос до 8 мс.</li>
 <li><b>Кнопка перезагрузки с записью</b> (круговая стрелка рядом с записью) — профилирует первую загрузку приложения. Первый рендер у Кайла занял 3.1 мс: рисуется всё приложение.</li>
 </ul>
-<div class="warn"><p><b>Профилируйте сборку, а не только dev-режим.</b> В режиме разработки React медленнее из-за проверок и StrictMode. Цифры для отчёта Task 7 лучше снимать и в собранной версии (из общих знаний; подробности в <a href="/lessons/react-performance#pf-profiler">уроке Task 7</a>).</p></div>
+<div class="warn"><p><b>Профилируйте и сборку, но особую.</b> В режиме разработки React медленнее из-за проверок и StrictMode. Но обычная production-сборка в Profiler ничего не пишет: нужна <b>профилирующая</b> сборка. В Vite добавьте в <code>vite.config.ts</code> подмену <code>resolve: { alias: { 'react-dom/client': 'react-dom/profiling' } }</code> и соберите проект; в Next.js — <code>next build --profile</code>. Это из документации React, в лекции не запускалось. Про отчёт — <a href="/lessons/react-performance#pf-profiler">урок Task 7</a>.</p></div>
 <details class="q"><summary>Проверьте себя: в профилировщике у компонента <code>Card</code> написано «The parent component rendered», а props не менялись. Что можно сделать?</summary><div class="a"><p>Обернуть <code>Card</code> в <code>memo</code>: тогда он будет пропускать рендер, если props те же. Сначала убедитесь, что этот рендер действительно заметен по времени.</p></div></details>
 </section>

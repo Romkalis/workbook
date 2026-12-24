@@ -38,10 +38,12 @@ export function AvatarForm({ onUpload }: { onUpload: (file: File) =&gt; void }) 
 }</code></pre>
 <div class="tbl"><table><thead><tr><th>Часть</th><th>Что делает</th></tr></thead><tbody>
 <tr><td><code>useForm&lt;Fields&gt;()</code></td><td>создаёт форму. Тип <code>Fields</code> говорит TypeScript, что <code>picture</code> — это <code>FileList</code></td></tr>
-<tr><td><code>{...register('picture', …)}</code></td><td>отдаёт полю <code>name</code>, <code>ref</code>, <code>onChange</code> и <code>onBlur</code>. Поле для файла всегда <b>неуправляемое</b>: React не может записать в него значение, только прочитать</td></tr>
+<tr><td><code>{...register('picture', …)}</code></td><td>отдаёт полю <code>name</code>, <code>ref</code>, <code>onChange</code> и <code>onBlur</code>. Поле для файла всегда <b>неуправляемое</b>: код может только прочитать выбранный файл или очистить поле, записать файл нельзя</td></tr>
 <tr><td><code>accept="image/png, image/jpeg"</code></td><td>подсказка окну выбора файла. Это не защита: человек может выбрать «Все файлы». Поэтому тип проверяем ещё и в <code>validate</code></td></tr>
 <tr><td><code>validate: { required, type, size }</code></td><td>три проверки. Каждая возвращает <code>true</code> или текст ошибки. Порядок важен: сначала «файл есть», потом остальные</td></tr>
 <tr><td><code>handleSubmit(fn)</code></td><td>вызывает <code>fn</code>, только если все проверки прошли</td></tr>
+<tr><td><code>aria-invalid</code></td><td>сообщает программе чтения с экрана, что в поле ошибка</td></tr>
+<tr><td><code>MAX_SIZE = 2 * 1024 * 1024</code></td><td>2 МБ: 1 МБ = 1024 × 1024 байт</td></tr>
 <tr><td><code>role="alert"</code></td><td>программа чтения с экрана сразу прочитает ошибку</td></tr>
 </tbody></table></div>
 <figure class="dg"><div class="dg-title">Что происходит при нажатии «Загрузить»</div>
@@ -52,10 +54,10 @@ export function AvatarForm({ onUpload }: { onUpload: (file: File) =&gt; void }) 
 <li class="card lit" style="--i:3"><span class="hd">onUpload(data.picture[0])</span><span class="ln">в обработчик попадает один File</span></li>
 </ol>
 <figcaption>Отправка проходит через три проверки по очереди. Первая не пройденная проверка останавливает отправку, а её текст попадает в <code>errors.picture.message</code> и показывается под полем. Только если всё в порядке, вызывается <code>onUpload</code> с первым файлом из списка.</figcaption></figure>
-<div class="note"><b>Куда потом деть файл</b><p>Отправить на сервер: <code>const body = new FormData(); body.append('picture', file); fetch(url, { method: 'POST', body })</code>. Показать превью или сохранить в стор, как требует Task 6: перевести в base64 через <code>FileReader.readAsDataURL</code>. Этот путь разобран в <a href="/lessons/react-forms#fm-trap-file">уроке Task 6</a>.</p></div>
+<div class="note"><b>Куда потом деть файл</b><p>Отправить на сервер: <code>const body = new FormData(); body.append('picture', file); fetch(url, { method: 'POST', body })</code>. Показать превью или сохранить в стор, как требует Task 6: перевести в base64 — файл, записанный обычной строкой текста, которую можно положить в стор или в <code>src</code> картинки, — через <code>FileReader.readAsDataURL</code>. Этот путь разобран в <a href="/lessons/react-forms#fm-trap-file">уроке Task 6</a>.</p></div>
 
 <h3 id="lu-test">Тест</h3>
-<p>В user-event есть специальное действие <code>user.upload(поле, файл)</code>. Файл создаём прямо в тесте: <code>new File([содержимое], 'cat.png', { type: 'image/png' })</code>. Для «большого» файла хватит массива нулей нужной длины.</p>
+<p>В user-event есть специальное действие <code>user.upload(поле, файл)</code>. Файл создаём прямо в тесте: <code>new File([содержимое], 'cat.png', { type: 'image/png' })</code>. Для «большого» файла хватит <code>new Uint8Array(n)</code> — n байт, заполненных нулями.</p>
 <pre><code>// src/AvatarForm.test.tsx
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

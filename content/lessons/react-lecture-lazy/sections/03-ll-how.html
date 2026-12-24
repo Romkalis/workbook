@@ -88,7 +88,7 @@ it('подгружает функцию поиска при вводе', async (
 
   expect(await screen.findByText('Минск, Москва, Мурманск')).toBeInTheDocument();
 });</code></pre>
-<p>В тестах используется <code>findBy</code>: ленивый компонент появляется не сразу, а после загрузки модуля. Сборка (<code>vite build</code>) с этим кодом действительно создала два отдельных файла: <code>SlowChart-….js</code> и <code>fuzzy-….js</code>.</p>
+<p>В тестах используется <code>findBy</code>: ленивый компонент появляется не сразу, а после загрузки модуля. Тест проверяет только, что компонента нет до клика; скачан ли чанк, тест не видит. Это проверено сборкой: <code>vite build</code> с этим кодом действительно создала два отдельных файла: <code>SlowChart-….js</code> и <code>fuzzy-….js</code>.</p>
 
 <h3 id="ll-named">Ловушка: именованный экспорт</h3>
 <p>Автор меняет <code>export default</code> на <code>export const SlowComponent</code> и получает ошибку «Element type is invalid. Received a promise that resolves to: [object Module]». <code>lazy</code> и <code>dynamic</code> ждут модуль с экспортом по умолчанию. Решение — <code>.then()</code>, который достаёт нужный экспорт. Сам автор сначала ошибся и не вернул значение из функции. В React <code>lazy</code> ждёт объект <code>{ default: Компонент }</code>, поэтому в нашем коде <code>.then((mod) =&gt; ({ default: mod.SlowChart }))</code>.</p>

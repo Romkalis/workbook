@@ -1,6 +1,7 @@
 <section id="lp-problem">
 <h2>Проблема: модалка под соседним блоком</h2>
 <p>Кайл начинает с простой модалки: состояние <code>isOpen</code>, кнопка «Открыть», компонент <code>Modal</code>, который возвращает <code>null</code>, если закрыт. Стили: <code>position: fixed</code>, центр экрана через <code>top: 50%; left: 50%; transform: translate(-50%, -50%)</code>, затемнение на весь экран и <code>z-index: 1000</code>, «чтобы было поверх всего».</p>
+<p>Важная деталь: кнопка и модалка лежат внутри обёртки <code>div.wrapper</code> с <code>position: relative; z-index: 1</code>, а рядом стоит красный блок <code>div.other</code> с <code>z-index: 2</code>.</p>
 <p>И тут красный блок с соседней части страницы оказывается <b>поверх</b> затемнения, хотя у него <code>z-index: 2</code>, а у модалки 1000. Почему?</p>
 <figure class="dg"><div class="dg-title">Почему z-index: 1000 проигрывает z-index: 2</div>
 <ol class="seqlist" aria-hidden="true">

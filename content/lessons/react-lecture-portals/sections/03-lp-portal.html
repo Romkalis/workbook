@@ -2,7 +2,7 @@
 <h2>createPortal: нарисовать в другом месте</h2>
 <p>Обычно React рисует всё внутрь одного элемента — <code>&lt;div id="root"&gt;</code>. <b>Портал</b> позволяет нарисовать кусок интерфейса в другой DOM-элемент, а в коде оставить его там, где удобно. Синтаксис:</p>
 <pre><code>createPortal(что_нарисовать, куда)</code></pre>
-<p>Кайл добавляет в <code>index.html</code> второй элемент <code>&lt;div id="portal"&gt;</code> и рисует модалку туда. В инспекторе видно два соседних div: в <code>root</code> кнопка и контент, в <code>portal</code> — затемнение и модалка. Мы рисуем прямо в <code>document.body</code>: отдельный элемент тоже хорош, модуль советует заводить свои «точки монтирования» для разных слоёв.</p>
+<p>Кайл добавляет в <code>index.html</code> второй элемент <code>&lt;div id="portal"&gt;</code> и рисует модалку туда. В инспекторе видно два соседних div: в <code>root</code> кнопка и контент, в <code>portal</code> — затемнение и модалка. Мы рисуем прямо в <code>document.body</code>: отдельный элемент тоже хорош, модуль советует заводить свои «точки монтирования» (пустые элементы, куда React рисует) для разных слоёв.</p>
 <pre><code>// src/Modal.tsx
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -37,12 +37,12 @@ export function Modal({ open, onClose, title, children }: Props) {
 <div class="tbl"><table><thead><tr><th>Строка</th><th>Что значит</th></tr></thead><tbody>
 <tr><td><code>if (!open) return null</code></td><td>закрытая модалка ничего не рисует</td></tr>
 <tr><td><code>createPortal(..., document.body)</code></td><td>разметка окажется в конце <code>body</code>, вне <code>#root</code></td></tr>
-<tr><td><code>&lt;dialog open aria-modal="true" aria-label&gt;</code></td><td>семантический элемент «диалог» с названием для программ чтения с экрана. Линтер шаблона просит его вместо <code>div role="dialog"</code></td></tr>
+<tr><td><code>&lt;dialog open aria-modal="true" aria-label&gt;</code></td><td>семантический элемент «диалог» с названием для программ чтения с экрана. Линтер шаблона просит его вместо <code>div role="dialog"</code>. Честно: <code>dialog open</code> — немодальный, фокус он не удерживает, так что <code>aria-modal</code> здесь — обещание, которое выполняется только вместе с пунктами из <a href="#lp-a11y">раздела о доступности</a> или с <code>showModal()</code></td></tr>
 <tr><td><code>useEffect</code> с <code>keydown</code></td><td>Escape закрывает окно. Очистка снимает обработчик, когда окно закрыто, — иначе обработчики будут копиться (повторите <a href="/lessons/react-foundations#rf-effect">эффекты</a>)</td></tr>
 </tbody></table></div>
 
 <h3 id="lp-bubbling">Клики всплывают по дереву React</h3>
-<p>Самое интересное в видео. Модалка в DOM лежит в <code>body</code>, вне родительского div. Но если повесить <code>onClick</code> на родителя в JSX, клик внутри модалки до него <b>дойдёт</b>. События в React всплывают по дереву компонентов, а не по дереву DOM. Кайл проверяет и обратное: если вместо <code>createPortal</code> нарисовать модалку отдельным <code>render</code>, выглядит так же, но клик до родителя уже не доходит.</p>
+<p>Самое интересное в видео. Модалка в DOM лежит в <code>body</code>, вне родительского div. Но если повесить <code>onClick</code> на родителя в JSX, клик внутри модалки до него <b>дойдёт</b>. События в React всплывают по дереву компонентов, а не по дереву DOM. Кайл проверяет и обратное: если вместо <code>createPortal</code> нарисовать модалку отдельным приложением — вторым <code>createRoot(...).render(...)</code>, не связанным с первым, выглядит так же, но клик до родителя уже не доходит.</p>
 <p>Так же сквозь портал работает контекст: модалка видит провайдеры своих React-родителей. Поэтому тему и язык из <a href="/lessons/react-lecture-context">лекции о контексте</a> она получит без лишних действий.</p>
 <pre><code>// src/Modal.test.tsx
 import { render, screen } from '@testing-library/react';
@@ -102,5 +102,5 @@ it('закрывается по Escape и по кнопке', async () =&gt; {
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });</code></pre>
 <p>Первый тест доказывает, что модалка физически вне родителя (<code>not.toContainElement</code>). Второй — что клик всё равно всплыл к нему. Третий — закрытие по Escape и кнопке.</p>
-<details class="q"><summary>Проверьте себя: на родителе модалки стоит <code>onClick={closeMenu}</code>. Пользователь кликает внутри модалки. Сработает ли <code>closeMenu</code>?</summary><div class="a"><p>Да: событие всплывает по дереву React. Если это мешает, внутри модалки вызывайте <code>event.stopPropagation()</code>.</p></div></details>
+<details class="q"><summary>Проверьте себя: на родителе модалки стоит <code>onClick={closeMenu}</code>. Пользователь кликает внутри модалки. Сработает ли <code>closeMenu</code>?</summary><div class="a"><p>Да: событие всплывает по дереву React. Если это мешает, внутри модалки вызывайте <code>event.stopPropagation()</code> — он останавливает всплытие события.</p></div></details>
 </section>

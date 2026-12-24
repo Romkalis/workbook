@@ -76,6 +76,12 @@ export class Stack&lt;T&gt; {
     return value;
   }
 }</code></pre>
+<p>Запрет на массив — условие задачи: проверяют, понимаете ли вы, как стек устроен внутри. Три незнакомые вещи в коде класса:</p>
+<dl class="gloss">
+<dt><code>Stack&lt;T&gt;</code></dt><dd>дженерик: <code>T</code> — тип элементов, который подставится при создании. <code>new Stack&lt;string&gt;()</code> — стек строк.</dd>
+<dt><code>Record&lt;number, T&gt;</code></dt><dd>объект, где ключи — числа, а значения — тип <code>T</code>. Им мы заменили массив.</dd>
+<dt><code>get peek()</code></dt><dd>геттер: свойство, которое вычисляется при чтении. Пишется без скобок: <code>stack.peek</code>.</dd>
+</dl>
 <p>Разберём три приёма из этого примера.</p>
 <div class="tbl"><table><thead><tr><th>Приём</th><th>Что делает</th><th>Зачем</th></tr></thead><tbody>
 <tr><td><code>toBe</code> и <code>toEqual</code></td><td><code>toBe</code> сравнивает «тот же самый объект в памяти?», <code>toEqual</code> — «одинаковое содержимое?»</td><td><code>expect({}).toBe({})</code> падает: это два разных пустых объекта. Для объектов и массивов берите <code>toEqual</code></td></tr>

@@ -28,7 +28,7 @@ it('показывает текущий адрес (настоящий роут�
 });</code></pre>
 
 <h3 id="lt-mock-vi">Способ 2. Подменить модуль</h3>
-<p><code>vi.mock('react-router', ...)</code> говорит Vitest: когда кто-то импортирует <code>react-router</code>, отдай вместо него этот объект. Наш поддельный <code>useLocation</code> всегда возвращает <code>/fake</code>. Vitest поднимает вызов <code>vi.mock</code> в начало файла, поэтому он срабатывает раньше импорта компонента.</p>
+<p><code>vi.mock('react-router', ...)</code> говорит Vitest: когда кто-то импортирует <code>react-router</code>, отдай вместо него этот объект. Наш поддельный <code>useLocation</code> всегда возвращает <code>/fake</code>. Vitest сам переносит <code>vi.mock</code> выше всех <code>import</code>, даже если вы написали его ниже. Поэтому компонент сразу получает подделку.</p>
 <pre><code>// src/LocationDisplay.mock.test.tsx
 import { render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';

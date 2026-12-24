@@ -5,7 +5,9 @@
 <p>Сделайте <code>LanguageProvider</code> с языками <code>'ru'</code> и <code>'en'</code>, хук <code>useLanguage()</code>, который возвращает <code>{ lang, setLang }</code>, и компонент <code>Greeting</code>: «Привет» или «Hello». Хук должен бросать ошибку вне провайдера.</p>
 <p class="why"><b>Зачем:</b> повторить шаблон из видео и не забыть про <code>useMemo</code> для объекта.</p>
 <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
-<pre><code>type Lang = 'ru' | 'en';
+<pre><code>import { createContext, use, useMemo, useState, type ReactNode } from 'react';
+
+type Lang = 'ru' | 'en';
 type Value = { lang: Lang; setLang: (lang: Lang) =&gt; void };
 
 const LanguageContext = createContext&lt;Value | null&gt;(null);

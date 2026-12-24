@@ -2,6 +2,21 @@
 <h2>Три шага по видео</h2>
 <h3 id="lc-step1">Шаг 1. Создать контекст и провайдер</h3>
 <p>В начале видео всё лежит в <code>App</code>: состояние <code>darkTheme</code>, функция переключения и <code>&lt;ThemeContext.Provider value={darkTheme}&gt;</code> вокруг детей. <code>createContext(значение)</code> создаёт контекст; аргумент — значение по умолчанию, которое получит компонент <b>вне</b> провайдера.</p>
+<pre><code>// минимальный «скелет» контекста
+const ThemeContext = createContext('light');
+
+function App() {
+  return (
+    &lt;ThemeContext value="dark"&gt;
+      &lt;Toolbar /&gt;
+    &lt;/ThemeContext&gt;
+  );
+}
+
+function ThemeButton() {
+  const theme = use(ThemeContext); // "dark"
+  return &lt;button className={theme}&gt;Кнопка&lt;/button&gt;;
+}</code></pre>
 <h3 id="lc-step2">Шаг 2. Прочитать в компоненте</h3>
 <p>Кайл показывает два способа рядом. В классе — <code>&lt;ThemeContext.Consumer&gt;</code> и функция внутри функции внутри разметки, «вложенность, которую я всегда ненавидел». В функции — одна строка: <code>const darkTheme = useContext(ThemeContext)</code>. В этом, по его словам, и весь хук: даёте контекст, получаете значение.</p>
 <h3 id="lc-step3">Шаг 3. Свой провайдер и свои хуки</h3>
@@ -62,9 +77,10 @@ export function ThemeButton() {
 <tr><td><code>createContext&lt;Theme | null&gt;(null)</code></td><td>контекст для темы; вне провайдера будет <code>null</code></td></tr>
 <tr><td><code>&lt;ThemeContext value={theme}&gt;</code></td><td>провайдер в React 19. Раньше — <code>ThemeContext.Provider</code></td></tr>
 <tr><td><code>useCallback(...)</code></td><td>функция переключения создаётся один раз. Иначе при каждом рендере новая функция = новое значение второго контекста = лишние перерисовки</td></tr>
-<tr><td><code>use(ThemeContext)</code></td><td>читает контекст. В отличие от <code>useContext</code>, <code>use</code> можно вызвать внутри <code>if</code></td></tr>
+<tr><td><code>use(ThemeContext)</code></td><td>читает контекст. В отличие от <code>useContext</code>, <code>use</code> можно вызвать внутри <code>if</code>: это исключение из правил хуков, остальные хуки в условиях вызывать по-прежнему нельзя</td></tr>
 <tr><td><code>throw new Error(...)</code></td><td>честная ошибка «забыли провайдер» вместо тихого <code>null</code></td></tr>
 </tbody></table></div>
+<div class="note"><b><code>useCallback</code> и <code>useMemo</code> в двух словах</b><p><code>useCallback(fn, [])</code> запоминает функцию между рендерами, чтобы это была та же самая функция, а не новая копия. <code>useMemo(() =&gt; obj, [lang])</code> делает то же для объекта: пересоздаёт его, только когда меняется <code>lang</code>. Подробно — в <a href="/lessons/react-performance#pf-usecallback">уроке Task 7</a>. Пока достаточно знать: так контекст не перерисовывает всех без нужды.</p></div>
 <p>Тест: кнопка в шапке меняет текст в <code>main</code>, хотя между ними нет props. И второй тест: без провайдера хук сразу сообщает, в чём дело.</p>
 <pre><code>// src/Theme.test.tsx
 import { render, screen } from '@testing-library/react';
