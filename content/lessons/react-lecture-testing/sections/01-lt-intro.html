@@ -15,7 +15,7 @@
 <tr><td>Jest: <code>jest.fn()</code>, <code>jest.mock()</code></td><td>Vitest: <code>vi.fn()</code>, <code>vi.mock()</code>. Остальное (<code>describe</code>, <code>it</code>, <code>expect</code>) пишется так же</td></tr>
 <tr><td><code>renderIntoDocument</code> и ручной <code>cleanup</code> после каждого теста</td><td>просто <code>render</code>. Очистку один раз прописывают в <code>vitest.setup.ts</code>: <code>afterEach(() =&gt; cleanup())</code>, как в <a href="/lessons/react-weather#rw-tests">решении Task 1</a></td></tr>
 <tr><td><code>fireEvent.click</code></td><td><code>userEvent.setup()</code> и <code>await user.click()</code>: ближе к настоящему пользователю</td></tr>
-<tr><td><code>withRouter</code>, <code>createMemoryHistory</code> (React Router 4–5)</td><td>хуки <code>useLocation</code>, <code>useNavigate</code> и <code>&lt;MemoryRouter&gt;</code> (React Router 7)</td></tr>
+<tr><td><code>withRouter</code>, <code>createMemoryHistory</code> (React Router 4–5)</td><td>хуки <code>useLocation</code>, <code>useNavigate</code> и <code>&lt;MemoryRouter&gt;</code> (React Router 8)</td></tr>
 <tr><td>Enzyme и «поверхностный» рендер (shallow)</td><td>не используются. RTL рисует компонент целиком</td></tr>
 <tr><td>Cypress для сквозных тестов</td><td>работает и сейчас. В курсе чаще берут <a href="https://playwright.dev/">Playwright</a> (см. <a href="/lessons/react-routing#rr-e2e">урок Task 2</a>)</td></tr>
 </tbody></table></div>
