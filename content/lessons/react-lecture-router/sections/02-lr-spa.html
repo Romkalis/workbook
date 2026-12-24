@@ -1,0 +1,18 @@
+<section id="lr-spa">
+<h2>Зачем роутер в SPA</h2>
+<p><b>SPA</b> (single-page application, «одностраничное приложение») — сайт, который загружает один HTML-файл, а дальше всё рисует JavaScript. Переход на «другую страницу» не загружает новый HTML: React просто рисует другие компоненты.</p>
+<p>Но человек ждёт от сайта привычного: у каждой страницы свой адрес, кнопка «Назад» работает, ссылку можно отправить другу. Это и делает <b>роутер</b>: следит за адресом в строке браузера и решает, какой компонент показать.</p>
+<figure class="dg"><div class="dg-title">Что происходит при клике по ссылке</div>
+<ol class="seqlist" aria-hidden="true">
+<li class="card lit" style="--i:0"><span class="hd">клик по &lt;Link to="/books/2"&gt;</span><span class="ln">роутер отменяет обычный переход браузера</span></li>
+<li class="card lit" style="--i:1"><span class="hd">history.pushState</span><span class="ln">адрес меняется на /books/2 без перезагрузки</span></li>
+<li class="card lit" style="--i:2"><span class="hd">сопоставление маршрутов</span><span class="ln">подходит path="books/:bookId", bookId = "2"</span></li>
+<li class="card lit" style="--i:3"><span class="hd">рендер</span><span class="ln">React рисует BookPage, остальная страница остаётся на месте</span></li>
+</ol>
+<figcaption>Ссылка роутера выглядит как обычная, но страницу не перезагружает. Роутер меняет адрес через History API браузера, находит маршрут, который подходит к новому адресу, и React перерисовывает только нужную часть. Состояние остального приложения при этом сохраняется.</figcaption></figure>
+<dl class="gloss">
+<dt>Маршрут (route)</dt><dd>правило «адрес → компонент»: <code>path="books"</code> → <code>&lt;BookList /&gt;</code>.</dd>
+<dt>Параметр пути</dt><dd>изменяемая часть адреса: в <code>books/:bookId</code> на месте <code>:bookId</code> может быть любой id.</dd>
+<dt>Строка запроса (query string)</dt><dd>всё после <code>?</code>: <code>/books?q=дюна&amp;page=2</code>. Подходит для поиска, фильтров, номера страницы.</dd>
+</dl>
+</section>

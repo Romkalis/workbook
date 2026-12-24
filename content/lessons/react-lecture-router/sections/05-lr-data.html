@@ -1,0 +1,63 @@
+<section id="lr-data">
+<h2>Режим данных: loader и errorElement</h2>
+<p>В <a href="/lessons/react-foundations#rf-effect">уроке недели 1</a> данные грузились в <code>useEffect</code>: страница рисуется пустой, потом приходит ответ. В режиме данных у маршрута есть <b>loader</b> — функция, которую роутер вызывает <em>до</em> показа страницы. Компонент получает готовые данные через <code>useLoaderData()</code>, без своих useState для загрузки и без гонок запросов (когда старый ответ приходит позже нового и затирает его).</p>
+<pre><code>// src/dataRouter.tsx
+import { createBrowserRouter, useLoaderData, type LoaderFunctionArgs } from 'react-router';
+
+type Book = { id: string; title: string };
+
+export async function bookLoader({ params }: LoaderFunctionArgs): Promise&lt;Book&gt; {
+  const res = await fetch(`https://api.example.com/books/${params.bookId}`);
+  if (!res.ok) throw new Response('Не найдено', { status: res.status });
+  return res.json();
+}
+
+export function BookDetails() {
+  const book = useLoaderData&lt;typeof bookLoader&gt;();
+  return &lt;h1&gt;{book.title}&lt;/h1&gt;;
+}
+
+export function BookError() {
+  return &lt;p&gt;Не удалось загрузить книгу&lt;/p&gt;;
+}
+
+export const routes = [{ path: '/books/:bookId', loader: bookLoader, element: &lt;BookDetails /&gt;, errorElement: &lt;BookError /&gt; }];
+
+export const createAppRouter = () =&gt; createBrowserRouter(routes);</code></pre>
+<div class="tbl"><table><thead><tr><th>Часть</th><th>Смысл</th></tr></thead><tbody>
+<tr><td><code>loader({ params })</code></td><td>получает параметры адреса, возвращает данные</td></tr>
+<tr><td><code>throw new Response(…, { status })</code></td><td>сообщить роутеру об ошибке: он покажет <code>errorElement</code></td></tr>
+<tr><td><code>useLoaderData&lt;typeof bookLoader&gt;()</code></td><td>данные из loader, TypeScript сам выводит их тип</td></tr>
+<tr><td><code>createBrowserRouter</code> + <code>&lt;RouterProvider&gt;</code></td><td>в приложении; в тестах — <code>createMemoryRouter</code></td></tr>
+</tbody></table></div>
+<pre><code>// src/dataRouter.test.tsx
+import { render, screen } from '@testing-library/react';
+import { createMemoryRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { afterEach, expect, it, vi } from 'vitest';
+import { routes } from './dataRouter';
+
+afterEach(() =&gt; vi.unstubAllGlobals());
+
+function renderBook(id: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [`/books/${id}`] });
+  render(&lt;RouterProvider router={router} /&gt;);
+}
+
+it('loader загружает данные до показа страницы', async () =&gt; {
+  const fetchMock = vi.fn(() =&gt; Promise.resolve(Response.json({ id: '1', title: 'Дюна' })));
+  vi.stubGlobal('fetch', fetchMock);
+  renderBook('1');
+  expect(await screen.findByRole('heading', { name: 'Дюна' })).toBeInTheDocument();
+  expect(fetchMock).toHaveBeenCalledWith('https://api.example.com/books/1');
+});
+
+it('ошибка в loader показывает errorElement', async () =&gt; {
+  vi.spyOn(console, 'error').mockImplementation(() =&gt; {});
+  vi.stubGlobal('fetch', vi.fn(() =&gt; Promise.resolve(new Response('нет', { status: 404 }))));
+  renderBook('99');
+  expect(await screen.findByText('Не удалось загрузить книгу')).toBeInTheDocument();
+});</code></pre>
+<p><code>vi.stubGlobal('fetch', …)</code> подменяет глобальный <code>fetch</code>, а <code>vi.unstubAllGlobals()</code> возвращает настоящий после каждого теста.</p>
+<div class="note"><p>Пока роутер ждёт loader, на экране остаётся прошлая страница. Показать индикатор можно через <code>useNavigation().state === 'loading'</code> (из документации React Router).</p></div>
+</section>

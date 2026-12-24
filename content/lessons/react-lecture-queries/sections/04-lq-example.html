@@ -1,0 +1,228 @@
+<section id="lq-example">
+<h2>Один пример, два пути</h2>
+<p>Список книг и кнопка «Добавить». После добавления список должен обновиться сам. Общие функции запросов:</p>
+<pre><code>// src/api.ts
+export type Book = { id: number; title: string };
+
+const BASE = 'https://api.example.com';
+
+export async function getBooks(): Promise&lt;Book[]&gt; {
+  const res = await fetch(`${BASE}/books`);
+  if (!res.ok) throw new Error(`Статус ${res.status}`);
+  return res.json();
+}
+
+export async function addBook(title: string): Promise&lt;Book&gt; {
+  const res = await fetch(`${BASE}/books`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title }),
+  });
+  if (!res.ok) throw new Error(`Статус ${res.status}`);
+  return res.json();
+}</code></pre>
+<p>Обратите внимание на <code>if (!res.ok) throw</code>: <code>fetch</code> не считает ответ 500 ошибкой, а библиотеке запросов нужна именно брошенная ошибка, чтобы показать <code>isError</code>.</p>
+
+<h3 id="lq-tanstack">TanStack Query</h3>
+<pre><code>// src/BooksTanstack.tsx
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { addBook, getBooks } from './api';
+
+export const booksKey = ['books'] as const;
+
+export function BooksTanstack() {
+  const queryClient = useQueryClient();
+  const { data, isPending, isError, error, isFetching } = useQuery({
+    queryKey: booksKey,
+    queryFn: getBooks,
+    staleTime: 60_000,
+  });
+  const mutation = useMutation({
+    mutationFn: addBook,
+    onSuccess: () =&gt; queryClient.invalidateQueries({ queryKey: booksKey }),
+  });
+
+  if (isPending) return &lt;p&gt;Загрузка…&lt;/p&gt;;
+  if (isError) return &lt;p role="alert"&gt;Ошибка: {error.message}&lt;/p&gt;;
+
+  return (
+    &lt;section&gt;
+      {isFetching &amp;&amp; &lt;p&gt;Обновляем…&lt;/p&gt;}
+      &lt;ul&gt;
+        {data.map((b) =&gt; (
+          &lt;li key={b.id}&gt;{b.title}&lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+      &lt;button type="button" disabled={mutation.isPending} onClick={() =&gt; mutation.mutate('Солярис')}&gt;
+        Добавить «Солярис»
+      &lt;/button&gt;
+    &lt;/section&gt;
+  );
+}</code></pre>
+<div class="tbl"><table><thead><tr><th>Часть</th><th>Смысл</th></tr></thead><tbody>
+<tr><td><code>useQuery({ queryKey, queryFn })</code></td><td>«дай данные по ключу <code>['books']</code>; если их нет или они устарели — вызови <code>getBooks</code>»</td></tr>
+<tr><td><code>staleTime: 60_000</code></td><td>минуту не перезапрашивать</td></tr>
+<tr><td><code>useMutation({ mutationFn })</code></td><td>описание изменения; запуск — <code>mutation.mutate('Солярис')</code></td></tr>
+<tr><td><code>invalidateQueries({ queryKey })</code></td><td>после успеха пометить список устаревшим — он перезапросится</td></tr>
+<tr><td><code>useQueryClient()</code></td><td>доступ к кешу. Сам кеш создаётся один раз: <code>new QueryClient()</code> и <code>&lt;QueryClientProvider&gt;</code> вокруг приложения</td></tr>
+</tbody></table></div>
+
+<h3 id="lq-rtk">RTK Query</h3>
+<p>Здесь запросы описываются заранее, в одном месте — «API-срезе». Из описания библиотека сама создаёт хуки.</p>
+<pre><code>// src/booksApi.ts
+import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import type { Book } from './api';
+
+export const booksApi = createApi({
+  reducerPath: 'booksApi',
+  baseQuery: fetchBaseQuery({ baseUrl: 'https://api.example.com' }),
+  tagTypes: ['Books'],
+  endpoints: (build) =&gt; ({
+    getBooks: build.query&lt;Book[], void&gt;({
+      query: () =&gt; '/books',
+      providesTags: ['Books'],
+    }),
+    addBook: build.mutation&lt;Book, string&gt;({
+      query: (title) =&gt; ({ url: '/books', method: 'POST', body: { title } }),
+      invalidatesTags: ['Books'],
+    }),
+  }),
+});
+
+export const { useGetBooksQuery, useAddBookMutation } = booksApi;</code></pre>
+<pre><code>// src/store.ts
+import { configureStore } from '@reduxjs/toolkit';
+import { booksApi } from './booksApi';
+
+export const makeStore = () =&gt;
+  configureStore({
+    reducer: { [booksApi.reducerPath]: booksApi.reducer },
+    middleware: (getDefault) =&gt; getDefault().concat(booksApi.middleware),
+  });</code></pre>
+<pre><code>// src/BooksRtk.tsx
+import { useAddBookMutation, useGetBooksQuery } from './booksApi';
+
+export function BooksRtk() {
+  const { data, isLoading, isError } = useGetBooksQuery();
+  const [addBook, { isLoading: isAdding }] = useAddBookMutation();
+
+  if (isLoading) return &lt;p&gt;Загрузка…&lt;/p&gt;;
+  if (isError || !data) return &lt;p role="alert"&gt;Не удалось загрузить&lt;/p&gt;;
+
+  return (
+    &lt;section&gt;
+      &lt;ul&gt;
+        {data.map((b) =&gt; (
+          &lt;li key={b.id}&gt;{b.title}&lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+      &lt;button type="button" disabled={isAdding} onClick={() =&gt; addBook('Солярис')}&gt;
+        Добавить «Солярис»
+      &lt;/button&gt;
+    &lt;/section&gt;
+  );
+}</code></pre>
+<div class="tbl"><table><thead><tr><th>Идея</th><th>TanStack Query</th><th>RTK Query</th></tr></thead><tbody>
+<tr><td>Где описан запрос</td><td>прямо в компоненте: <code>useQuery</code></td><td>заранее в <code>createApi</code>, хук генерируется: <code>useGetBooksQuery</code></td></tr>
+<tr><td>Имя данных в кеше</td><td>ключ <code>['books']</code></td><td>эндпоинт + аргументы</td></tr>
+<tr><td>Обновить после изменения</td><td><code>invalidateQueries</code> по ключу</td><td>теги: <code>providesTags</code> у запроса, <code>invalidatesTags</code> у мутации</td></tr>
+<tr><td>Где живёт кеш</td><td>QueryClient</td><td>Redux-стор (видно в Redux DevTools)</td></tr>
+<tr><td>Подходит, если</td><td>в Task 3 — Zustand</td><td>в Task 3 — Redux Toolkit</td></tr>
+</tbody></table></div>
+<p>Теги — это «наклейки». Запрос списка говорит: «мои данные — это Books». Мутация говорит: «я испортила Books». Всё с наклейкой Books перезапрашивается.</p>
+
+<h3 id="lq-tests">Тесты</h3>
+<p>Сеть подменяет маленький «поддельный сервер»: он хранит список в памяти и отвечает на GET и POST. Так тест видит, что после добавления действительно был второй GET.</p>
+<pre><code>// src/fakeServer.ts
+import { vi } from 'vitest';
+import type { Book } from './api';
+
+export function fakeServer(initial: Book[]) {
+  const books = [...initial];
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =&gt; {
+    const request = input instanceof Request ? input : new Request(input, init);
+    if (request.method === 'POST') {
+      const { title } = (await request.json()) as { title: string };
+      const book = { id: books.length + 1, title };
+      books.push(book);
+      return Response.json(book, { status: 201 });
+    }
+    return Response.json(books);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  const getCalls = () =&gt; fetchMock.mock.calls.filter(([i, init]) =&gt; (i instanceof Request ? i.method : (init?.method ?? 'GET')) === 'GET').length;
+  return { fetchMock, getCalls };
+}</code></pre>
+<pre><code>// src/books.test.tsx
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Provider } from 'react-redux';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BooksRtk } from './BooksRtk';
+import { BooksTanstack } from './BooksTanstack';
+import { fakeServer } from './fakeServer';
+import { makeStore } from './store';
+
+afterEach(() =&gt; vi.unstubAllGlobals());
+
+const dune = [{ id: 1, title: 'Дюна' }];
+
+function renderTanstack(ui: React.ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(&lt;QueryClientProvider client={client}&gt;{ui}&lt;/QueryClientProvider&gt;);
+}
+
+describe('TanStack Query', () =&gt; {
+  it('загружает, добавляет и перезапрашивает список', async () =&gt; {
+    const { getCalls } = fakeServer(dune);
+    const user = userEvent.setup();
+    renderTanstack(&lt;BooksTanstack /&gt;);
+
+    expect(screen.getByText('Загрузка…')).toBeInTheDocument();
+    expect(await screen.findByText('Дюна')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /добавить/iu }));
+
+    expect(await screen.findByText('Солярис')).toBeInTheDocument();
+    expect(getCalls()).toBe(2);
+  });
+
+  it('два компонента с одним ключом — один запрос', async () =&gt; {
+    const { getCalls } = fakeServer(dune);
+    renderTanstack(
+      &lt;&gt;
+        &lt;BooksTanstack /&gt;
+        &lt;BooksTanstack /&gt;
+      &lt;/&gt;,
+    );
+    expect(await screen.findAllByText('Дюна')).toHaveLength(2);
+    expect(getCalls()).toBe(1);
+  });
+
+  it('показывает ошибку сервера', async () =&gt; {
+    vi.stubGlobal('fetch', vi.fn(() =&gt; Promise.resolve(new Response('', { status: 500 }))));
+    renderTanstack(&lt;BooksTanstack /&gt;);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Статус 500');
+  });
+});
+
+describe('RTK Query', () =&gt; {
+  it('загружает, добавляет и перезапрашивает по тегу', async () =&gt; {
+    const { getCalls } = fakeServer(dune);
+    const user = userEvent.setup();
+    render(
+      &lt;Provider store={makeStore()}&gt;
+        &lt;BooksRtk /&gt;
+      &lt;/Provider&gt;,
+    );
+
+    expect(await screen.findByText('Дюна')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /добавить/iu }));
+    expect(await screen.findByText('Солярис')).toBeInTheDocument();
+    expect(getCalls()).toBe(2);
+  });
+});</code></pre>
+<div class="note"><b>Два важных правила тестов</b><p><code>retry: false</code> — в тестах выключаем повторы, иначе ошибка 500 будет повторяться три раза, и тест упадёт по таймауту. И новый <code>QueryClient</code> (или стор) на каждый тест — иначе кеш перетечёт из одного теста в другой. Это советует <a href="https://tanstack.com/query/latest/docs/framework/react/guides/testing">руководство по тестированию TanStack Query</a>.</p></div>
+<p>Второй тест доказывает главное обещание библиотеки: два компонента с одним ключом — один запрос.</p>
+</section>

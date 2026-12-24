@@ -1,0 +1,84 @@
+<section id="lrn-rsc">
+<h2>Серверные и клиентские компоненты</h2>
+<p>Это главная тема статьи Джоша Комо <a href="https://www.joshwcomeau.com/react/server-components/">Making Sense of React Server Components</a>.</p>
+<div class="tbl"><table><thead><tr><th></th><th>Серверный компонент (по умолчанию)</th><th>Клиентский компонент (<code>'use client'</code>)</th></tr></thead><tbody>
+<tr><td>Где выполняется</td><td>только на сервере (или при сборке)</td><td>на сервере для первого HTML <b>и</b> в браузере</td></tr>
+<tr><td>Попадает ли код в браузер</td><td>нет</td><td>да</td></tr>
+<tr><td>Можно</td><td><code>async</code>, читать базу и файлы, секретные ключи</td><td><code>useState</code>, <code>useEffect</code>, обработчики событий, <code>window</code></td></tr>
+<tr><td>Нельзя</td><td>состояние, эффекты, <code>onClick</code></td><td>читать базу и секреты напрямую</td></tr>
+<tr><td>Перерисовывается</td><td>не от состояния: новый рендер только при новом запросе или переходе</td><td>да, как обычно</td></tr>
+</tbody></table></div>
+<p>Директива <code>'use client'</code> в первой строке файла ставит <b>границу</b>: этот файл и всё, что он импортирует, становятся клиентскими. Поэтому её ставят как можно ниже по дереву — на маленькую интерактивную кнопку, а не на всю страницу.</p>
+
+<h3 id="lrn-example">Пример, проверенный сборкой</h3>
+<p>Страница книги — серверный компонент: она асинхронная и берёт данные напрямую. Внутри — маленькая клиентская кнопка «Нравится».</p>
+<pre><code>// app/LikeButton.tsx
+'use client';
+
+import { useState } from 'react';
+
+export function LikeButton() {
+  const [likes, setLikes] = useState(0);
+  return (
+    &lt;button type="button" onClick={() =&gt; setLikes((n) =&gt; n + 1)}&gt;
+      Нравится: {likes}
+    &lt;/button&gt;
+  );
+}</code></pre>
+<pre><code>// app/books/[id]/page.tsx
+import { notFound } from 'next/navigation';
+import { LikeButton } from '../../LikeButton';
+import { BOOKS } from '../../data';
+
+export function generateStaticParams() {
+  return BOOKS.map((b) =&gt; ({ id: b.id }));
+}
+
+export default async function BookPage({ params }: { params: Promise&lt;{ id: string }&gt; }) {
+  const { id } = await params;
+  const book = BOOKS.find((b) =&gt; b.id === id);
+  if (!book) notFound();
+  return (
+    &lt;article&gt;
+      &lt;h1&gt;{book.title}&lt;/h1&gt;
+      &lt;LikeButton /&gt;
+    &lt;/article&gt;
+  );
+}</code></pre>
+<pre><code>// app/now/page.tsx
+import { headers } from 'next/headers';
+
+export default async function NowPage() {
+  const agent = (await headers()).get('user-agent') ?? 'неизвестно';
+  return &lt;p&gt;Страница собрана по запросу для: {agent}&lt;/p&gt;;
+}</code></pre>
+<p>Что показала <code>next build</code>:</p>
+<pre><code>Route (app)
+┌ ○ /
+├   /books/[id]
+│ ├ ● /books/1
+│ └ ● /books/2
+└ ƒ /now
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand</code></pre>
+<div class="tbl"><table><thead><tr><th>Что видно</th><th>Почему</th></tr></thead><tbody>
+<tr><td><code>/books/1</code> и <code>/books/2</code> — SSG (●)</td><td><code>generateStaticParams</code> перечислил id, Next.js собрал обе страницы при сборке</td></tr>
+<tr><td><code>/now</code> — по запросу (ƒ)</td><td>страница читает заголовки запроса (<code>headers()</code>), заранее их не знать</td></tr>
+<tr><td>В готовом HTML страницы книги есть «Нравится: 0»</td><td>клиентский компонент тоже отрендерился на сервере для первого HTML</td></tr>
+<tr><td>Текста страницы <code>/now</code> нет в файлах для браузера (<code>.next/static</code>)</td><td>код серверного компонента в браузер не отправляется</td></tr>
+</tbody></table></div>
+<p><code>params</code> в Next.js 15+ — промис, поэтому <code>await params</code>. В старых статьях его читают сразу.</p>
+
+<h3 id="lrn-myths">Заблуждения, которые разбирает Джош</h3>
+<div class="tbl"><table><thead><tr><th>Заблуждение</th><th>Как на самом деле</th></tr></thead><tbody>
+<tr><td>Клиентские компоненты рендерятся только в браузере</td><td>нет, и на сервере тоже — мы видели «Нравится: 0» в HTML</td></tr>
+<tr><td>Серверные компоненты — это «SSR 2.0»</td><td>нет, это разные вещи: SSR — когда делать HTML, RSC — где выполняется компонент. Они дополняют друг друга</td></tr>
+<tr><td>Для серверных компонентов нужен работающий сервер</td><td>нет, их можно выполнить при сборке (SSG)</td></tr>
+<tr><td>Достаточно обновить React</td><td>нет, нужен фреймворк, который их поддерживает (Next.js App Router, React Router в режиме фреймворка)</td></tr>
+<tr><td><code>'use client'</code> и <code>'use server'</code> — пара</td><td>нет: <code>'use server'</code> помечает серверные действия (Server Actions), а не серверные компоненты</td></tr>
+</tbody></table></div>
+<p>Ещё одно правило из статьи: если клиентский файл импортирует серверный компонент, тот сам станет клиентским. Чтобы он остался серверным, его передают через <code>children</code>. Если состояние нужно высоко (например, тема), выносят его в маленький клиентский провайдер и передают серверные части через <code>children</code>.</p>
+<details class="q"><summary>Проверьте себя: на странице одна кнопка «В корзину». Куда поставить <code>'use client'</code>?</summary><div class="a"><p>В файл самой кнопки. Если поставить на всю страницу, весь её код уйдёт в браузер, и пропадёт выигрыш серверных компонентов.</p></div></details>
+</section>

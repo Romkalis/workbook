@@ -1,0 +1,16 @@
+{
+  "slug": "react-lecture-hooks",
+  "title": "Лекция. Продвинутые хуки и паттерны по материалам модуля",
+  "stage": 3,
+  "track": "react",
+  "order": 95.52,
+  "kicker": "React AI Era · неделя 5 · лекция",
+  "heading": "Хуки за пределами useState и useEffect",
+  "lead": "Теория модуля Advanced Hooks простыми словами: useRef и ref как проп в React 19, useImperativeHandle, useLayoutEffect, useId, useTransition и useDeferredValue, useSyncExternalStore, мемоизация и составные компоненты. Когда какой хук нужен — таблицей, каждый пример запущен.",
+  "chips": [
+    "по документации модуля",
+    "таблица «какой хук когда»",
+    "6 проверенных тестов",
+    "7 вопросов с объяснениями"
+  ]
+}

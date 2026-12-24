@@ -1,0 +1,9 @@
+<section id="lq-questions">
+<h2>Вопросы для кросс-чека</h2>
+<details class="q"><summary>Чем серверное состояние отличается от клиентского?</summary><div class="a"><p>Оно хранится на сервере, может измениться без нас и устаревает. Наша копия — кеш, который надо обновлять.</p></div></details>
+<details class="q"><summary>Что такое ключ запроса?</summary><div class="a"><p>Имя записи в кеше. Одинаковые ключи делят данные и запрос; при смене ключа (например, id) идёт новый запрос.</p></div></details>
+<details class="q"><summary>Чем staleTime отличается от gcTime?</summary><div class="a"><p>staleTime — сколько данные свежие и не перезапрашиваются. gcTime — сколько хранить данные, которые никто не показывает.</p></div></details>
+<details class="q"><summary>Чем isPending отличается от isFetching?</summary><div class="a"><p>isPending — данных ещё нет совсем. isFetching — идёт любой запрос, в том числе фоновое обновление, когда данные уже на экране.</p></div></details>
+<details class="q"><summary>Как обновить список после добавления?</summary><div class="a"><p>TanStack: invalidateQueries по ключу в onSuccess. RTK Query: invalidatesTags у мутации, providesTags у запроса.</p></div></details>
+<details class="q"><summary>Почему в тестах retry: false?</summary><div class="a"><p>Иначе запрос с ошибкой повторяется с задержками, и тест ждёт слишком долго.</p></div></details>
+</section>

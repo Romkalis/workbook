@@ -1,0 +1,176 @@
+<section id="lr-routes">
+<h2>Маршруты, макет и навигация</h2>
+<p>Один файл, в котором видны почти все основные понятия модуля. Сначала прочитайте код, потом таблицу под ним.</p>
+<pre><code>// src/routes.tsx
+import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+
+export function Layout() {
+  return (
+    &lt;&gt;
+      &lt;nav&gt;
+        &lt;NavLink to="/" end&gt;
+          Главная
+        &lt;/NavLink&gt;
+        &lt;NavLink to="/books"&gt;Книги&lt;/NavLink&gt;
+      &lt;/nav&gt;
+      &lt;main&gt;
+        &lt;Outlet /&gt;
+      &lt;/main&gt;
+    &lt;/&gt;
+  );
+}
+
+const BOOKS = [
+  { id: '1', title: 'Дюна' },
+  { id: '2', title: 'Солярис' },
+];
+
+export function BookList() {
+  const [params, setParams] = useSearchParams();
+  const q = params.get('q') ?? '';
+  const visible = BOOKS.filter((b) =&gt; b.title.toLowerCase().includes(q.toLowerCase()));
+  return (
+    &lt;section&gt;
+      &lt;h1&gt;Книги&lt;/h1&gt;
+      &lt;input aria-label="Поиск" value={q} onChange={(e) =&gt; setParams(e.target.value ? { q: e.target.value } : {})} /&gt;
+      &lt;ul&gt;
+        {visible.map((b) =&gt; (
+          &lt;li key={b.id}&gt;
+            &lt;Link to={`/books/${b.id}`}&gt;{b.title}&lt;/Link&gt;
+          &lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+    &lt;/section&gt;
+  );
+}
+
+export function BookPage() {
+  const { bookId } = useParams();
+  const navigate = useNavigate();
+  const book = BOOKS.find((b) =&gt; b.id === bookId);
+  if (!book) return &lt;p&gt;Книга не найдена&lt;/p&gt;;
+  return (
+    &lt;article&gt;
+      &lt;h1&gt;{book.title}&lt;/h1&gt;
+      &lt;button type="button" onClick={() =&gt; navigate(-1)}&gt;
+        Назад
+      &lt;/button&gt;
+    &lt;/article&gt;
+  );
+}
+
+export function RequireAuth({ user, children }: { user: string | null; children: React.ReactNode }) {
+  const location = useLocation();
+  if (!user) return &lt;Navigate to="/login" replace state={{ from: location.pathname }} /&gt;;
+  return children;
+}
+
+export function Login() {
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from ?? '/';
+  return &lt;p&gt;Войдите, чтобы открыть {from}&lt;/p&gt;;
+}
+
+export function AppRoutes({ user }: { user: string | null }) {
+  return (
+    &lt;Routes&gt;
+      &lt;Route element={&lt;Layout /&gt;}&gt;
+        &lt;Route index element={&lt;h1&gt;Главная&lt;/h1&gt;} /&gt;
+        &lt;Route path="books" element={&lt;BookList /&gt;} /&gt;
+        &lt;Route path="books/:bookId" element={&lt;BookPage /&gt;} /&gt;
+        &lt;Route
+          path="profile"
+          element={
+            &lt;RequireAuth user={user}&gt;
+              &lt;h1&gt;Профиль {user}&lt;/h1&gt;
+            &lt;/RequireAuth&gt;
+          }
+        /&gt;
+        &lt;Route path="login" element={&lt;Login /&gt;} /&gt;
+        &lt;Route path="*" element={&lt;h1&gt;404: такой страницы нет&lt;/h1&gt;} /&gt;
+      &lt;/Route&gt;
+    &lt;/Routes&gt;
+  );
+}</code></pre>
+<div class="tbl"><table><thead><tr><th>Понятие</th><th>Где в коде</th><th>Что делает</th></tr></thead><tbody>
+<tr><td>Вложенные маршруты</td><td><code>&lt;Route element={&lt;Layout /&gt;}&gt;</code> с детьми</td><td>общий макет (меню) для всех страниц внутри</td></tr>
+<tr><td><code>&lt;Outlet /&gt;</code></td><td>в <code>Layout</code></td><td>место, куда роутер вставит дочернюю страницу</td></tr>
+<tr><td><code>index</code></td><td><code>&lt;Route index …&gt;</code></td><td>страница по умолчанию для адреса родителя (<code>/</code>)</td></tr>
+<tr><td><code>&lt;Link&gt;</code></td><td>ссылки на книги</td><td>переход без перезагрузки. Обычный <code>&lt;a href&gt;</code> перезагрузил бы всё приложение</td></tr>
+<tr><td><code>&lt;NavLink&gt;</code></td><td>меню</td><td>ссылка, которая знает, что она активна: ставит <code>aria-current="page"</code> и класс <code>active</code>. <code>end</code> — активна только при точном совпадении, иначе «Главная» горела бы на всех страницах</td></tr>
+<tr><td><code>useParams()</code></td><td><code>BookPage</code></td><td>достаёт <code>bookId</code> из адреса. Значение всегда строка</td></tr>
+<tr><td><code>useSearchParams()</code></td><td><code>BookList</code></td><td>читает и меняет <code>?q=</code>. Поиск переживёт перезагрузку, ссылкой можно поделиться</td></tr>
+<tr><td><code>useNavigate()</code></td><td>кнопка «Назад»</td><td>переход из кода: <code>navigate('/books')</code>, <code>navigate(-1)</code> — шаг назад по истории</td></tr>
+<tr><td><code>path="*"</code></td><td>последний маршрут</td><td>подходит к любому адресу: страница 404</td></tr>
+</tbody></table></div>
+
+<h3 id="lr-protected">Защищённая страница</h3>
+<p>Модуль советует статьи Робина Вируха о «приватных маршрутах». Идея простая: компонент-обёртка <code>RequireAuth</code> проверяет, вошёл ли пользователь. Если нет, рисует <code>&lt;Navigate&gt;</code> — компонент, который сразу перенаправляет.</p>
+<ul>
+<li><code>replace</code> — заменить текущую запись в истории, а не добавить. Иначе «Назад» со страницы входа вернёт на защищённую страницу, и та снова отправит на вход — замкнутый круг.</li>
+<li><code>state={{ from }}</code> — передать странице входа, откуда пришли. После входа можно вернуть человека туда.</li>
+</ul>
+<div class="warn"><p><b>Это не защита данных.</b> Код в браузере можно обойти. Обёртка только прячет экран от гостя, а настоящую проверку делает сервер. В Task 2 авторизации нет; она понадобится в <a href="/lessons/react-final#fp-auth">финальном проекте</a>.</p></div>
+
+<h3 id="lr-tests">Тесты маршрутов</h3>
+<p><code>MemoryRouter</code> хранит адрес в памяти, и ему можно сказать, с какого адреса начать (это уже было в <a href="/lessons/react-lecture-testing#lt-mock-router">лекции о тестах</a>).</p>
+<pre><code>// src/routes.test.tsx
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import { AppRoutes } from './routes';
+
+function renderAt(path: string, user: string | null = null) {
+  render(
+    &lt;MemoryRouter initialEntries={[path]}&gt;
+      &lt;AppRoutes user={user} /&gt;
+    &lt;/MemoryRouter&gt;,
+  );
+  return userEvent.setup();
+}
+
+describe('маршруты', () =&gt; {
+  it('главная внутри общего макета, активная ссылка помечена', () =&gt; {
+    renderAt('/');
+    expect(screen.getByRole('heading', { name: 'Главная' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Главная' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Книги' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('переход по ссылке и параметр :bookId', async () =&gt; {
+    const user = renderAt('/books');
+    await user.click(screen.getByRole('link', { name: 'Солярис' }));
+    expect(screen.getByRole('heading', { name: 'Солярис' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Назад' }));
+    expect(screen.getByRole('heading', { name: 'Книги' })).toBeInTheDocument();
+  });
+
+  it('поиск хранится в адресе ?q=', () =&gt; {
+    renderAt('/books?q=дю');
+    expect(screen.getByLabelText('Поиск')).toHaveValue('дю');
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('несуществующий id', () =&gt; {
+    renderAt('/books/99');
+    expect(screen.getByText('Книга не найдена')).toBeInTheDocument();
+  });
+
+  it('404 для неизвестного адреса', () =&gt; {
+    renderAt('/abc');
+    expect(screen.getByRole('heading', { name: /404/u })).toBeInTheDocument();
+  });
+
+  it('гость уходит на вход и запоминает, откуда пришёл', () =&gt; {
+    renderAt('/profile');
+    expect(screen.getByText('Войдите, чтобы открыть /profile')).toBeInTheDocument();
+  });
+
+  it('вошедший видит профиль', () =&gt; {
+    renderAt('/profile', 'Аня');
+    expect(screen.getByRole('heading', { name: 'Профиль Аня' })).toBeInTheDocument();
+  });
+});</code></pre>
+<details class="q"><summary>Проверьте себя: почему в меню у ссылки «Главная» стоит <code>end</code>?</summary><div class="a"><p>Без <code>end</code> ссылка на <code>/</code> считается активной на любом адресе, ведь все адреса начинаются с <code>/</code>. С <code>end</code> — только на самой главной.</p></div></details>
+</section>

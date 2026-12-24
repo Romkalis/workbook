@@ -11,7 +11,7 @@ export function LocationDisplay() {
 }</code></pre>
 
 <h3 id="lt-mock-router">Способ 1. Настоящий роутер в памяти</h3>
-<p><code>MemoryRouter</code> — роутер, который хранит адрес не в строке браузера, а в памяти. Ему можно сказать «начни с <code>/about</code>». В видео для этого создавали <code>createMemoryHistory</code>, в React Router 7 это одна обёртка. Кент советует завести такую обёртку для всех тестов — вспомогательную функцию «нарисовать с роутером». Подробнее о роутинге — в <a href="/lessons/react-routing#rr-tests">уроке Task 2</a>.</p>
+<p><code>MemoryRouter</code> — роутер, который хранит адрес не в строке браузера, а в памяти. Ему можно сказать «начни с <code>/about</code>». В видео для этого создавали <code>createMemoryHistory</code>, в React Router 8 это одна обёртка. Кент советует завести такую обёртку для всех тестов — вспомогательную функцию «нарисовать с роутером». Подробнее о роутинге — в <a href="/lessons/react-routing#rr-tests">уроке Task 2</a>.</p>
 <pre><code>// src/LocationDisplay.router.test.tsx
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
