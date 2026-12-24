@@ -1,0 +1,29 @@
+<section id="lr-practice">
+<h2>Практика</h2>
+<article class="task" id="lr-t-page" data-task="react-lecture-router/lr-t-page">
+<h4>Задача 1. Номер страницы в адресе <span class="lvl">★★☆ основа</span></h4>
+<p>Добавьте в список книг кнопки «Дальше» и «Назад», которые меняют <code>?page=</code> и не теряют <code>?q=</code>. Без параметра — страница 1.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const [params, setParams] = useSearchParams();
+const page = Number(params.get('page') ?? '1');
+
+function goTo(next: number) {
+  setParams((prev) =&gt; {
+    const copy = new URLSearchParams(prev);
+    copy.set('page', String(next));
+    return copy;
+  });
+}</code></pre>
+<p>В <code>setParams</code> передаём функцию: она получает текущие параметры, поэтому <code>q</code> сохраняется. Если передать объект <code>{ page: '2' }</code>, остальные параметры пропадут. <code>Number(...)</code>, потому что из адреса всегда приходит строка. Так же устроена пагинация в <a href="/lessons/react-routing#rr-list">Task 2</a>.</p>
+</div></details>
+</article>
+<article class="task" id="lr-t-back" data-task="react-lecture-router/lr-t-back">
+<h4>Задача 2. Вернуть после входа <span class="lvl">★☆☆ разминка</span></h4>
+<p>Страница входа знает <code>from</code>. Напишите обработчик кнопки «Войти», который отправит человека туда, откуда он пришёл, и чтобы «Назад» не вернул на страницу входа.</p>
+<details class="q spoiler"><summary>Решение</summary><div class="a"><pre><code>const navigate = useNavigate();
+function handleLogin() {
+  login();
+  navigate(from, { replace: true });
+}</code></pre><p><code>replace: true</code> заменяет запись страницы входа в истории.</p></div></details>
+</article>
+</section>
