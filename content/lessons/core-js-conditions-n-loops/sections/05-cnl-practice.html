@@ -148,4 +148,43 @@
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="cnl-exam-step">Шаг к контрольной: Проверка операции и список ошибок</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="cnl-exam-16" data-task="core-js-conditions-n-loops/cnl-exam-16">
+<h4>Шаг 16. Проверка операции и список ошибок <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Строка <code>2026-12-31;еда;сто</code> даёт операцию с <code>amount: NaN</code>, и она портит весь отчёт. Добавьте <code>validateTransaction(t)</code>, которая возвращает массив текстов ошибок (пустой, если всё хорошо):</p><ul><li>дата не в формате <code>ГГГГ-ММ-ДД</code> → <code>"дата должна быть в формате ГГГГ-ММ-ДД"</code>;</li><li>сумма <code>NaN</code> → <code>"сумма не число"</code>;</li><li>сумма 0 → <code>"сумма равна нулю"</code>.</li></ul><p>Затем переделайте <code>parseCsv</code>: теперь она возвращает <code>{ items, errors }</code>. Плохие строки не попадают в <code>items</code>, а в <code>errors</code> появляется <code>"строка 4: сумма не число"</code> с номером строки в файле (с единицы).</p><pre><code>const { items, errors } = parseCsv('# шапка\n2026-12-01;еда;-10\n\n2026-12-02;еда;сто');
+items.length; // 1
+errors;       // ['строка 4: сумма не число']</code></pre>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export function validateTransaction(t) {
+  const errors = [];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t.date)) {
+    errors.push('дата должна быть в формате ГГГГ-ММ-ДД');
+  }
+  if (Number.isNaN(t.amount)) {
+    errors.push('сумма не число');
+  } else if (t.amount === 0) {
+    errors.push('сумма равна нулю');
+  }
+  return errors;
+}
+
+export function parseCsv(text) {
+  const items = [];
+  const errors = [];
+  text.split('\n').forEach((line, index) =&gt; {
+    if (line.trim() === '' || line.startsWith('#')) return;
+    const t = parseLine(line);
+    const problems = validateTransaction(t);
+    if (problems.length &gt; 0) {
+      errors.push(`строка ${index + 1}: ${problems.join(', ')}`);
+    } else {
+      items.push(t);
+    }
+  });
+  return { items, errors };
+}</code></pre><p>Цепочку <code>filter</code>/<code>map</code> пришлось заменить на <code>forEach</code>: нужен номер строки (<code>index + 1</code>), и одна строка попадает либо в один массив, либо в другой. <code>return</code> внутри колбэка <code>forEach</code> работает как <code>continue</code>. <code>else if</code> нужен потому, что сумма не может быть одновременно <code>NaN</code> и нулём. Проверку даты доведём до конца в шаге 21.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

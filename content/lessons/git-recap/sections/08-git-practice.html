@@ -125,4 +125,20 @@ $ git log --oneline -2
 <dt>.gitignore</dt><dd>Список шаблонов файлов, которые Git не должен отслеживать.</dd>
 <dt>.gitkeep</dt><dd>Пустой файл по соглашению, чтобы сохранить в Git пустую папку.</dd>
 </dl>
+<h3 id="gitr-exam-step">Шаг к контрольной: Репозиторий, ветка и pull request</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="gitr-exam-7" data-task="git-recap/gitr-exam-7">
+<h4>Шаг 7. Репозиторий, ветка и pull request <span class="lvl">★☆☆ шаг контрольной</span></h4>
+<p>Положите проект в git, если ещё не сделали: <code>git init</code>, файл <code>.gitignore</code> со строкой <code>node_modules/</code>, первый коммит, пустой репозиторий <code>budget</code> на GitHub и <code>git push -u origin main</code>.</p><p>Дальше работайте как в команде: каждое изменение — в своей ветке. Создайте ветку <code>feat/stats</code>, перенесите туда работу шага 6 тремя-четырьмя коммитами. Перед pull request объедините их в один командой <code>git rebase -i main</code> (слово <code>pick</code> у всех коммитов, кроме первого, замените на <code>squash</code>). Отправьте ветку, откройте PR и слейте его на GitHub.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>git switch -c feat/stats
+# ...правки, git add, git commit несколько раз...
+git rebase -i main            # pick → squash у лишних коммитов
+git push -u origin feat/stats # потом PR на GitHub → Merge
+git switch main
+git pull                      # забрать слитое
+git branch -d feat/stats</code></pre><p>После <code>rebase -i</code> история переписана. Если ветка уже была на GitHub, понадобится <code>git push --force-with-lease</code>: в отличие от <code>--force</code>, он откажется перезаписывать, если на сервере появились чужие коммиты. Для следующих шагов заводите ветку под каждый: <code>feat/lint</code>, <code>feat/undo</code> и так далее.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

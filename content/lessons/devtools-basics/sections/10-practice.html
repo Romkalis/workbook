@@ -160,4 +160,20 @@ copy(names);</code></pre>
     <b>Совет к тесту</b>
     <p>Не зубрите названия кнопок — они переименовываются от версии к версии (Preserve log стал Keep log, Hide network стал Network messages). Запоминайте, что инструмент делает: тогда вы найдёте его в любой версии Chrome.</p>
   </div>
+<h3 id="dt-exam-step">Шаг к контрольной: Найти баг отладчиком</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="dt-exam-9" data-task="devtools-basics/dt-exam-9">
+<h4>Шаг 9. Найти баг отладчиком <span class="lvl">★☆☆ шаг контрольной</span></h4>
+<p>Кто-то «упростил» <code>byCategory</code>, и отчёт стал показывать <code>NaN</code>:</p><pre><code>export function byCategory(items) {
+  const result = {};
+  for (const t of items) {
+    result[t.category] += t.amount;
+  }
+  return result;
+}</code></pre><p>Не исправляйте на глаз. Найдите причину отладчиком: запустите тест командой <code>node --inspect-brk test/stats.test.js</code>, откройте в Chrome адрес <code>chrome://inspect</code> и нажмите <b>inspect</b> у своего процесса. Поставьте точку останова на строке с <code>+=</code> и посмотрите в панели <b>Scope</b>, чему равно <code>result[t.category]</code> на первом шаге цикла. Тот же отладчик есть в VS Code: <b>Run and Debug → JavaScript Debug Terminal</b>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>На первой итерации <code>result['еда']</code> равно <code>undefined</code>, а <code>undefined + -500</code> — это <code>NaN</code>. Дальше <code>NaN</code> плюс любое число остаётся <code>NaN</code>. Исправление — начальное значение:</p><pre><code>result[t.category] = (result[t.category] ?? 0) + t.amount;</code></pre><p>Флаг <code>--inspect-brk</code> останавливает программу на первой строке и ждёт, пока подключится отладчик. Без <code>-brk</code> короткий тест успел бы завершиться раньше. Файл теста запускаем напрямую, без <code>--test</code>: с ним Node запускает каждый файл в отдельном дочернем процессе, и отладчик подключился бы не к тому процессу. Тест из шага 6 поймал бы этот баг сразу — вот зачем они нужны.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

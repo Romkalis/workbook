@@ -51,4 +51,29 @@ c(1, 2, 3);  // 6</code></pre>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="cjf-exam-step">Шаг к контрольной: Не дёргать сервер дважды: memoize</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="cjf-exam-20" data-task="core-js-functions/cjf-exam-20">
+<h4>Шаг 20. Не дёргать сервер дважды: memoize <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Если в отчёте показывать баланс и в долларах, и в евро, и ещё раз в долларах, <code>fetchRate</code> трижды сходит на сервер. Добавьте в <code>rates.js</code> функцию <code>memoize(fn)</code>: результат для каждого первого аргумента вычисляется один раз и дальше берётся из кеша. Тест:</p><pre><code>test('memoize вызывает функцию один раз на ключ', () =&gt; {
+  let calls = 0;
+  const slow = memoize((x) =&gt; {
+    calls++;
+    return x * 2;
+  });
+  assert.equal(slow(2), 4);
+  assert.equal(slow(2), 4);
+  assert.equal(calls, 1);
+});</code></pre><p>Что окажется в кеше для <code>memoize(fetchRate)</code>: число или промис? Почему это даже лучше?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export function memoize(fn) {
+  const cache = new Map();
+  return (key, ...rest) =&gt; {
+    if (!cache.has(key)) cache.set(key, fn(key, ...rest));
+    return cache.get(key);
+  };
+}</code></pre><p>Для <code>async</code>-функции в кеш попадает <b>промис</b>. Это хорошо: если два вызова пришли одновременно, второй получит тот же ещё не выполненный промис, и запрос уйдёт один. Минус: отклонённый промис тоже закешируется, и при обрыве сети ошибка будет возвращаться до перезапуска программы. В реальном коде отклонённый промис из кеша удаляют. Ключ — только первый аргумент, поэтому <code>fetchRate('USD', другойUrl)</code> вернёт старый результат; для нашей программы это допустимо.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

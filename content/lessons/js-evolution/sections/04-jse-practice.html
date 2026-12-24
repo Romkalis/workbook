@@ -111,4 +111,41 @@ function* range2(from, to) {
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="jse-exam-step">Шаг к контрольной: npm-проект и первые тесты</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="jse-exam-3" data-task="js-evolution/jse-exam-3">
+<h4>Шаг 3. npm-проект и первые тесты <span class="lvl">★☆☆ шаг контрольной</span></h4>
+<p>Превратите папку в проект: <code>npm init -y</code>. В <code>package.json</code> добавьте <code>"type": "module"</code>, чтобы работали <code>import</code>/<code>export</code>, и скрипт <code>"test": "node --test"</code>. Перенесите <code>money.js</code> в папку <code>src/</code> и поставьте <code>export</code> перед обеими функциями.</p><p>Создайте <code>test/money.test.js</code>. Встроенный в Node модуль <code>node:test</code> ничего не требует устанавливать: <code>test()</code> объявляет проверку, <code>assert.equal</code> сравнивает результат с ожидаемым.</p><pre><code>import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { formatMoney, parseAmount } from '../src/money.js';
+
+test('formatMoney', () =&gt; {
+  assert.equal(formatMoney(0), '0,00 ₽');
+  assert.equal(formatMoney(5), '0,05 ₽');
+  assert.equal(formatMoney(123450), '1 234,50 ₽');
+  assert.equal(formatMoney(100000000), '1 000 000,00 ₽');
+  assert.equal(formatMoney(-235050), '−2 350,50 ₽');
+});
+
+test('parseAmount', () =&gt; {
+  assert.equal(parseAmount('1 234,5'), 123450);
+  assert.equal(parseAmount('-890'), -89000);
+  assert.equal(parseAmount('0.1'), 10);
+  assert.ok(Number.isNaN(parseAmount('сто')));
+  assert.ok(Number.isNaN(parseAmount('1,234,5')));
+  assert.ok(Number.isNaN(parseAmount(42)));
+});
+</code></pre><p>Запустите <code>npm test</code>: должно быть <code>pass 2</code>. Сломайте что-нибудь в <code>formatMoney</code> и посмотрите, как выглядит упавший тест.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>package.json</code>:</p><pre><code>{
+  "name": "budget",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}</code></pre><p><code>node --test</code> без аргументов сам находит файлы <code>*.test.js</code> в папке <code>test/</code> и рядом. Сравнение <code>assert/strict</code> использует <code>===</code>, поэтому <code>'5'</code> и <code>5</code> не совпадут — это то, что нам нужно. Ошибка <code>Cannot use import statement outside a module</code> значит, что вы забыли <code>"type": "module"</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

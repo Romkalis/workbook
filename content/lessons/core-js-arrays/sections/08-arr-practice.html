@@ -129,4 +129,19 @@ console.log(['1', '2', '3'].map(parseInt));</code></pre>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="arr-exam-step">Шаг к контрольной: Весь файл в массив: parseCsv</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="arr-exam-15" data-task="core-js-arrays/arr-exam-15">
+<h4>Шаг 15. Весь файл в массив: parseCsv <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Добавьте в <code>parse.js</code> функцию <code>parseCsv(text)</code>: она принимает весь текст файла и возвращает массив операций. Пустые строки и строки-комментарии, начинающиеся с <code>#</code>, пропускаются.</p><pre><code>parseCsv('# шапка\n2026-12-01;еда;-10\n\n2026-12-02;кафе;-20').length; // 2</code></pre><p>Сделайте это цепочкой методов массива: <code>split</code> → <code>filter</code> → <code>map</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export function parseCsv(text) {
+  return text
+    .split('\n')
+    .filter((line) =&gt; line.trim() !== '' &amp;&amp; !line.startsWith('#'))
+    .map(parseLine);
+}</code></pre><p><code>map(parseLine)</code> — то же, что <code>map((line) =&gt; parseLine(line))</code>: передаём саму функцию. Так можно, потому что <code>parseLine</code> использует только первый аргумент. С <code>parseInt</code> этот трюк ломается: <code>['1', '2', '3'].map(parseInt)</code> даёт <code>[1, NaN, NaN]</code>, потому что вторым аргументом приходит индекс. В следующем шаге функция научится собирать ошибки.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

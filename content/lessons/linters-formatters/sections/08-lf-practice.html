@@ -125,4 +125,20 @@ console.log(result);</code></pre>
 <dt>Staged-файлы</dt><dd>Изменения, добавленные через <code>git add</code> и готовые к коммиту.</dd>
 <dt>CI</dt><dd>Автоматические проверки на сервере при каждом пуше или пул-реквесте.</dd>
 </dl>
+<h3 id="lf-exam-step">Шаг к контрольной: ESLint, Prettier и проверка перед коммитом</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="lf-exam-8" data-task="linters-formatters/lf-exam-8">
+<h4>Шаг 8. ESLint, Prettier и проверка перед коммитом <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Подключите к проекту ESLint и Prettier, а через Husky запускайте линтер и тесты перед каждым коммитом. Если что-то сломано, коммит не пройдёт.</p><ol><li><code>npm i -D eslint @eslint/js globals prettier husky</code></li><li>Файл <code>eslint.config.js</code> с рекомендуемыми правилами и глобальными переменными Node.</li><li>Файл <code>.prettierrc</code> с одинарными кавычками.</li><li>Скрипты <code>"lint": "eslint ."</code> и <code>"format": "prettier --write ."</code>.</li><li><code>npx husky init</code> и в <code>.husky/pre-commit</code> строка <code>npm run lint &amp;&amp; npm test</code>.</li></ol><p>Проверка: объявите в <code>money.js</code> неиспользуемую переменную и попробуйте закоммитить.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>eslint.config.js</code>:</p><pre><code>import js from '@eslint/js';
+import globals from 'globals';
+
+export default [
+  js.configs.recommended,
+  { languageOptions: { globals: globals.node } },
+];</code></pre><p><code>.prettierrc</code>: <code>{ "singleQuote": true }</code>.</p><p>Без <code>globals.node</code> ESLint посчитает <code>process</code> и <code>console</code> необъявленными переменными (правило <code>no-undef</code>). Коммит с неиспользуемой переменной остановится на правиле <code>no-unused-vars</code>, а в терминале будет имя файла и номер строки. Обойти проверку можно флагом <code>git commit --no-verify</code>, но в команде за это не похвалят.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

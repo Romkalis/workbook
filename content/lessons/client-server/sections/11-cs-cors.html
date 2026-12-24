@@ -99,4 +99,25 @@ export function createServer() {
 <li><b>JSONP</b> из той же лекции — исторический трюк: данные загружаются через <code>&lt;script src&gt;</code>, который не подчиняется политике одного источника, а сервер оборачивает JSON в вызов вашей функции. Работает только для GET и позволяет чужому серверу выполнить любой код на вашей странице. Сегодня его не используют.</li>
 </ol>
 <p>Чего делать не нужно: отключать CORS в браузере флагами или расширениями «Allow CORS». У вас заработает, а у пользователей нет, и заодно вы отключите защиту для всех сайтов.</p>
+<h3 id="cs-exam-step">Шаг к контрольной: Курс доллара с сервера: fetchRate</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="cs-exam-18" data-task="client-server/cs-exam-18">
+<h4>Шаг 18. Курс доллара с сервера: fetchRate <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Программа умеет показывать баланс в долларах. Курс берём с публичного сервера: <a href="https://www.cbr-xml-daily.ru/daily_json.js">www.cbr-xml-daily.ru/daily_json.js</a> отдаёт JSON с курсами ЦБ РФ без ключа. Откройте адрес в браузере и найдите в ответе <code>Valute.USD</code>.</p><p>Создайте <code>src/rates.js</code> с <code>async</code>-функцией <code>fetchRate(code, url)</code>: она возвращает курс в рублях за одну единицу валюты. Если сервер ответил ошибкой (статус не 2xx) или валюты нет, функция бросает <code>Error</code> с понятным текстом. <code>fetch</code> встроен в Node с версии 18, ничего ставить не нужно.</p><pre><code>console.log(await fetchRate('USD')); // число вроде 80.4 — курс на сегодня</code></pre>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export const RATES_URL = 'https://www.cbr-xml-daily.ru/daily_json.js';
+
+// Курс валюты в рублях. Ответ сервера: { Valute: { USD: { Value, Nominal } } }.
+export async function fetchRate(code, url = RATES_URL) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`сервер ответил ${response.status}`);
+  const data = await response.json();
+  const valute = data.Valute[code];
+  if (!valute) throw new Error(`нет курса для ${code}`);
+  return valute.Value / valute.Nominal;
+}
+</code></pre><p><code>fetch</code> не бросает ошибку на ответ 404 или 500 — только на обрыв сети. Поэтому проверяем <code>response.ok</code> сами. Делим на <code>Nominal</code>, потому что некоторые валюты ЦБ публикует за 10 или 100 единиц (например, японская иена — за 100). URL сделан параметром с умолчанием, чтобы в тестах можно было подставить свой адрес. <code>await</code> на верхнем уровне работает только в модулях — у нас <code>"type": "module"</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

@@ -69,4 +69,20 @@ new Intl.NumberFormat('ru', { style: 'percent', maximumFractionDigits: 1 }).form
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="cjn-exam-step">Шаг к контрольной: Доля в процентах: share</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="cjn-exam-14" data-task="core-js-numbers/cjn-exam-14">
+<h4>Шаг 14. Доля в процентах: share <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>В отчёте рядом с категорией нужна её доля от всех трат: <code>еда: 6 341,40 ₽ (45.3%)</code>. Добавьте в <code>money.js</code> функцию <code>share(part, whole)</code> — процент с одним знаком после запятой. Если <code>whole</code> равно нулю, ответ 0.</p><pre><code>share(1, 3);     // 33.3
+share(2, 3);     // 66.7
+share(5, 0);     // 0, а не Infinity
+share(1, 8);     // 12.5</code></pre><p>Чем ваше решение отличается от <code>(part / whole * 100).toFixed(1)</code>?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export function share(part, whole) {
+  if (whole === 0) return 0;
+  return Math.round((part / whole) * 1000) / 10;
+}</code></pre><p><code>toFixed</code> возвращает <b>строку</b> <code>"33.3"</code>, а нам удобнее число: его можно сравнивать и складывать. Приём «умножить на 10<sup>k</sup>, округлить, разделить» даёт число с k знаками. Без проверки на ноль <code>5 / 0</code> дало бы <code>Infinity</code>, а <code>0 / 0</code> — <code>NaN</code>.</p><p>Тут же видно, зачем копейки. <code>0.1 + 0.2</code> в JavaScript — <code>0.30000000000000004</code>, потому что дроби хранятся в двоичном виде с округлением. А <code>10 + 20</code> копеек — ровно 30. Целые числа точны до <code>Number.MAX_SAFE_INTEGER</code> (≈ 9·10<sup>15</sup>), то есть до 90 триллионов рублей.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

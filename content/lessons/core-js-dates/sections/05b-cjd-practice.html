@@ -63,4 +63,34 @@ addMonths(new Date('2024-01-31'), 1); // 2024-02-29</code></pre><p>Нулево�
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="cjd-exam-step">Шаг к контрольной: Настоящая дата и последние n дней</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="cjd-exam-21" data-task="core-js-dates/cjd-exam-21">
+<h4>Шаг 21. Настоящая дата и последние n дней <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Регулярное выражение из шага 16 пропустит <code>2026-02-31</code>. Проверьте: <code>Date.parse('2026-02-31')</code> вернёт не <code>NaN</code>, а число — движок молча перенесёт дату на 3 марта. Напишите <code>isRealDate(text)</code>, которая ловит такие даты, и используйте её в <code>validateTransaction</code>.</p><p>Вторая функция в <code>dates.js</code> — <code>lastDays(items, n, today)</code>: операции за последние <code>n</code> дней, включая <code>today</code> (строка <code>ГГГГ-ММ-ДД</code>).</p><pre><code>isRealDate('2026-02-28'); // true
+isRealDate('2026-02-31'); // false
+isRealDate('2026-1-5');   // false
+lastDays(items, 3, '2026-12-02').length; // операции с 30.11 по 02.12</code></pre>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// Date.parse('2026-02-31') не даёт NaN, а молча переносит дату на 3 марта.
+// Поэтому сверяем: дата после разбора и обратного вывода должна совпасть с исходной.
+export function isRealDate(text) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const time = Date.parse(text);
+  return (
+    !Number.isNaN(time) &amp;&amp; new Date(time).toISOString().slice(0, 10) === text
+  );
+}
+
+// Последние n дней, включая сегодняшний. Считаем в UTC, чтобы часовой пояс не сдвигал даты.
+export function lastDays(items, n, today) {
+  const end = new Date(`${today}T00:00:00Z`);
+  const start = new Date(end);
+  start.setUTCDate(end.getUTCDate() - (n - 1));
+  const from = start.toISOString().slice(0, 10);
+  return items.filter((t) =&gt; t.date &gt;= from &amp;&amp; t.date &lt;= today);
+}</code></pre><p>Идея <code>isRealDate</code>: разобрать строку в дату и вывести обратно. Несуществующая дата «переедет» и не совпадёт с исходной. <code>toISOString</code> всегда выводит UTC, а строка <code>ГГГГ-ММ-ДД</code> разбирается тоже как UTC — поэтому часовой пояс компьютера не влияет.</p><p>В <code>lastDays</code> вычитаем <code>n - 1</code> дней через <code>setUTCDate</code>: он сам перейдёт через границу месяца и года (1 января минус день — 31 декабря). Обычный <code>setDate</code> работал бы в местном времени, и в день перевода часов результат мог бы съехать.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

@@ -122,4 +122,44 @@ duck.swim(); // 'Duck swims'</code></pre>
   </div></details>
   <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
   </article>
+<h3 id="oop-exam-step">Шаг к контрольной: Класс Budget</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="oop-exam-5" data-task="oop-basics/oop-exam-5">
+<h4>Шаг 5. Класс Budget <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Создайте <code>src/budget.js</code> с классом <code>Budget</code>, который хранит операции. Список операций должен быть <b>скрыт</b>: снаружи его нельзя испортить.</p><ul><li><code>add(transaction)</code> добавляет операцию, присваивает ей <code>id</code> (1, 2, 3…) и возвращает этот <code>id</code>;</li><li><code>remove(id)</code> удаляет операцию и возвращает <code>true</code>, а если такой нет — <code>false</code>;</li><li>геттер <code>items</code> возвращает копию массива;</li><li>геттер <code>balance</code> — сумму всех <code>amount</code>.</li></ul><pre><code>const b = new Budget();
+const id = b.add({ date: '2026-12-01', category: 'еда', amount: -100 });
+b.add({ date: '2026-12-01', category: 'кафе', amount: -50 });
+b.balance;      // -150
+b.remove(id);   // true
+b.remove(id);   // false
+b.items.push('мусор');
+b.items.length; // 1 — внутренний список не изменился</code></pre>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export class Budget {
+  #items = [];
+  #nextId = 1;
+
+  add(transaction) {
+    const item = { id: this.#nextId++, ...transaction };
+    this.#items.push(item);
+    return item.id;
+  }
+
+  remove(id) {
+    const before = this.#items.length;
+    this.#items = this.#items.filter((t) =&gt; t.id !== id);
+    return this.#items.length &lt; before;
+  }
+
+  get items() {
+    return [...this.#items];
+  }
+
+  get balance() {
+    return this.#items.reduce((sum, t) =&gt; sum + t.amount, 0);
+  }
+}</code></pre><p>Решётка <code>#</code> делает поле приватным: <code>b.#items</code> снаружи — синтаксическая ошибка. Это <b>инкапсуляция</b>. <code>{ id, ...transaction }</code> создаёт новый объект, поэтому мы не меняем тот, что передали снаружи. Геттер <code>items</code> отдаёт копию — по ссылке наружу ушёл бы сам приватный массив.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

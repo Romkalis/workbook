@@ -79,4 +79,24 @@ console.log(s.count);</code></pre><p>Что выведет код без стр�
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="jst-exam-step">Шаг к контрольной: Строку в копейки: parseAmount</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="jst-exam-2" data-task="js-types/jst-exam-2">
+<h4>Шаг 2. Строку в копейки: parseAmount <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Суммы придут из файла строками: <code>"1 234,5"</code>, <code>"-890"</code>, иногда с опечаткой <code>"сто"</code>. Добавьте в <code>money.js</code> функцию <code>parseAmount(text)</code>: строка → целое число копеек, а для всего, что не похоже на сумму, — <code>NaN</code>.</p><pre><code>parseAmount('1 234,5');   // 123450
+parseAmount('-890');      // -89000
+parseAmount('0.1');       // 10
+parseAmount('сто');       // NaN
+parseAmount('1,234,5');   // NaN — две запятые
+parseAmount(42);          // NaN — пришла не строка</code></pre><p>Подумайте, почему <code>parseFloat('1 234')</code> не подходит (он вернёт 1) и почему <code>Number('')</code> опасен (вернёт 0, а не <code>NaN</code>). Проверка, что получилось <code>NaN</code>, — только <code>Number.isNaN(x)</code>: <code>NaN === NaN</code> даёт <code>false</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function parseAmount(text) {
+  if (typeof text !== 'string') return NaN;
+  const clean = text.replaceAll(' ', '').replace(',', '.');
+  if (!/^-?\d+(\.\d{1,2})?$/.test(clean)) return NaN;
+  return Math.round(Number(clean) * 100);
+}</code></pre><p>Сначала проверяем тип через <code>typeof</code>. Потом убираем пробелы и меняем запятую на точку. Регулярное выражение пропускает только «необязательный минус, цифры, необязательно точка и одна-две цифры» — так отсекаются и <code>"сто"</code>, и пустая строка, и две запятые. <code>Math.round</code> нужен потому, что <code>0.29 * 100</code> даёт <code>28.999999999999996</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>
