@@ -121,7 +121,7 @@ repeat.addEventListener("input", checkMatch);</code></pre>
 </article>
 <article class="task" id="hf-exam-5" data-task="html-form/hf-exam-5">
 <h4>Шаг 5. Форма брони столика <span class="lvl">★★☆ шаг контрольной</span></h4>
-<p>Добавьте в <a href="/lessons/layout-exam">лендинг</a> секцию «Бронь столика» перед <code>&lt;/main&gt;</code>, пункт «Бронь» в меню и кнопку «Забронировать столик» на первом экране. Поля:</p>
+<p>Добавьте в <a href="/lessons/layout-exam">лендинг</a> секцию «Бронь столика» перед <code>&lt;/main&gt;</code>, пункт «Бронь» в меню, а кнопку «Забронировать столик» с шага 3 направьте на эту секцию (<code>href="#booking"</code>). Поля:</p>
 <ul>
 <li>имя — обязательно, минимум 2 символа;</li>
 <li>телефон — обязательно, цифры, пробелы, скобки, дефисы, от 10 символов;</li>
@@ -140,7 +140,7 @@ repeat.addEventListener("input", checkMatch);</code></pre>
         &lt;/label&gt;
         &lt;label&gt;
           Телефон
-          &lt;input name="phone" type="tel" autocomplete="tel" required pattern="\+?[0-9\s\-()]{10,}" placeholder="+7 900 000-00-00"&gt;
+          &lt;input name="phone" type="tel" autocomplete="tel" required pattern="\+?[0-9\s\-\(\)]{10,}" placeholder="+7 900 000-00-00"&gt;
         &lt;/label&gt;
         &lt;label&gt;
           Дата
@@ -157,6 +157,7 @@ repeat.addEventListener("input", checkMatch);</code></pre>
         &lt;button class="button form__wide" type="submit"&gt;Отправить&lt;/button&gt;
       &lt;/form&gt;
     &lt;/section&gt;</code></pre>
+<p>Скобки в шаблоне телефона экранированы (<code>\(\)</code>) не случайно: браузеры компилируют атрибут <code>pattern</code> с флагом <code>v</code>, а в этом режиме <code>(</code> и <code>)</code> внутри <code>[...]</code> без обратной косой черты — ошибка. С ошибкой в шаблоне браузер молча перестаёт проверять поле, и «абв» проходит. Проверено в Node 24: <code>new RegExp('[()]', 'v')</code> бросает SyntaxError.</p>
 <pre><code>/* добавить в style.css */
 /* Шаг 5. Форма: поля, подписи, подсветка ошибок после ввода */
 .form label {
