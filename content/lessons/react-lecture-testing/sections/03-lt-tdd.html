@@ -1,0 +1,87 @@
+<section id="lt-tdd">
+<h2>TDD: сначала тест, потом код</h2>
+<p><b>TDD</b> (test-driven development, «разработка через тесты») — приём из первого видео: сначала описать поведение тестом, потом написать код. Fireship шутит, что на собеседовании фраза «давайте я сначала напишу пару тест-кейсов» выиграет вам время и покажет, что вы знаете, что делаете.</p>
+<figure class="dg"><div class="dg-title">Цикл red → green → refactor</div>
+<ol class="seqlist" aria-hidden="true">
+<li class="card lit no" style="--i:0"><span class="hd">1. red (красный)</span><span class="ln">пишем тест на то, чего ещё нет. Он падает — это правильно</span></li>
+<li class="card lit" style="--i:1"><span class="hd">2. green (зелёный)</span><span class="ln">пишем самый простой код, чтобы тест прошёл</span></li>
+<li class="card lit" style="--i:2"><span class="hd">3. refactor (улучшить)</span><span class="ln">причёсываем код, тесты остаются зелёными</span></li>
+</ol>
+<figcaption>Три шага повторяются для каждого требования. Красный тест в начале доказывает, что тест вообще умеет падать, а не проходит всегда. Зелёный — что код делает нужное. Рефакторинг безопасен, потому что тесты сразу скажут, если что-то сломалось.</figcaption></figure>
+<p>Когда TDD уместен? Автор честно говорит: не всегда. В интерфейсе требования часто меняются, и тесты приходится переписывать. Зато для задачи с чёткими правилами (функция расчёта, парсер, валидация) TDD часто ускоряет работу.</p>
+
+<h3 id="lt-stack">Пример из видео: стек без массивов</h3>
+<p>Задача «с собеседования»: сделать <b>стек</b> — структуру «последним пришёл, первым ушёл», как стопка тарелок, — не используя массив. Требований три: стек создаётся пустым, умеет класть элемент наверх (<code>push</code>) и снимать верхний (<code>pop</code>). Мы добавили четвёртое: <code>pop</code> у пустого стека возвращает <code>undefined</code>.</p>
+<p>Ход работы из видео. Пишем первый тест и запускаем: <code>ReferenceError: Stack is not defined</code>. Создаём пустой класс — новая ошибка: ожидали -1, получили <code>undefined</code>. Добавляем <code>top = -1</code> — тест зелёный. Каждое падение подсказывает следующий шаг: это и есть TDD.</p>
+<pre><code>// src/stack.test.ts
+import { beforeEach, describe, expect, it } from 'vitest';
+import { Stack } from './stack';
+
+describe('Stack', () =&gt; {
+  let stack: Stack&lt;string&gt;;
+
+  beforeEach(() =&gt; {
+    stack = new Stack();
+  });
+
+  it('создаётся пустым', () =&gt; {
+    expect(stack.top).toBe(-1);
+    expect(stack.items).toEqual({});
+  });
+
+  it('кладёт элемент наверх', () =&gt; {
+    stack.push('🥑');
+    expect(stack.top).toBe(0);
+    expect(stack.peek).toBe('🥑');
+  });
+
+  it('снимает верхний элемент', () =&gt; {
+    stack.push('🥑');
+    stack.push('🌽');
+    expect(stack.pop()).toBe('🌽');
+    expect(stack.peek).toBe('🥑');
+    expect(stack.top).toBe(0);
+  });
+
+  it('у пустого стека pop возвращает undefined', () =&gt; {
+    expect(stack.pop()).toBeUndefined();
+  });
+});
+
+describe('toBe и toEqual', () =&gt; {
+  it('toBe сравнивает ссылки, toEqual — содержимое', () =&gt; {
+    expect({}).not.toBe({});
+    expect({}).toEqual({});
+  });
+});</code></pre>
+<pre><code>// src/stack.ts
+export class Stack&lt;T&gt; {
+  top = -1;
+  items: Record&lt;number, T&gt; = {};
+
+  get peek(): T | undefined {
+    return this.items[this.top];
+  }
+
+  push(value: T): void {
+    this.top += 1;
+    this.items[this.top] = value;
+  }
+
+  pop(): T | undefined {
+    if (this.top === -1) return undefined;
+    const value = this.items[this.top];
+    delete this.items[this.top];
+    this.top -= 1;
+    return value;
+  }
+}</code></pre>
+<p>Разберём три приёма из этого примера.</p>
+<div class="tbl"><table><thead><tr><th>Приём</th><th>Что делает</th><th>Зачем</th></tr></thead><tbody>
+<tr><td><code>toBe</code> и <code>toEqual</code></td><td><code>toBe</code> сравнивает «тот же самый объект в памяти?», <code>toEqual</code> — «одинаковое содержимое?»</td><td><code>expect({}).toBe({})</code> падает: это два разных пустых объекта. Для объектов и массивов берите <code>toEqual</code></td></tr>
+<tr><td><code>beforeEach</code></td><td>выполняет код перед каждым тестом</td><td>каждый тест получает свежий пустой стек и не зависит от соседей</td></tr>
+<tr><td><code>it.todo('...')</code></td><td>заготовка теста без тела</td><td>записать требование, к которому вернётесь позже</td></tr>
+</tbody></table></div>
+<div class="warn"><p><b>Ошибка бывает и в тесте.</b> Когда <code>toBe({})</code> упал, код стека был правильным — ошибся тест. Fireship подчёркивает: красный тест не всегда значит «сломан код». Прочитайте сообщение и проверьте обе стороны.</p></div>
+<details class="q"><summary>Проверьте себя: зачем в TDD сначала видеть красный тест, если всё равно сразу напишем код?</summary><div class="a"><p>Чтобы убедиться, что тест действительно проверяет поведение. Тест, который зелёный и без кода, ничего не проверяет: он пройдёт, даже если код сломан.</p></div></details>
+</section>

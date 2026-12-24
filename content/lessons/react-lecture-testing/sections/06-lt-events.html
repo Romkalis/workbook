@@ -1,0 +1,127 @@
+<section id="lt-events">
+<h2>Действия пользователя: клики и ввод</h2>
+<p>Вторая половина видео Моша — про то, как компонент реагирует на действия. Для этого есть отдельная библиотека <code>@testing-library/user-event</code>.</p>
+<div class="tbl"><table><thead><tr><th></th><th><code>fireEvent</code></th><th><code>userEvent</code></th></tr></thead><tbody>
+<tr><td>Что делает</td><td>отправляет одно событие (<code>click</code>)</td><td>повторяет, что делает человек: навёл мышь, нажал, отпустил, фокус, клик</td></tr>
+<tr><td>Ввод текста</td><td>сразу подставляет значение целиком</td><td>печатает по букве, как с клавиатуры</td></tr>
+<tr><td>Заблокированная кнопка</td><td>«нажмётся»</td><td>не нажмётся, как и в браузере</td></tr>
+<tr><td>Что выбрать</td><td colspan="2">почти всегда <code>userEvent</code>. Мош тоже его советует</td></tr>
+</tbody></table></div>
+<p>Порядок работы: <code>const user = userEvent.setup()</code> в начале теста, затем <code>await user.click(...)</code> или <code>await user.type(поле, 'текст')</code>. Слово <code>await</code> обязательно: действия асинхронные (возвращают промис), и без него проверка выполнится раньше клика. Поэтому функция теста помечается <code>async</code>.</p>
+
+<h3 id="lt-aaa">Три части теста: подготовка, действие, проверка</h3>
+<p>Мош разделяет тест пустыми строками на три блока. Их называют <b>AAA</b>: Arrange (подготовить — нарисовать компонент), Act (сделать — кликнуть), Assert (проверить — <code>expect</code>). Комментарии не нужны, пустых строк достаточно, чтобы читатель увидел структуру.</p>
+
+<h3 id="lt-terms">Пример: галочка «Я согласен»</h3>
+<p>Кнопка «Продолжить» заблокирована, пока не отмечена галочка. Первый тест проверяет начальное состояние, второй — клик. Третьего теста «снимаем галочку — кнопка снова заблокирована» Мош не пишет: начальное состояние уже проверено, повтор ничего не добавит.</p>
+<pre><code>// src/Terms.tsx
+import { useState } from 'react';
+
+export function Terms() {
+  const [accepted, setAccepted] = useState(false);
+  return (
+    &lt;section&gt;
+      &lt;h2&gt;Условия использования&lt;/h2&gt;
+      &lt;p&gt;Длинный текст условий…&lt;/p&gt;
+      &lt;label&gt;
+        &lt;input type="checkbox" checked={accepted} onChange={() =&gt; setAccepted(!accepted)} /&gt;
+        Я согласен
+      &lt;/label&gt;
+      &lt;button type="button" disabled={!accepted}&gt;
+        Продолжить
+      &lt;/button&gt;
+    &lt;/section&gt;
+  );
+}</code></pre>
+<p>Обратите внимание на функцию <code>renderTerms</code> в тесте ниже. Мош выносит в неё рендер и поиск общих элементов, чтобы не повторять их в каждом тесте. А проверку <code>toBeInTheDocument</code> после <code>getByRole</code> он убирает: если элемента нет, <code>getByRole</code> и так упадёт.</p>
+
+<h3 id="lt-expandable">Пример: «Показать ещё»</h3>
+<p>Текст длиннее 255 символов обрезается и получает многоточие, кнопка «Показать ещё» раскрывает его, «Свернуть» — сворачивает. Мош выносит число 255 и тексты в константы наверху: если требование изменится, править одно место. И объединяет несколько проверок в одном тесте, когда они описывают одно состояние: «раскрыто — значит, весь текст виден и на кнопке «Свернуть»».</p>
+<pre><code>// src/ExpandableText.tsx
+import { useState } from 'react';
+
+export const LIMIT = 255;
+
+export function ExpandableText({ text }: { text: string }) {
+  const [expanded, setExpanded] = useState(false);
+  if (text.length &lt;= LIMIT) return &lt;p&gt;{text}&lt;/p&gt;;
+  return (
+    &lt;div&gt;
+      &lt;p&gt;{expanded ? text : `${text.slice(0, LIMIT)}...`}&lt;/p&gt;
+      &lt;button type="button" onClick={() =&gt; setExpanded(!expanded)}&gt;
+        {expanded ? 'Свернуть' : 'Показать ещё'}
+      &lt;/button&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<pre><code>// src/interaction.test.tsx
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { ExpandableText, LIMIT } from './ExpandableText';
+import { Terms } from './Terms';
+
+describe('Terms', () =&gt; {
+  const renderTerms = () =&gt; {
+    render(&lt;Terms /&gt;);
+    return {
+      heading: screen.getByRole('heading'),
+      checkbox: screen.getByRole('checkbox'),
+      button: screen.getByRole('button'),
+      user: userEvent.setup(),
+    };
+  };
+
+  it('сначала галочка снята, кнопка заблокирована', () =&gt; {
+    const { heading, checkbox, button } = renderTerms();
+    expect(heading).toHaveTextContent('Условия использования');
+    expect(checkbox).not.toBeChecked();
+    expect(button).toBeDisabled();
+  });
+
+  it('галочка разблокирует кнопку', async () =&gt; {
+    const { checkbox, button, user } = renderTerms();
+
+    await user.click(checkbox);
+
+    expect(button).toBeEnabled();
+  });
+});
+
+describe('ExpandableText', () =&gt; {
+  const longText = 'а'.repeat(LIMIT + 1);
+  const truncated = `${longText.slice(0, LIMIT)}...`;
+
+  it('короткий текст показывает целиком', () =&gt; {
+    render(&lt;ExpandableText text="Коротко" /&gt;);
+    expect(screen.getByText('Коротко')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('длинный текст обрезает', () =&gt; {
+    render(&lt;ExpandableText text={longText} /&gt;);
+    expect(screen.getByText(truncated)).toBeInTheDocument();
+    expect(screen.getByRole('button')).toHaveTextContent(/ещё/iu);
+  });
+
+  it('раскрывает и сворачивает по кнопке', async () =&gt; {
+    const user = userEvent.setup();
+    render(&lt;ExpandableText text={longText} /&gt;);
+
+    await user.click(screen.getByRole('button', { name: /показать ещё/iu }));
+    expect(screen.getByText(longText)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /свернуть/iu }));
+    expect(screen.getByText(truncated)).toBeInTheDocument();
+  });
+});</code></pre>
+<figure class="dg"><div class="dg-title">Что происходит в тесте «раскрывает и сворачивает»</div>
+<ol class="seqlist" aria-hidden="true">
+<li class="card lit" style="--i:0"><span class="hd">render</span><span class="ln">на экране 255 букв «а» и «...», кнопка «Показать ещё»</span></li>
+<li class="card lit" style="--i:1"><span class="hd">await user.click(«Показать ещё»)</span><span class="ln">состояние expanded = true, React перерисовал компонент</span></li>
+<li class="card lit" style="--i:2"><span class="hd">expect(getByText(longText))</span><span class="ln">виден весь текст из 256 букв</span></li>
+<li class="card lit" style="--i:3"><span class="hd">await user.click(«Свернуть»)</span><span class="ln">снова обрезанный текст — проверяем его</span></li>
+</ol>
+<figcaption>Тест не заглядывает в состояние <code>expanded</code>. Он кликает так же, как человек, и смотрит, что изменилось на экране. Кнопку каждый раз ищем заново по её текущей надписи: после клика надпись другая, и это тоже часть проверки.</figcaption></figure>
+<details class="q"><summary>Проверьте себя: тест кликает без <code>await</code> и падает на проверке. Почему?</summary><div class="a"><p><code>user.click</code> возвращает промис. Без <code>await</code> проверка выполняется сразу, пока клик ещё не обработан, и видит старый экран.</p></div></details>
+</section>

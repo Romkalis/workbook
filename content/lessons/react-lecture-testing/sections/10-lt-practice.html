@@ -1,0 +1,167 @@
+<section id="lt-practice">
+<h2>Практика</h2>
+<p>Решайте в шаблоне курса: создайте файлы в <code>src/</code> и запустите <code>pnpm test</code>. Решения проверены в том же шаблоне.</p>
+
+<article class="task" id="lt-t-plural" data-task="react-lecture-testing/lt-t-plural">
+<h4>Задача 1. TDD: «1 яблоко, 2 яблока, 5 яблок» <span class="lvl">★☆☆ разминка</span></h4>
+<p>Напишите функцию <code>pluralize(n, ['яблоко', 'яблока', 'яблок'])</code>, которая возвращает число со словом в правильной форме. Работайте по TDD: сначала тесты на 1, 2, 5, потом на хитрые случаи 11–14, 21, 104, 111. Каждый новый тест должен сначала упасть.</p>
+<p class="why"><b>Зачем:</b> цикл red → green → refactor и перечисление сценариев, а не веток кода.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// src/pluralize.test.ts
+import { describe, expect, it } from 'vitest';
+import { pluralize } from './pluralize';
+
+const forms: [string, string, string] = ['яблоко', 'яблока', 'яблок'];
+
+describe('pluralize', () =&gt; {
+  it.each([
+    [1, '1 яблоко'],
+    [2, '2 яблока'],
+    [5, '5 яблок'],
+    [0, '0 яблок'],
+    [11, '11 яблок'],
+    [12, '12 яблок'],
+    [21, '21 яблоко'],
+    [104, '104 яблока'],
+    [111, '111 яблок'],
+  ])('%i → %s', (n, expected) =&gt; {
+    expect(pluralize(n, forms)).toBe(expected);
+  });
+});</code></pre>
+<pre><code>// src/pluralize.ts
+export function pluralize(n: number, [one, few, many]: [string, string, string]): string {
+  const last2 = Math.abs(n) % 100;
+  const last = last2 % 10;
+  if (last2 &gt;= 11 &amp;&amp; last2 &lt;= 14) return `${n} ${many}`;
+  if (last === 1) return `${n} ${one}`;
+  if (last &gt;= 2 &amp;&amp; last &lt;= 4) return `${n} ${few}`;
+  return `${n} ${many}`;
+}</code></pre>
+<p><code>it.each</code> запускает один тест для каждой строки таблицы, <code>%i</code> и <code>%s</code> в названии подставляют число и строку. Порядок проверок важен: 11–14 — исключение из правила «на 1 — яблоко», поэтому идут первыми. Тест на 111 ловит ошибку тех, кто сравнивает с 11–14 само число, а не остаток от деления на 100: 111 % 100 = 11, значит «яблок».</p>
+</div></details>
+</article>
+
+<article class="task" id="lt-t-counter" data-task="react-lecture-testing/lt-t-counter">
+<h4>Задача 2. Тест счётчика <span class="lvl">★★☆ основа</span></h4>
+<p>Есть компонент: число, кнопка «Плюс» и кнопка «Сбросить», которая заблокирована, пока счёт равен нулю. Напишите тесты по чек-листу Кента (действия человека) и в стиле Моша (вспомогательная функция рендера, AAA).</p>
+<pre><code>// src/Counter.tsx
+import { useState } from 'react';
+
+export function Counter() {
+  const [count, setCount] = useState(0);
+  return (
+    &lt;section&gt;
+      &lt;output aria-label="Счёт"&gt;{count}&lt;/output&gt;
+      &lt;button type="button" onClick={() =&gt; setCount((c) =&gt; c + 1)}&gt;
+        Плюс
+      &lt;/button&gt;
+      &lt;button type="button" onClick={() =&gt; setCount(0)} disabled={count === 0}&gt;
+        Сбросить
+      &lt;/button&gt;
+    &lt;/section&gt;
+  );
+}</code></pre>
+<p class="why"><b>Зачем:</b> <code>userEvent</code>, <code>getByLabelText</code>, проверка заблокированной кнопки.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// src/Counter.test.tsx
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it } from 'vitest';
+import { Counter } from './Counter';
+
+function renderCounter() {
+  render(&lt;Counter /&gt;);
+  return {
+    count: screen.getByLabelText('Счёт'),
+    plus: screen.getByRole('button', { name: 'Плюс' }),
+    reset: screen.getByRole('button', { name: 'Сбросить' }),
+    user: userEvent.setup(),
+  };
+}
+
+it('начинает с нуля, сброс заблокирован', () =&gt; {
+  const { count, reset } = renderCounter();
+  expect(count).toHaveTextContent('0');
+  expect(reset).toBeDisabled();
+});
+
+it('считает клики и сбрасывается', async () =&gt; {
+  const { count, plus, reset, user } = renderCounter();
+
+  await user.click(plus);
+  await user.click(plus);
+  expect(count).toHaveTextContent('2');
+
+  await user.click(reset);
+  expect(count).toHaveTextContent('0');
+});</code></pre>
+<p>Число лежит в <code>&lt;output aria-label="Счёт"&gt;</code>: подпись <code>aria-label</code> делает его доступным для поиска по <code>getByLabelText</code>, без <code>data-testid</code>. Мы не проверяем «состояние count стало 2» — проверяем текст на экране.</p>
+</div></details>
+</article>
+
+<article class="task" id="lt-t-filter" data-task="react-lecture-testing/lt-t-filter">
+<h4>Задача 3. Фильтр списка <span class="lvl">★★★ как в задании</span></h4>
+<p>Компонент <code>FilterList</code> получает массив строк, показывает поле «Поиск» и список. При вводе остаются только подходящие пункты (без учёта регистра). Если ничего не подошло — «Ничего не найдено» и списка нет. Сначала напишите компонент, потом три теста: всё видно сразу; фильтр работает; пустой результат.</p>
+<p class="why"><b>Зачем:</b> <code>user.type</code>, <code>getAllByRole</code>, <code>queryBy</code> + <code>not</code>. Похожий поиск есть в <a href="/lessons/react-routing">Task 2</a>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// src/FilterList.tsx
+import { useState } from 'react';
+
+export function FilterList({ items }: { items: string[] }) {
+  const [query, setQuery] = useState('');
+  const visible = items.filter((item) =&gt; item.toLowerCase().includes(query.trim().toLowerCase()));
+  return (
+    &lt;section&gt;
+      &lt;label&gt;
+        Поиск
+        &lt;input type="search" value={query} onChange={(e) =&gt; setQuery(e.target.value)} /&gt;
+      &lt;/label&gt;
+      {visible.length === 0 ? (
+        &lt;p&gt;Ничего не найдено&lt;/p&gt;
+      ) : (
+        &lt;ul&gt;
+          {visible.map((item) =&gt; (
+            &lt;li key={item}&gt;{item}&lt;/li&gt;
+          ))}
+        &lt;/ul&gt;
+      )}
+    &lt;/section&gt;
+  );
+}</code></pre>
+<pre><code>// src/FilterList.test.tsx
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it } from 'vitest';
+import { FilterList } from './FilterList';
+
+const fruits = ['Яблоко', 'Груша', 'Ананас'];
+
+it('показывает всё, пока поиск пустой', () =&gt; {
+  render(&lt;FilterList items={fruits} /&gt;);
+  expect(screen.getAllByRole('listitem')).toHaveLength(3);
+});
+
+it('оставляет только подходящие пункты без учёта регистра', async () =&gt; {
+  const user = userEvent.setup();
+  render(&lt;FilterList items={fruits} /&gt;);
+
+  await user.type(screen.getByRole('searchbox', { name: 'Поиск' }), 'ГРУ');
+
+  expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  expect(screen.getByText('Груша')).toBeInTheDocument();
+  expect(screen.queryByText('Яблоко')).not.toBeInTheDocument();
+});
+
+it('сообщает, если ничего не нашлось', async () =&gt; {
+  const user = userEvent.setup();
+  render(&lt;FilterList items={fruits} /&gt;);
+
+  await user.type(screen.getByRole('searchbox'), 'киви');
+
+  expect(screen.getByText('Ничего не найдено')).toBeInTheDocument();
+  expect(screen.queryByRole('list')).not.toBeInTheDocument();
+});</code></pre>
+<p>Поле <code>type="search"</code> имеет роль <code>searchbox</code>, а не <code>textbox</code>. Отфильтрованный список не хранится в состоянии, а вычисляется при каждом рендере из <code>query</code> — в состоянии лежит только то, что ввёл человек (это правило из урока <a href="/lessons/react-foundations#rf-state">об useState</a>).</p>
+</div></details>
+</article>
+</section>

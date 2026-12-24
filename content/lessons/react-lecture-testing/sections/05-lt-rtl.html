@@ -1,0 +1,134 @@
+<section id="lt-rtl">
+<h2>React Testing Library: рисуем и ищем</h2>
+<p>Мош Хамедани в четвёртом видео собирает тестовое окружение с нуля и пишет первые тесты компонентов. В шаблоне курса окружение уже настроено, поэтому из настройки запомните только смысл частей:</p>
+<div class="tbl"><table><thead><tr><th>Пакет или файл</th><th>Зачем</th></tr></thead><tbody>
+<tr><td><code>vitest</code></td><td>запускает тесты. Мош выбрал его вместо Jest, потому что Jest плохо дружит с современными модулями (<code>import</code>/<code>export</code>)</td></tr>
+<tr><td><code>jsdom</code></td><td>поддельный браузер внутри Node.js: есть <code>document</code>, но нет экрана</td></tr>
+<tr><td><code>@testing-library/react</code></td><td><code>render</code> рисует компонент в этот поддельный браузер, <code>screen</code> ищет на нём элементы</td></tr>
+<tr><td><code>@testing-library/jest-dom</code></td><td>понятные проверки: <code>toBeInTheDocument</code>, <code>toBeDisabled</code>, <code>toHaveTextContent</code></td></tr>
+<tr><td>файл настройки (<code>vitest.setup.ts</code>)</td><td>выполняется перед тестами: подключает jest-dom и очистку, чтобы не писать это в каждом файле</td></tr>
+</tbody></table></div>
+
+<h3 id="lt-what-component">Две вещи, которые проверяем у компонента</h3>
+<p>Мош сводит всё к двум вопросам: <b>правильно ли компонент рисуется</b> при разных props и <b>правильно ли реагирует</b> на действия. И даёт два запрета: не тестировать детали реализации (сравнение с телевизором: жмём кнопки пульта и смотрим на экран, внутрь не лезем) и не тестировать стили (размер шрифта, цвет). Стили проверяют глазами, а тест на них ломается от любой мелочи.</p>
+
+<h3 id="lt-queries">Как искать элементы</h3>
+<p>Запрос (query) — функция <code>screen</code>, которая находит элемент. Название собирается из двух частей: <b>сколько и что будет, если не найдено</b> + <b>по какому признаку</b>.</p>
+<div class="tbl"><table><thead><tr><th>Начало</th><th>Если элемента нет</th><th>Когда брать</th></tr></thead><tbody>
+<tr><td><code>getBy…</code></td><td>сразу ошибка, тест падает</td><td>элемент должен быть на экране</td></tr>
+<tr><td><code>queryBy…</code></td><td>возвращает <code>null</code></td><td>проверить, что элемента <b>нет</b>: <code>expect(...).not.toBeInTheDocument()</code></td></tr>
+<tr><td><code>findBy…</code></td><td>ждёт до секунды, потом ошибка</td><td>элемент появится позже, например после ответа сервера. Пишется с <code>await</code></td></tr>
+<tr><td><code>getAllBy…</code>, <code>queryAllBy…</code>, <code>findAllBy…</code></td><td>то же, но возвращают массив</td><td>несколько одинаковых элементов: пункты списка, картинки</td></tr>
+</tbody></table></div>
+<p>Признак, по которому ищем, выбирайте по порядку сверху вниз (это рекомендация <a href="https://testing-library.com/docs/queries/about/#priority">документации RTL</a>):</p>
+<ol>
+<li><code>ByRole</code> — по <b>роли</b>: что это за элемент для программ чтения с экрана. <code>&lt;button&gt;</code> — роль <code>button</code>, <code>&lt;h1&gt;</code>–<code>&lt;h6&gt;</code> — <code>heading</code>, <code>&lt;a href&gt;</code> — <code>link</code>, <code>&lt;input type="checkbox"&gt;</code> — <code>checkbox</code>. Вторым аргументом уточняем текст: <code>getByRole('button', { name: /войти/iu })</code>.</li>
+<li><code>ByLabelText</code> — поле формы по тексту его <code>&lt;label&gt;</code>.</li>
+<li><code>ByText</code> — по видимому тексту. Нужен для <code>&lt;div&gt;</code> и <code>&lt;p&gt;</code>: у них роли нет.</li>
+<li><code>ByTestId</code> — по атрибуту <code>data-testid</code>. Запасной вариант, когда ничего другого нет: человек этот атрибут не видит.</li>
+</ol>
+<p>Почему роль, а не класс или текст? Мош объясняет: класс поменяют при редизайне, текст — при правке формулировки, а роль кнопки остаётся кнопкой. Заодно такой тест подталкивает делать интерфейс доступным.</p>
+
+<h3 id="lt-rtl-examples">Четыре примера из видео</h3>
+<p>Компоненты из видео упрощены и переведены. <code>Greet</code> здоровается по имени или показывает кнопку входа. <code>UserAccount</code> показывает имя и кнопку «Редактировать» только администратору. <code>UserList</code> рисует ссылки на пользователей. <code>Gallery</code> — список картинок или ничего.</p>
+<pre><code>// src/Greet.tsx
+type Props = { name?: string };
+
+export function Greet({ name }: Props) {
+  if (name) return &lt;h1&gt;Привет, {name}!&lt;/h1&gt;;
+  return &lt;button type="button"&gt;Войти&lt;/button&gt;;
+}</code></pre>
+<pre><code>// src/UserAccount.tsx
+export type User = { id: number; name: string; isAdmin?: boolean };
+
+export function UserAccount({ user }: { user: User }) {
+  return (
+    &lt;section&gt;
+      &lt;h2&gt;Профиль&lt;/h2&gt;
+      {user.isAdmin &amp;&amp; &lt;button type="button"&gt;Редактировать&lt;/button&gt;}
+      &lt;div&gt;
+        &lt;strong&gt;Имя:&lt;/strong&gt; {user.name}
+      &lt;/div&gt;
+    &lt;/section&gt;
+  );
+}</code></pre>
+<pre><code>// src/render.test.tsx
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { Gallery } from './Gallery';
+import { Greet } from './Greet';
+import { UserAccount, type User } from './UserAccount';
+import { UserList } from './UserList';
+
+describe('Greet', () =&gt; {
+  it('здоровается по имени, если имя передали', () =&gt; {
+    render(&lt;Greet name="Аня" /&gt;);
+    expect(screen.getByRole('heading')).toHaveTextContent(/аня/iu);
+  });
+  it('показывает кнопку входа, если имени нет', () =&gt; {
+    render(&lt;Greet /&gt;);
+    expect(screen.getByRole('button')).toHaveTextContent(/войти/iu);
+  });
+});
+
+describe('UserAccount', () =&gt; {
+  const user: User = { id: 1, name: 'Аня' };
+
+  it('показывает имя', () =&gt; {
+    render(&lt;UserAccount user={user} /&gt;);
+    expect(screen.getByText(user.name)).toBeInTheDocument();
+  });
+  it('показывает кнопку админу', () =&gt; {
+    render(&lt;UserAccount user={{ ...user, isAdmin: true }} /&gt;);
+    expect(screen.getByRole('button', { name: /редактировать/iu })).toBeInTheDocument();
+  });
+  it('не показывает кнопку обычному пользователю', () =&gt; {
+    render(&lt;UserAccount user={user} /&gt;);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+});
+
+describe('UserList', () =&gt; {
+  it('пишет, что пользователей нет', () =&gt; {
+    render(&lt;UserList users={[]} /&gt;);
+    expect(screen.getByText(/пользователей пока нет/iu)).toBeInTheDocument();
+  });
+  it('рисует ссылку на каждого пользователя', () =&gt; {
+    const users: User[] = [
+      { id: 1, name: 'Аня' },
+      { id: 2, name: 'Борис' },
+    ];
+    render(&lt;UserList users={users} /&gt;);
+    users.forEach((user) =&gt; {
+      const link = screen.getByRole('link', { name: user.name });
+      expect(link).toHaveAttribute('href', `/users/${user.id}`);
+    });
+  });
+});
+
+describe('Gallery', () =&gt; {
+  it('ничего не рисует для пустого списка', () =&gt; {
+    const { container } = render(&lt;Gallery urls={[]} /&gt;);
+    expect(container).toBeEmptyDOMElement();
+  });
+  it('рисует картинку на каждый адрес', () =&gt; {
+    const urls = ['/a.png', '/b.png'];
+    render(&lt;Gallery urls={urls} /&gt;);
+    // alt="" делает картинку декоративной: её роль — presentation, а не img
+    const images = screen.getAllByRole('presentation');
+    expect(images).toHaveLength(2);
+    urls.forEach((url, i) =&gt; expect(images[i]).toHaveAttribute('src', url));
+  });
+});</code></pre>
+<div class="tbl"><table><thead><tr><th>Приём</th><th>Где в коде</th><th>Смысл</th></tr></thead><tbody>
+<tr><td>регулярное выражение вместо точного текста</td><td><code>/аня/iu</code></td><td>тест не сломается, если «Привет, Аня!» поменяют на «Здравствуйте, Аня». Флаг <code>i</code> — без учёта регистра, <code>u</code> требует линтер шаблона</td></tr>
+<tr><td><code>queryByRole</code> + <code>not</code></td><td>кнопки нет у обычного пользователя</td><td><code>getByRole</code> упал бы с ошибкой ещё до проверки</td></tr>
+<tr><td>цикл по данным</td><td><code>users.forEach</code></td><td>одна проверка на каждого пользователя: ссылка с его именем ведёт на <code>/users/id</code></td></tr>
+<tr><td><code>container</code> + <code>toBeEmptyDOMElement</code></td><td>пустая галерея</td><td><code>render</code> возвращает обёртку компонента; проверяем, что внутри пусто</td></tr>
+</tbody></table></div>
+<div class="note"><b>Наша поправка к видео: роль картинки</b><p>У Моша картинки ищутся по роли <code>img</code>. Но если у картинки пустой <code>alt=""</code> (декоративная), её роль — <code>presentation</code>, и <code>getAllByRole('img')</code> её не найдёт. Мы проверили это запуском. Если у картинки есть осмысленный <code>alt</code>, ищите по <code>getByRole('img', { name: 'описание' })</code> — это лучше и для доступности.</p></div>
+
+<h3 id="lt-break">Сломайте код, чтобы проверить тест</h3>
+<p>Совет Моша, который стоит взять в привычку. Тест прошёл — закомментируйте строку кода, которая должна его «держать». Тест упал? Значит, он проверяет правильное поведение. Не упал? Тест ложно-зелёный, он ничего не проверяет. И второй совет: пишите ожидания по <b>требованиям</b>, а не подглядывая в код. Если подсмотреть адрес ссылки в коде и в нём ошибка, вы закрепите ошибку тестом.</p>
+<details class="q"><summary>Проверьте себя: нужно убедиться, что сообщения «Ошибка» на экране нет. Какой запрос взять?</summary><div class="a"><p><code>screen.queryByText(/ошибка/iu)</code> и проверку <code>.not.toBeInTheDocument()</code>. <code>getByText</code> бросит ошибку, если элемента нет, и тест упадёт раньше проверки.</p></div></details>
+</section>

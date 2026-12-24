@@ -1,0 +1,23 @@
+<section id="lt-intro">
+<h2>О лекции и видео</h2>
+<p>В модуле <a href="https://github.com/rolling-scopes-school/tasks/blob/master/react/modules/testing/README.md">Testing</a> первой недели шесть роликов на английском, в сумме больше трёх часов. Эта лекция пересказывает их по-русски по расшифровкам (субтитрам YouTube), в порядке от простого к сложному. Мы оставили главные мысли и примеры авторов, а код переписали под <a href="/lessons/react-course-start">шаблон курса</a>: Vitest, React Testing Library, TypeScript. Каждый пример запущен, в сумме 40 тестов.</p>
+<p>Основы тестов в React (что такое Vitest, jsdom, RTL) уже есть в уроке <a href="/lessons/react-foundations#rf-testing">«Неделя 1. Основы React»</a>. Если вы его не читали, начните с него: эта лекция опирается на те же слова.</p>
+<div class="tbl"><table><thead><tr><th>№</th><th>Видео</th><th>Длина</th><th>О чём</th><th>Раздел лекции</th></tr></thead><tbody>
+<tr><td>1</td><td><a href="https://www.youtube.com/watch?v=Jv2uxzhPFl4">Test-Driven Development</a> (Fireship)</td><td>12:54</td><td>виды тестов, TDD на примере стека, покрытие, Cypress</td><td><a href="#lt-why">уровни</a>, <a href="#lt-tdd">TDD</a></td></tr>
+<tr><td>2</td><td><a href="https://www.youtube.com/watch?v=4-_0aTlkqK0">Stop Writing So Many Tests</a> (Web Dev Simplified)</td><td>10:01</td><td>почему тысяча юнит-тестов даёт меньше уверенности, чем десяток сквозных</td><td><a href="#lt-why">уровни</a></td></tr>
+<tr><td>3</td><td><a href="https://www.youtube.com/watch?v=ahrvE062Kv4">How to know what to test?</a> (Кент Доддс)</td><td>1:18:13</td><td>тестировать сценарии, а не код; с чего начинать; моки и снимки</td><td><a href="#lt-what">что тестировать</a></td></tr>
+<tr><td>4</td><td><a href="https://www.youtube.com/watch?v=8Xwq35cPwYg">React Testing for Beginners</a> (Мош Хамедани)</td><td>1:17:13</td><td>настройка Vitest и RTL, запросы, списки, клики</td><td><a href="#lt-rtl">RTL</a>, <a href="#lt-events">действия</a></td></tr>
+<tr><td>5</td><td><a href="https://www.youtube.com/watch?v=kCR3JAR7CHE">TDD with react-testing-library</a> (Кент Доддс)</td><td>10:38</td><td>форма входа, написанная «от теста»</td><td><a href="#lt-tdd-form">TDD формы</a></td></tr>
+<tr><td>6</td><td><a href="https://www.youtube.com/watch?v=XDkSaCgR8g4">Component Unit Testing and mocking</a> (Кент Доддс)</td><td>14:01</td><td>как отрезать зависимость компонента моком</td><td><a href="#lt-mock">моки</a></td></tr>
+</tbody></table></div>
+<div class="warn"><p><b>Видео старше курса.</b> Ролики записаны в 2018–2024 годах. Идеи в них верные, но часть инструментов сменилась. Ниже, что изменилось. Когда в лекции встречается старый приём, рядом стоит современная замена.</p></div>
+<div class="tbl"><table><thead><tr><th>В видео</th><th>Сейчас, в шаблоне курса</th></tr></thead><tbody>
+<tr><td>Jest: <code>jest.fn()</code>, <code>jest.mock()</code></td><td>Vitest: <code>vi.fn()</code>, <code>vi.mock()</code>. Остальное (<code>describe</code>, <code>it</code>, <code>expect</code>) пишется так же</td></tr>
+<tr><td><code>renderIntoDocument</code> и ручной <code>cleanup</code> после каждого теста</td><td>просто <code>render</code>. Очистку один раз прописывают в <code>vitest.setup.ts</code>: <code>afterEach(() =&gt; cleanup())</code>, как в <a href="/lessons/react-weather#rw-tests">решении Task 1</a></td></tr>
+<tr><td><code>fireEvent.click</code></td><td><code>userEvent.setup()</code> и <code>await user.click()</code>: ближе к настоящему пользователю</td></tr>
+<tr><td><code>withRouter</code>, <code>createMemoryHistory</code> (React Router 4–5)</td><td>хуки <code>useLocation</code>, <code>useNavigate</code> и <code>&lt;MemoryRouter&gt;</code> (React Router 7)</td></tr>
+<tr><td>Enzyme и «поверхностный» рендер (shallow)</td><td>не используются. RTL рисует компонент целиком</td></tr>
+<tr><td>Cypress для сквозных тестов</td><td>работает и сейчас. В курсе чаще берут <a href="https://playwright.dev/">Playwright</a> (см. <a href="/lessons/react-routing#rr-e2e">урок Task 2</a>)</td></tr>
+</tbody></table></div>
+<div class="note"><p>Как читать: сначала текст раздела, потом, если хочется, соответствующее видео. С русскими субтитрами YouTube справляется плохо: включите английские субтитры и скорость 0.75.</p></div>
+</section>

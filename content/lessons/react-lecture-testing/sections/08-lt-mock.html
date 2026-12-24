@@ -1,0 +1,52 @@
+<section id="lt-mock">
+<h2>Моки: как отрезать зависимость</h2>
+<p>В шестом видео Кент отвечает на частый вопрос: «RTL годится только для интеграционных тестов?» Нет. Если нужно проверить компонент отдельно, его зависимость можно <b>подменить моком</b>. Это честнее, чем «поверхностный» рендер (shallow rendering) из старой библиотеки Enzyme, который рисовал компонент без детей. Кент против shallow-рендера и предлагает подменять зависимости явно.</p>
+<p>Пример из видео: компонент <code>LocationDisplay</code> показывает текущий адрес страницы. Адрес он берёт у React Router. Если нарисовать компонент без роутера, тест упадёт с ошибкой «хук роутера используется вне роутера». Есть два решения.</p>
+<pre><code>// src/LocationDisplay.tsx
+import { useLocation } from 'react-router';
+
+export function LocationDisplay() {
+  const location = useLocation();
+  return &lt;output data-testid="location"&gt;{location.pathname}&lt;/output&gt;;
+}</code></pre>
+
+<h3 id="lt-mock-router">Способ 1. Настоящий роутер в памяти</h3>
+<p><code>MemoryRouter</code> — роутер, который хранит адрес не в строке браузера, а в памяти. Ему можно сказать «начни с <code>/about</code>». В видео для этого создавали <code>createMemoryHistory</code>, в React Router 7 это одна обёртка. Кент советует завести такую обёртку для всех тестов — вспомогательную функцию «нарисовать с роутером». Подробнее о роутинге — в <a href="/lessons/react-routing#rr-tests">уроке Task 2</a>.</p>
+<pre><code>// src/LocationDisplay.router.test.tsx
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { expect, it } from 'vitest';
+import { LocationDisplay } from './LocationDisplay';
+
+it('показывает текущий адрес (настоящий роутер в памяти)', () =&gt; {
+  render(
+    &lt;MemoryRouter initialEntries={['/about']}&gt;
+      &lt;LocationDisplay /&gt;
+    &lt;/MemoryRouter&gt;,
+  );
+  expect(screen.getByTestId('location')).toHaveTextContent('/about');
+});</code></pre>
+
+<h3 id="lt-mock-vi">Способ 2. Подменить модуль</h3>
+<p><code>vi.mock('react-router', ...)</code> говорит Vitest: когда кто-то импортирует <code>react-router</code>, отдай вместо него этот объект. Наш поддельный <code>useLocation</code> всегда возвращает <code>/fake</code>. Vitest поднимает вызов <code>vi.mock</code> в начало файла, поэтому он срабатывает раньше импорта компонента.</p>
+<pre><code>// src/LocationDisplay.mock.test.tsx
+import { render, screen } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import { LocationDisplay } from './LocationDisplay';
+
+vi.mock('react-router', () =&gt; ({
+  useLocation: () =&gt; ({ pathname: '/fake' }),
+}));
+
+it('показывает адрес из подменённого хука', () =&gt; {
+  render(&lt;LocationDisplay /&gt;);
+  expect(screen.getByTestId('location')).toHaveTextContent('/fake');
+});</code></pre>
+<div class="tbl"><table><thead><tr><th></th><th>MemoryRouter</th><th><code>vi.mock</code></th></tr></thead><tbody>
+<tr><td>Что проверяет</td><td>компонент вместе с настоящим роутером</td><td>только сам компонент</td></tr>
+<tr><td>Если роутер обновится и поведение изменится</td><td>тест это заметит</td><td>тест ничего не заметит</td></tr>
+<tr><td>Когда брать</td><td>по умолчанию</td><td>зависимость медленная, платная или недоступна в тестах: сеть, оплата, геолокация</td></tr>
+</tbody></table></div>
+<div class="warn"><p><b>Чем больше моков, тем меньше уверенности.</b> Это вывод всех трёх авторов. Мок — договорённость «будем считать, что зависимость работает так». Если реальная зависимость работает иначе, тест останется зелёным, а приложение сломается. Подменяйте то, что за границей вашего приложения (сеть, браузерные API), а свои компоненты и хуки проверяйте настоящими.</p></div>
+<p>Если один и тот же мок нужен во многих файлах, Кент советует папку <code>__mocks__</code>: положите подмену туда и вызывайте <code>vi.mock('имя-модуля')</code> без второго аргумента — Vitest возьмёт её из этой папки (<a href="https://vitest.dev/guide/mocking">документация Vitest о моках</a>).</p>
+</section>
