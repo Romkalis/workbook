@@ -86,4 +86,31 @@ function removeFromCart() { return notImplemented(); }</code></pre>
 <li><strong>Минусы:</strong> поначалу медленнее; тяжело применять, когда сами требования ещё не понятны (например, в <a href="/lessons/classes-prototypes">прототипе</a> интерфейса).</li>
 </ul>
 <p class="note">Рядом с TDD часто упоминают <strong>BDD</strong> (Behavior-Driven Development): тесты описывают поведение языком, понятным не только программисту, — «когда покупатель вводит SAVE10 при заказе от 200 ₽, он получает скидку 10%». Названия тестов в задании Testing Intro написаны как раз в этом духе. Подробнее — <a href="/lessons/testing#testing-tdd-bdd">TDD и BDD</a>.</p>
+<h3 id="ti-lecture-tdd">TDD-ката из лайвкодинга</h3>
+<p>Докладчик <a href="https://www.youtube.com/watch?v=qFSrImO04X8">лайвкодинг по тестированию</a> сначала пишет три теста, а потом код. Посередине он нарочно «жульничает»: <code>return ['Alabama', 'Alaska']</code>. Второй тест проходит, третий падает — и только тогда появляется настоящая реализация. Так и выглядит цикл «красный → зелёный → рефакторинг»: самый простой код, который проходит текущие тесты.</p>
+<div class="note"><p><b>Честный противовес.</b> Спикер соседней <a href="https://www.youtube.com/watch?v=LZ7kQ7fTwfA">лекция RS School «Unit tests»</a> говорит, что ни разу не видел, чтобы команда строго работала по TDD, и считает подход идеалистическим. Чаще тесты пишут сразу после кода, а TDD используют для логики с понятными правилами: парсеров, валидаторов, расчётов. Кто пишет тесты при TDD? Разработчик: он переводит требования в тест-кейсы.</p></div>
+<article class="task" id="ti-t-typeahead" data-task="testing-intro/ti-t-typeahead">
+<h4>Задача. Ката typeAhead <span class="lvl">★★☆ практика</span></h4>
+<p>По TDD напишите <code>typeAhead(input)</code> для списка <code>['Alabama', 'Alaska', 'Arizona', 'New Hampshire', 'New Jersey', 'New Mexico', 'New York']</code>. Сначала три теста, каждый раз запускайте и смотрите, как он краснеет:</p><ol><li>пустой ввод или <code>undefined</code> → <code>[]</code>;</li><li><code>'Al'</code> → <code>['Alabama', 'Alaska']</code>;</li><li><code>'New'</code> → ровно 3 подсказки, хотя подходят четыре.</li></ol>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>describe('typeAhead', () =&gt; {
+  it('пустой ввод даёт пустой массив', () =&gt; {
+    expect(typeAhead('')).toEqual([]);
+    expect(typeAhead()).toEqual([]);
+  });
+  it("'Al' даёт Alabama и Alaska", () =&gt; {
+    expect(typeAhead('Al')).toEqual(['Alabama', 'Alaska']);
+  });
+  it("'New' даёт не больше трёх подсказок", () =&gt; {
+    expect(typeAhead('New')).toHaveLength(3);
+  });
+});
+
+function typeAhead(input) {
+  if (!input) return [];
+  return states.filter((s) =&gt; s.startsWith(input)).slice(0, 3);
+}</code></pre><p>Три теста — три пути через функцию: ранний <code>return</code>, фильтр и ограничение <code>slice</code>. Если убрать <code>slice</code>, упадёт только третий тест — так видно, что каждый проверяет своё.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

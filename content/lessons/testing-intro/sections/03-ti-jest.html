@@ -242,4 +242,27 @@ test.each([
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="ti-lecture-jest">Из лайвкодинга: где Jest ищет тесты и зачем beforeEach</h3>
+<p>В <a href="https://www.youtube.com/watch?v=qFSrImO04X8">лайвкодинг по тестированию</a> RS School есть три вещи, которые полезно знать с первого дня.</p>
+<ul>
+<li><b>Где лежат тесты.</b> Jest сам находит файлы <code>*.test.js</code> и <code>*.spec.js</code> и всё в папках <code>__tests__</code>. Указывать файлы не нужно. <code>npm test</code> — это просто запуск скрипта <code>"test"</code> из <code>package.json</code>.</li>
+<li><b>Сначала увидеть красный.</b> Докладчик нарочно пишет в ожидании 50 вместо 51 и читает сообщение: <code>Expected: 50, Received: 51</code>. Тест, который ни разу не падал, мог ничего не проверять — например, если вы забыли <code>expect</code>.</li>
+<li><b><code>beforeEach</code></b> — хук, который выполняется перед каждым тестом в <code>describe</code>. Подготовку выносят туда, а переменную объявляют выше. Каждый тест получает свежие данные и не зависит от того, что предыдущий что-то испортил.</li>
+</ul>
+<pre><code>describe('typeAhead', () =&gt; {
+  let list;
+  beforeEach(() =&gt; {
+    list = typeAhead('New'); // заново перед каждым it
+  });
+
+  it('можно менять результат', () =&gt; {
+    list.pop();
+    expect(list).toHaveLength(2);
+  });
+
+  it('и это не влияет на следующий тест', () =&gt; {
+    expect(list).toHaveLength(3);
+  });
+});</code></pre>
+<p>Примеры проверены в Vitest 5: его API совпадает с Jest, только вместо <code>jest.fn()</code> пишется <code>vi.fn()</code>, вместо <code>jest.useFakeTimers()</code> — <code>vi.useFakeTimers()</code>.</p>
 </section>

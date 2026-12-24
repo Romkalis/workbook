@@ -131,4 +131,5 @@ describe('currencySymbol', () =&gt; {
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<div class="note"><p><b>Герметичность</b> (из <a href="https://www.youtube.com/watch?v=xrS60rkoG3w">лекции «Testing»</a>). Результат теста не должен зависеть от времени суток, часового пояса, сети и того, какие тесты шли раньше. Ориентир спикера — unit-тест быстрее 10 мс. Если тест читает настоящий файл или ходит в сеть, это уже интеграционный тест: он медленнее и может падать, когда ваш код исправен.</p></div>
 </section>
