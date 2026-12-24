@@ -113,4 +113,85 @@
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<div class="note"><p><b>ТЗ читают дважды.</b> Совет из лекции: делайте ровно то, что написано в задании, а непонятное уточняйте в ветке задания, не додумывайте. Если сказано «от 1440 до 390 px», шире 1440 никто проверять не будет. Если в задании ничего не сказано про обнуление стилей — значит, можно.</p></div>
+<article class="task" id="htb-exam-3" data-task="html-basics/htb-exam-3">
+<h4>Шаг 3. Разметка лендинга <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>В <code>index.html</code> из <a href="/lessons/git-github#gg-exam-2">шага 2</a> сверстайте разметку <a href="/lessons/layout-exam">лендинга кофейни</a>, пока без стилей и формы:</p>
+<ul>
+<li><code>header</code> с логотипом-ссылкой и меню из двух пунктов (Меню, Галерея);</li>
+<li><code>main</code>: первый экран с <code>h1</code> и абзацем; секция «Меню» со списком из трёх напитков (название <code>h3</code>, описание, цена); секция «Галерея» со списком из шести картинок;</li>
+<li><code>footer</code> с копирайтом.</li>
+</ul>
+<p>Картинки-заглушки можно скачать: <a href="/img/layout-exam/photo-1.svg">photo-1.svg</a> … <a href="/img/layout-exam/photo-6.svg">photo-6.svg</a> (замените цифру в адресе), или возьмите свои фото. Сразу ставьте классы (<code>header</code>, <code>card</code>, <code>gallery</code>…): они понадобятся для CSS. Проверьте страницу валидатором и закоммитьте: <code>feat: add landing markup</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;title&gt;Кофейня «Зерно»&lt;/title&gt;
+  &lt;link rel="stylesheet" href="style.css"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;header class="header"&gt;
+    &lt;a class="logo" href="#top"&gt;Зерно&lt;/a&gt;
+    &lt;nav class="nav" aria-label="Основное меню"&gt;
+      &lt;ul class="nav__list"&gt;
+        &lt;li&gt;&lt;a href="#menu"&gt;Меню&lt;/a&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;a href="#gallery"&gt;Галерея&lt;/a&gt;&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/nav&gt;
+  &lt;/header&gt;
+
+  &lt;main id="top"&gt;
+    &lt;section class="hero"&gt;
+      &lt;h1&gt;Кофейня «Зерно»&lt;/h1&gt;
+      &lt;p&gt;Обжариваем сами, варим при вас. Открыты каждый день с 8:00 до 22:00.&lt;/p&gt;
+    &lt;/section&gt;
+
+    &lt;section class="section" id="menu"&gt;
+      &lt;h2&gt;Меню&lt;/h2&gt;
+      &lt;ul class="cards"&gt;
+        &lt;li class="card"&gt;
+          &lt;h3&gt;Эспрессо&lt;/h3&gt;
+          &lt;p&gt;Короткий и крепкий, 30 мл.&lt;/p&gt;
+          &lt;p class="card__price"&gt;150 ₽&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li class="card"&gt;
+          &lt;span class="badge"&gt;Новинка&lt;/span&gt;
+          &lt;h3&gt;Раф с халвой&lt;/h3&gt;
+          &lt;p&gt;Сливки, эспрессо и немного восточной сладости.&lt;/p&gt;
+          &lt;p class="card__price"&gt;290 ₽&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li class="card"&gt;
+          &lt;h3&gt;Фильтр-кофе&lt;/h3&gt;
+          &lt;p&gt;Светлая обжарка, сорт меняется каждую неделю.&lt;/p&gt;
+          &lt;p class="card__price"&gt;200 ₽&lt;/p&gt;
+        &lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/section&gt;
+
+    &lt;section class="section" id="gallery"&gt;
+      &lt;h2&gt;Галерея&lt;/h2&gt;
+      &lt;ul class="gallery"&gt;
+        &lt;li&gt;&lt;img src="img/photo-1.svg" alt="Бариста наливает молоко в чашку" width="600" height="400"&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;img src="img/photo-2.svg" alt="Зал кофейни утром" width="600" height="400"&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;img src="img/photo-3.svg" alt="Мешки с зелёным зерном" width="600" height="400"&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;img src="img/photo-4.svg" alt="Ростер во время обжарки" width="600" height="400"&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;img src="img/photo-5.svg" alt="Десерты на витрине" width="600" height="400"&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;img src="img/photo-6.svg" alt="Терраса летом" width="600" height="400"&gt;&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/section&gt;
+
+  &lt;/main&gt;
+
+  &lt;footer class="footer"&gt;
+    &lt;p&gt;© 2026 Кофейня «Зерно». Учебный проект.&lt;/p&gt;
+  &lt;/footer&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+<p>На что смотреть: один <code>h1</code>, у секций заголовки <code>h2</code>, у напитков <code>h3</code> — заголовки идут по порядку. Меню — это список ссылок внутри <code>nav</code>, карточки и галерея — тоже списки (это перечни однотипного). У каждой картинки осмысленный <code>alt</code> и размеры <code>width</code>/<code>height</code>: браузер заранее оставит под неё место, и страница не будет «прыгать» при загрузке. Ссылки <code>#menu</code> ведут к элементу с <code>id="menu"</code> на этой же странице.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

@@ -27,4 +27,11 @@
 <p>По умолчанию одни элементы <b>блочные</b> (занимают всю ширину и начинаются с новой строки: <code>div</code>, <code>p</code>, <code>h1</code>, <code>ul</code>, <code>section</code>), другие <b>строчные</b> (идут в потоке текста: <code>a</code>, <code>span</code>, <code>strong</code>, <code>img</code>, <code>code</code>). Это поведение задаёт CSS-свойство <code>display</code>, и его можно поменять. Подробно — урок <a href="/lessons/positioning-flex">CSS Positioning &amp; Flexbox</a>.</p>
 <h3 id="htb-forms">Формы в двух словах</h3>
 <p>Форма собирает данные пользователя: <code>&lt;form&gt;</code> с полями <code>&lt;input&gt;</code>, <code>&lt;textarea&gt;</code>, <code>&lt;select&gt;</code> и кнопкой <code>&lt;button&gt;</code>. Каждому полю нужна подпись <code>&lt;label for="id"&gt;</code>. Подробно — типы полей, валидация, события — в уроке <a href="/lessons/html-form">HTML Form</a>.</p>
+<h3 id="htb-qa">Вопросы из лекции</h3>
+<ul>
+<li><b>Оборачивать <code>header</code> или <code>footer</code> в <code>div</code>?</b> Незачем: они сами блоки.</li>
+<li><b>Нужен ли заголовок в <code>section</code>?</b> В лекции ответили «не обязательно», но по <a href="https://developer.mozilla.org/ru/docs/Web/HTML/Element/section">MDN</a> у <code>section</code> почти всегда должен быть заголовок. Если заголовка нет и придумать его нельзя — скорее всего, нужен <code>div</code>.</li>
+<li><b>Поднимет ли <code>section</code> сайт в поиске?</b> В лекции так говорят, но это преувеличение: поисковики не дают «очков» за отдельный тег (из общих знаний). Семантика нужна прежде всего скринридерам и тем, кто читает ваш код.</li>
+<li><b>Кнопка в форме перезагрузила страницу.</b> Это нормально: кнопка <code>type="submit"</code> отправляет форму, и браузер загружает ответ. Логику «отправить без перезагрузки» добавляет JavaScript.</li>
+</ul>
 </section>
