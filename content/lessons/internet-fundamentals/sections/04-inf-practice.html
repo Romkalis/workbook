@@ -68,4 +68,73 @@ code .</code></pre>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<article class="task" id="inf-t-loader" data-task="internet-fundamentals/inf-t-loader">
+<h4>Задача 8. Индикатор загрузки <span class="lvl">★★☆ практика</span></h4>
+<p>Пример из вебинара. Пока большая картинка грузится, на странице написано «Загрузка…». Когда загрузилась — надпись пропадает, картинка появляется. Скопируйте код, откройте через Live Server и включите в DevTools Network → Slow 4G. Потом откройте тот же файл двойным кликом и сравните.</p>
+<pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;title&gt;Лоадер&lt;/title&gt;
+  &lt;style&gt;
+    .image { display: none; }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;p class="loader"&gt;Загрузка…&lt;/p&gt;
+  &lt;img class="image" src="img/photo-1.svg" alt="Фото кофейни" width="600" height="400"&gt;
+  &lt;script&gt;
+    const loader = document.querySelector('.loader');
+    const image = document.querySelector('.image');
+
+    function show() {
+      loader.style.display = 'none';
+      image.style.display = 'block';
+    }
+
+    if (image.complete) show();
+    else image.addEventListener('load', show);
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+<p>JavaScript здесь пока «волшебство», его разберут в уроках JS. Задача о другом: увидеть разницу между <code>file://</code> и сервером.</p>
+<p class="why"><b>Зачем:</b> это первый опыт с DevTools Network и объяснение, зачем нужен Live Server.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Через Live Server с троттлингом надпись «Загрузка…» видна секунду-другую. При открытии двойным кликом картинка с диска грузится мгновенно, и надпись не успеть заметить: троттлинг на <code>file://</code> не действует.</p>
+<p>Строка <code>if (image.complete) show();</code> нужна на случай, когда картинка уже в кеше и загрузилась раньше, чем выполнился скрипт: тогда событие <code>load</code> уже прошло и не придёт. В вебинаре этой проверки не было. Ещё одна ловушка из видео — порядок: сначала прячем надпись, потом показываем картинку. Пример проверен в Chrome.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="inf-t-validator" data-task="internet-fundamentals/inf-t-validator">
+<h4>Задача 9. Валидатор <span class="lvl">★☆☆ разминка</span></h4>
+<p>Вставьте в <a href="https://validator.w3.org/#validate_by_input">валидатор</a> страницу без <code>&lt;!DOCTYPE html&gt;</code> и с <code>&lt;img src="a.jpg"&gt;</code> без <code>alt</code>. Прочитайте ошибки. Потом исправьте и проверьте снова.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Валидатор сообщит, что нет DOCTYPE (без него браузер включает «режим совместимости» и может по-старому считать размеры) и что у <code>img</code> обязателен <code>alt</code>. После исправления — «Document checking completed. No errors or warnings to show».</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<h3 id="inf-exam-step">Шаг к контрольной: подготовьте проект</h3>
+<div class="note"><p>В курсе вёрстки вы шаг за шагом соберёте <a href="/lessons/layout-exam">контрольную работу — лендинг кофейни</a>. Каждый урок добавит в неё одну часть.</p></div>
+<article class="task" id="inf-exam-1" data-task="internet-fundamentals/inf-exam-1">
+<h4>Шаг 1. Папка, редактор, сервер <span class="lvl">★☆☆ шаг контрольной</span></h4>
+<p>Создайте папку <code>coffee-landing</code>, внутри — <code>index.html</code> (через <code>!</code> + Tab) и папку <code>img</code>. Поменяйте <code>lang</code> на <code>ru</code>, а заголовок вкладки — на «Кофейня «Зерно»». Внутри <code>body</code> напишите <code>&lt;h1&gt;Кофейня «Зерно»&lt;/h1&gt;</code>. Откройте страницу через Live Server и найдите <code>h1</code> во вкладке Elements.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>coffee-landing/
+  index.html
+  img/</code></pre>
+<pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;title&gt;Кофейня «Зерно»&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;Кофейня «Зерно»&lt;/h1&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+<p>В адресной строке должен быть <code>http://127.0.0.1:5500/index.html</code>, а не <code>file://</code>. Если после сохранения страница обновляется сама — Live Server работает.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>
