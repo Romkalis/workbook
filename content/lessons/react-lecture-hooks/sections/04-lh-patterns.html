@@ -146,9 +146,10 @@ describe('составной компонент Tabs', () =&gt; {
     expect(screen.getByRole('tabpanel', { name: 'Отзывы' })).toHaveTextContent('5 звёзд');
   });
 });</code></pre>
+<div class="note"><p>Честная оговорка: тест <code>useDeferredValue</code> проверяет только итог — поле показывает введённый текст, а список в конце отфильтрован. Что ввод не ждёт списка, в jsdom не измерить: это видно только в настоящем браузере, например во вкладке Profiler инструментов React.</p></div>
 <dl class="gloss">
 <dt><code>vi.fn().mockReturnValueOnce(1000)</code></dt><dd>функция, которая по очереди возвращает заданные значения. Мы передаём её как «часы» вместо <code>Date.now</code>: подменять сам <code>Date.now</code> нельзя, его вызывает и <code>user-event</code>.</dd>
-<dt><code>vi.spyOn(navigator, 'onLine', 'get')</code></dt><dd>подменяет геттер свойства.</dd>
+<dt><code>vi.spyOn(navigator, 'onLine', 'get')</code></dt><dd>подменяет геттер свойства. Геттер — функция, которая срабатывает при чтении свойства: <code>navigator.onLine</code> выглядит как поле, но на деле вызывает функцию.</dd>
 <dt><code>act(() =&gt; …)</code></dt><dd>говорит React: «внутри что-то меняется, обнови экран до проверки». <code>user-event</code> делает это сам, а для ручного <code>dispatchEvent</code> нужно явно.</dd>
 </dl>
 </section>

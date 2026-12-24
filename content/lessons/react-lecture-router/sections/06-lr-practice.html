@@ -2,7 +2,7 @@
 <h2>Практика</h2>
 <article class="task" id="lr-t-page" data-task="react-lecture-router/lr-t-page">
 <h4>Задача 1. Номер страницы в адресе <span class="lvl">★★☆ основа</span></h4>
-<p>Добавьте в список книг кнопки «Дальше» и «Назад», которые меняют <code>?page=</code> и не теряют <code>?q=</code>. Без параметра — страница 1.</p>
+<p>Добавьте в список книг кнопки «Следующая» и «Предыдущая», которые меняют <code>?page=</code> и не теряют <code>?q=</code>. Без параметра — страница 1.</p>
 <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
 <pre><code>const [params, setParams] = useSearchParams();
 const page = Number(params.get('page') ?? '1');

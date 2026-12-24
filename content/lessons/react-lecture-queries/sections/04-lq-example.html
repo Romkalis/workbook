@@ -68,7 +68,7 @@ export function BooksTanstack() {
 </tbody></table></div>
 
 <h3 id="lq-rtk">RTK Query</h3>
-<p>Здесь запросы описываются заранее, в одном месте — «API-срезе». Из описания библиотека сама создаёт хуки.</p>
+<p>Здесь запросы описываются заранее, в одном месте — «API-срезе». Из описания библиотека сама создаёт хуки. <b>Эндпоинт</b> — одна точка API: «получить книги», «добавить книгу». <code>build.query&lt;Book[], void&gt;</code> значит: запрос вернёт массив книг и не принимает аргументов (<code>void</code>).</p>
 <pre><code>// src/booksApi.ts
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import type { Book } from './api';
@@ -99,6 +99,7 @@ export const makeStore = () =&gt;
     reducer: { [booksApi.reducerPath]: booksApi.reducer },
     middleware: (getDefault) =&gt; getDefault().concat(booksApi.middleware),
   });</code></pre>
+<p><code>reducerPath</code> — под каким именем данные API лежат в сторе. <code>middleware</code> — прослойка, которая отправляет запросы и следит за кешем: без неё хуки не заработают. Всё содержимое стора можно посмотреть в расширении браузера Redux DevTools.</p>
 <pre><code>// src/BooksRtk.tsx
 import { useAddBookMutation, useGetBooksQuery } from './booksApi';
 
@@ -150,6 +151,7 @@ export function fakeServer(initial: Book[]) {
     return Response.json(books);
   });
   vi.stubGlobal('fetch', fetchMock);
+  // считаем только GET-запросы: так видно, сколько раз грузился список
   const getCalls = () =&gt; fetchMock.mock.calls.filter(([i, init]) =&gt; (i instanceof Request ? i.method : (init?.method ?? 'GET')) === 'GET').length;
   return { fetchMock, getCalls };
 }</code></pre>

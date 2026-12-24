@@ -68,7 +68,7 @@ export function NetworkBadge() {
 <div class="warn"><p><b>Без <code>memo</code> не сработает.</b> Список обёрнут в <code>memo</code>: иначе он перерисовывался бы и в срочном рендере, и выигрыша бы не было. Это прямо сказано в <a href="https://react.dev/reference/react/useDeferredValue">документации useDeferredValue</a>. Это не замена задержке (debounce): запросы к серверу так не сократить.</p></div>
 
 <h3 id="lh-external">useSyncExternalStore</h3>
-<p>Есть данные, которые живут вне React: статус сети, размер окна, свой стор. Подписываться на них через <code>useEffect</code> + <code>useState</code> можно, но в конкурентном режиме экран может показать «половину старого, половину нового». <code>useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)</code> делает это правильно:</p>
+<p>Есть данные, которые живут вне React: статус сети, размер окна, свой стор. Подписываться на них через <code>useEffect</code> + <code>useState</code> можно, но в конкурентном режиме экран может показать «половину старого, половину нового»: шапка уже пишет «Нет сети», а список ещё «В сети». <b>Стор</b> здесь — любое хранилище данных вне React, <b>снимок</b> (snapshot) — его значение в данный момент. <code>useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)</code> делает это правильно:</p>
 <ul>
 <li><code>subscribe(callback)</code> — подписаться на изменения и вернуть функцию отписки;</li>
 <li><code>getSnapshot()</code> — вернуть текущее значение (одинаковое, пока ничего не менялось);</li>

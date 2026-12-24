@@ -1,6 +1,6 @@
 <section id="lr-routes">
 <h2>Маршруты, макет и навигация</h2>
-<p>Один файл, в котором видны почти все основные понятия модуля. Сначала прочитайте код, потом таблицу под ним.</p>
+<p>Один файл, в котором видны почти все основные понятия модуля. Он длинный, поэтому читайте его по частям: сначала <code>Layout</code> и <code>&lt;Outlet /&gt;</code> (общий макет), потом <code>BookList</code> и <code>BookPage</code> (поиск и параметры адреса), в конце <code>RequireAuth</code> и <code>Login</code> (защита страниц). После каждой части сверяйтесь с таблицей под кодом.</p>
 <pre><code>// src/routes.tsx
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 
@@ -97,7 +97,7 @@ export function AppRoutes({ user }: { user: string | null }) {
 <tr><td><code>&lt;Outlet /&gt;</code></td><td>в <code>Layout</code></td><td>место, куда роутер вставит дочернюю страницу</td></tr>
 <tr><td><code>index</code></td><td><code>&lt;Route index …&gt;</code></td><td>страница по умолчанию для адреса родителя (<code>/</code>)</td></tr>
 <tr><td><code>&lt;Link&gt;</code></td><td>ссылки на книги</td><td>переход без перезагрузки. Обычный <code>&lt;a href&gt;</code> перезагрузил бы всё приложение</td></tr>
-<tr><td><code>&lt;NavLink&gt;</code></td><td>меню</td><td>ссылка, которая знает, что она активна: ставит <code>aria-current="page"</code> и класс <code>active</code>. <code>end</code> — активна только при точном совпадении, иначе «Главная» горела бы на всех страницах</td></tr>
+<tr><td><code>&lt;NavLink&gt;</code></td><td>меню</td><td>ссылка, которая знает, что она активна: ставит <code>aria-current="page"</code> (атрибут, по которому экранная читалка объявляет «текущая страница») и класс <code>active</code>. <code>end</code> — активна только при точном совпадении, иначе «Главная» горела бы на всех страницах</td></tr>
 <tr><td><code>useParams()</code></td><td><code>BookPage</code></td><td>достаёт <code>bookId</code> из адреса. Значение всегда строка</td></tr>
 <tr><td><code>useSearchParams()</code></td><td><code>BookList</code></td><td>читает и меняет <code>?q=</code>. Поиск переживёт перезагрузку, ссылкой можно поделиться</td></tr>
 <tr><td><code>useNavigate()</code></td><td>кнопка «Назад»</td><td>переход из кода: <code>navigate('/books')</code>, <code>navigate(-1)</code> — шаг назад по истории</td></tr>
@@ -113,7 +113,8 @@ export function AppRoutes({ user }: { user: string | null }) {
 <div class="warn"><p><b>Это не защита данных.</b> Код в браузере можно обойти. Обёртка только прячет экран от гостя, а настоящую проверку делает сервер. В Task 2 авторизации нет; она понадобится в <a href="/lessons/react-final#fp-auth">финальном проекте</a>.</p></div>
 
 <h3 id="lr-tests">Тесты маршрутов</h3>
-<p><code>MemoryRouter</code> хранит адрес в памяти, и ему можно сказать, с какого адреса начать (это уже было в <a href="/lessons/react-lecture-testing#lt-mock-router">лекции о тестах</a>).</p>
+<p>Строка <code>(location.state as { from?: string } | null)?.from ?? '/'</code> в <code>Login</code> читается так: state может быть пустым, поэтому берём <code>from</code> осторожно (<code>?.</code>), а если его нет — идём на <code>/</code> (<code>??</code>). <code>as</code> только подсказывает TypeScript, какой формы state.</p>
+<p><code>MemoryRouter</code> — роутер без адресной строки, для тестов: <code>initialEntries</code> задаёт, с какого адреса начать. Он хранит адрес в памяти, и ему можно сказать, с какого адреса начать (это уже было в <a href="/lessons/react-lecture-testing#lt-mock-router">лекции о тестах</a>).</p>
 <pre><code>// src/routes.test.tsx
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

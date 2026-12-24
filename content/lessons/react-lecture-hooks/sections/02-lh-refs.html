@@ -12,7 +12,7 @@
 
 <h3 id="lh-ref-prop">ref как проп и useImperativeHandle</h3>
 <p>В React 19 <code>ref</code> можно принять как обычный проп. Раньше для этого нужна была обёртка <code>forwardRef</code>, в старых статьях она встречается постоянно.</p>
-<p><code>useImperativeHandle(ref, () =&gt; ({ … }))</code> решает, <b>что</b> получит родитель по ref. Вместо целого <code>&lt;input&gt;</code> мы отдаём только два метода: <code>focus</code> и <code>clear</code>. Родитель не может случайно сломать поле, а мы можем поменять разметку внутри, не трогая родителя.</p>
+<p><code>useImperativeHandle(ref, () =&gt; ({ … }))</code> решает, <b>что</b> получит родитель по ref. «Императивный» значит «командами»: родитель не передаёт данные, а приказывает «сфокусируйся», «очистись». Вместо целого <code>&lt;input&gt;</code> мы отдаём только два метода: <code>focus</code> и <code>clear</code>. Родитель не может случайно сломать поле, а мы можем поменять разметку внутри, не трогая родителя.</p>
 <p><code>useId()</code> выдаёт уникальный id для каждого экземпляра компонента. Два поля <code>SearchInput</code> на странице получат разные id, и <code>label</code> не перепутается. Не используйте <code>useId</code> для ключей списка: для этого нужны id из данных.</p>
 <pre><code>// src/refs.tsx
 import { useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
@@ -79,4 +79,28 @@ export function SearchPanel() {
 
 <h3 id="lh-layout">useLayoutEffect</h3>
 <p>Обычный <code>useEffect</code> запускается <em>после</em> того, как браузер нарисовал экран. Если эффект измеряет подсказку и сдвигает её, человек на долю секунды увидит её не на месте — «мигание». <code>useLayoutEffect</code> запускается <em>до</em> отрисовки: измерили, сдвинули, и только потом браузер показывает результат. Цена — он задерживает отрисовку, поэтому по умолчанию берите <code>useEffect</code>, а <code>useLayoutEffect</code> — только для измерений. В тестах на jsdom его не проверить: у jsdom нет настоящей раскладки, все размеры равны нулю.</p>
+<p>Пример: подсказка должна висеть над элементом, а её высота заранее неизвестна. Меряем её через <code>getBoundingClientRect()</code> (метод браузера, возвращает размеры и положение элемента) и ставим <code>top</code>. Пустой список зависимостей значит «один раз после первого рендера». Если текст подсказки может меняться, передайте компоненту <code>key={text}</code>: React создаст его заново и измерит снова.</p>
+<pre><code>// src/w5/Tooltip.tsx
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+
+export function Tooltip({ children, text }: { children: ReactNode; text: string }) {
+  const tipRef = useRef&lt;HTMLSpanElement&gt;(null);
+  const [top, setTop] = useState(0);
+
+  useLayoutEffect(() =&gt; {
+    // Меряем один раз после первого рендера, до отрисовки на экране.
+    const height = tipRef.current?.getBoundingClientRect().height ?? 0;
+    setTop(-height - 8);
+  }, []);
+
+  return (
+    &lt;span style={{ position: 'relative' }}&gt;
+      {children}
+      &lt;span ref={tipRef} role="tooltip" style={{ position: 'absolute', left: 0, top }}&gt;
+        {text}
+      &lt;/span&gt;
+    &lt;/span&gt;
+  );
+}</code></pre>
+<p><b>jsdom</b> — имитация браузера внутри тестов: DOM-дерево есть, а настоящей вёрстки (раскладки элементов по экрану) нет. Поэтому этот пример проверен только типами и линтером, без теста.</p>
 </section>

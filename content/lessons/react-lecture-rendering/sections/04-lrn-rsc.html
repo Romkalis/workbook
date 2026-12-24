@@ -63,6 +63,7 @@ export default async function NowPage() {
 ○  (Static)   prerendered as static content
 ●  (SSG)      prerendered as static HTML (uses generateStaticParams)
 ƒ  (Dynamic)  server-rendered on demand</code></pre>
+<p>Легенда по-русски: ○ — статическая страница без параметров, ● — тоже собрана заранее, но по одной странице на каждый id из <code>generateStaticParams</code> (функции, которая говорит Next.js, какие id собрать при сборке), ƒ — страница рендерится на сервере при каждом запросе. <code>notFound()</code> в коде показывает страницу 404, а <code>params</code> — промис, то есть значение, которое придёт позже; его ждут через <code>await</code>.</p>
 <div class="tbl"><table><thead><tr><th>Что видно</th><th>Почему</th></tr></thead><tbody>
 <tr><td><code>/books/1</code> и <code>/books/2</code> — SSG (●)</td><td><code>generateStaticParams</code> перечислил id, Next.js собрал обе страницы при сборке</td></tr>
 <tr><td><code>/now</code> — по запросу (ƒ)</td><td>страница читает заголовки запроса (<code>headers()</code>), заранее их не знать</td></tr>
