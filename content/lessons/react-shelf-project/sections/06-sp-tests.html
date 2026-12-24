@@ -1,0 +1,122 @@
+<section id="sp-tests">
+<h2>Тесты всего приложения</h2>
+<p>Тесты проверяют сценарии так, как их проходит человек: открыть список, поискать, открыть книгу, добавить новую. Сеть подменяет маленький поддельный сервер, как в <a href="/lessons/react-lecture-queries">лекции недели 4</a>.</p>
+<pre><code>// src/shelf/shelf.test.tsx
+import { QueryClient } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Book } from './api';
+import { Providers, routes } from './App';
+
+function fakeServer(initial: Book[]) {
+  const books = [...initial];
+  const fetchMock = vi.fn((input: string, init?: RequestInit) =&gt; {
+    const id = Number(input.split('/books/')[1]);
+    if (init?.method === 'POST') {
+      const book = { id: books.length + 1, ...(JSON.parse(String(init.body)) as Omit&lt;Book, 'id'&gt;) };
+      books.push(book);
+      return Promise.resolve(Response.json(book, { status: 201 }));
+    }
+    if (id) {
+      const book = books.find((b) =&gt; b.id === id);
+      return Promise.resolve(book ? Response.json(book) : new Response(null, { status: 404 }));
+    }
+    return Promise.resolve(Response.json(books));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+function renderApp(path = '/') {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(
+    &lt;Providers client={client}&gt;
+      &lt;RouterProvider router={router} /&gt;
+    &lt;/Providers&gt;,
+  );
+  return router;
+}
+
+// В jsdom нет showModal: заглушка просто открывает окно
+function showModalStub(this: HTMLDialogElement) {
+  this.setAttribute('open', '');
+}
+
+beforeAll(() =&gt; {
+  HTMLDialogElement.prototype.showModal = showModalStub;
+});
+
+afterEach(() =&gt; {
+  vi.unstubAllGlobals();
+});
+
+const books = [
+  { id: 1, title: 'Дюна', author: 'Фрэнк Герберт' },
+  { id: 2, title: 'Солярис', author: 'Станислав Лем' },
+];
+
+describe('Книжная полка: чтение', () =&gt; {
+
+  it('показывает список и ищет по адресу ?q=', async () =&gt; {
+    fakeServer(books);
+    const user = userEvent.setup();
+    const router = renderApp();
+
+    expect(await screen.findByRole('link', { name: 'Дюна' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Поиск'), 'сол');
+    expect(router.state.location.search).toBe('?q=%D1%81%D0%BE%D0%BB');
+    expect(await screen.findByRole('link', { name: 'Солярис' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Дюна' })).not.toBeInTheDocument();
+  });
+
+  it('открывает книгу лениво и помечает избранное через контекст', async () =&gt; {
+    fakeServer(books);
+    const user = userEvent.setup();
+    renderApp();
+
+    await user.click(await screen.findByRole('link', { name: 'Дюна' }));
+    expect(await screen.findByRole('heading', { name: 'Дюна' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'В избранное' }));
+    expect(screen.getByRole('button', { name: 'В избранное' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('link', { name: 'Полка' }));
+    expect(await screen.findByText(/★/u)).toBeInTheDocument();
+  });
+
+});
+
+describe('Книжная полка: добавление и ошибки', () =&gt; {
+  it('добавляет книгу через форму в модальном окне', async () =&gt; {
+    const fetchMock = fakeServer(books);
+    const user = userEvent.setup();
+    renderApp();
+
+    await user.click(await screen.findByRole('button', { name: 'Добавить книгу' }));
+    const dialog = screen.getByRole('dialog', { name: 'Новая книга' });
+    expect(dialog.parentElement).toBe(document.body);
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Введите название');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await user.type(screen.getByLabelText('Название'), 'Пикник на обочине');
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    expect(await screen.findByRole('link', { name: 'Пикник на обочине' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('несуществующая книга и неизвестный адрес', async () =&gt; {
+    fakeServer(books);
+    renderApp('/books/99');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Книга не найдена');
+  });
+});</code></pre>
+<dl class="gloss">
+<dt><code>showModalStub</code></dt><dd>в jsdom нет метода <code>showModal</code>, без заглушки тест падает с ошибкой «showModal is not a function». Заглушка просто ставит атрибут <code>open</code>.</dd>
+<dt><code>retry: false</code></dt><dd>иначе ответ 404 повторялся бы трижды, и тест ждал бы.</dd>
+<dt><code>router.state.location.search</code></dt><dd>адрес внутри <code>createMemoryRouter</code>: так видно, что поиск попал в <code>?q=</code>.</dd>
+<dt><code>dialog.parentElement</code></dt><dd>проверка портала: окно лежит прямо в <code>body</code>, а не внутри списка.</dd>
+</dl>
+<p>Результат запуска в шаблоне курса (Vitest 5, React 19.3, React Router 8.5.5, TanStack Query 5): 4 теста проходят, <code>tsc</code> и <code>oxlint</code> замечаний не дают.</p>
+</section>

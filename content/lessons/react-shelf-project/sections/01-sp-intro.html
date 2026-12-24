@@ -1,0 +1,16 @@
+<section id="sp-intro">
+<h2>Зачем этот проект</h2>
+<p>В лекциях каждая тема живёт на своём примере: роутер — на одних книгах, запросы — на других, хуки — на поиске. Так проще учить по одной теме, но трудно увидеть, как они работают вместе. Здесь одно приложение, и в каждом файле видно, какая неделя за что отвечает.</p>
+<p>Приложение умеет: показать список книг с сервера, искать по названию (поиск хранится в адресе), открыть страницу книги, отметить книгу в избранном и добавить новую через форму в модальном окне.</p>
+<div class="tbl"><table><thead><tr><th>Неделя</th><th>Что добавляет</th><th>Где в коде</th></tr></thead><tbody>
+<tr><td>1. <a href="/lessons/react-foundations">Основы</a></td><td>компоненты, <code>useState</code>, списки с <code>key</code></td><td>везде</td></tr>
+<tr><td>2. <a href="/lessons/react-lecture-router">Роутер</a></td><td>макет с <code>Outlet</code>, <code>/books/:id</code>, поиск в <code>?q=</code>, 404</td><td><code>App.tsx</code>, <code>BookList.tsx</code></td></tr>
+<tr><td>3. <a href="/lessons/react-lecture-context">Контекст</a></td><td>избранное, общее для списка и страницы книги</td><td><code>favorites.tsx</code></td></tr>
+<tr><td>4. <a href="/lessons/react-lecture-queries">Запросы</a></td><td><code>useQuery</code>, мутация и сброс кеша</td><td><code>BookList.tsx</code>, <code>AddBookDialog.tsx</code></td></tr>
+<tr><td>5. <a href="/lessons/react-lecture-hooks">Хуки</a></td><td><code>useRef</code>, <code>useId</code>, <code>useDeferredValue</code></td><td><code>AddBookDialog.tsx</code>, <code>BookList.tsx</code></td></tr>
+<tr><td>6. <a href="/lessons/react-lecture-portals">Формы и порталы</a></td><td>форма с проверкой, <code>&lt;dialog&gt;</code> через портал</td><td><code>AddBookDialog.tsx</code></td></tr>
+<tr><td>7. <a href="/lessons/react-lecture-lazy">Производительность</a></td><td>страница книги грузится лениво</td><td><code>App.tsx</code></td></tr>
+<tr><td>8. <a href="/lessons/react-lecture-rendering">Next.js</a></td><td>что изменится при переезде</td><td>раздел в конце</td></tr>
+</tbody></table></div>
+<p>Код лежит в папке <code>src/shelf/</code> шаблона курса. Это учебный пример, а не решение задания: в Task 1–8 у вас своё приложение и свои требования.</p>
+</section>

@@ -1,0 +1,94 @@
+<section id="sp-app">
+<h2>Страница книги и сборка приложения</h2>
+<h3 id="sp-book">Страница книги</h3>
+<p>Id берём из адреса, ключ запроса — <code>['books', id]</code>, у каждой книги своя запись в кеше. Кнопка «В избранное» использует <code>aria-pressed</code>: это кнопка-переключатель, и читалка скажет «нажата» или «не нажата». Экспорт <code>default</code> нужен для <code>lazy</code>.</p>
+<pre><code>// src/shelf/BookPage.tsx
+import { useQuery } from '@tanstack/react-query';
+import { useParams } from 'react-router';
+import { api } from './api';
+import { useFavorites } from './favorites';
+
+export default function BookPage() {
+  const id = Number(useParams().id);
+  const { ids, toggle } = useFavorites();
+  const { data, isPending, isError } = useQuery({
+    queryKey: ['books', id],
+    queryFn: () =&gt; api.one(id),
+  });
+
+  if (isPending) return &lt;p&gt;Загрузка…&lt;/p&gt;;
+  if (isError) return &lt;p role="alert"&gt;Книга не найдена&lt;/p&gt;;
+
+  const favorite = ids.includes(id);
+  return (
+    &lt;article&gt;
+      &lt;h2&gt;{data.title}&lt;/h2&gt;
+      &lt;p&gt;{data.author}&lt;/p&gt;
+      &lt;button type="button" aria-pressed={favorite} onClick={() =&gt; toggle(id)}&gt;
+        В избранное
+      &lt;/button&gt;
+    &lt;/article&gt;
+  );
+}</code></pre>
+<h3 id="sp-root">Маршруты и провайдеры</h3>
+<p>Страница книги грузится лениво (<a href="/lessons/react-lecture-lazy">неделя 7</a>): её код скачается, только когда человек откроет книгу. <code>Suspense</code> стоит внутри макета, поэтому шапка не пропадает, пока грузится страница.</p>
+<p>Маршруты и провайдеры вынесены отдельно (<code>routes</code>, <code>Providers</code>), чтобы тест мог взять те же маршруты, но с <code>createMemoryRouter</code> и своим <code>QueryClient</code>.</p>
+<pre><code>// src/shelf/App.tsx
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { lazy, Suspense } from 'react';
+import { createBrowserRouter, NavLink, Outlet, type RouteObject } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { BookList } from './BookList';
+import { FavoritesProvider } from './favorites';
+
+const BookPage = lazy(() =&gt; import('./BookPage'));
+
+function Layout() {
+  return (
+    &lt;&gt;
+      &lt;header&gt;
+        &lt;nav&gt;
+          &lt;NavLink to="/" end&gt;
+            Полка
+          &lt;/NavLink&gt;
+        &lt;/nav&gt;
+      &lt;/header&gt;
+      &lt;main&gt;
+        &lt;Suspense fallback={&lt;p&gt;Открываю…&lt;/p&gt;}&gt;
+          &lt;Outlet /&gt;
+        &lt;/Suspense&gt;
+      &lt;/main&gt;
+    &lt;/&gt;
+  );
+}
+
+export const routes: RouteObject[] = [
+  {
+    path: '/',
+    element: &lt;Layout /&gt;,
+    children: [
+      { index: true, element: &lt;BookList /&gt; },
+      { path: 'books/:id', element: &lt;BookPage /&gt; },
+      { path: '*', element: &lt;p&gt;Страница не найдена&lt;/p&gt; },
+    ],
+  },
+];
+
+export function Providers({ client, children }: { client: QueryClient; children: React.ReactNode }) {
+  return (
+    &lt;QueryClientProvider client={client}&gt;
+      &lt;FavoritesProvider&gt;{children}&lt;/FavoritesProvider&gt;
+    &lt;/QueryClientProvider&gt;
+  );
+}
+
+export function App() {
+  const client = new QueryClient();
+  return (
+    &lt;Providers client={client}&gt;
+      &lt;RouterProvider router={createBrowserRouter(routes)} /&gt;
+    &lt;/Providers&gt;
+  );
+}</code></pre>
+<div class="warn"><p>В <code>App</code> клиент создаётся прямо в компоненте: это допустимо, только пока <code>App</code> рендерится один раз в <code>main.tsx</code>. Если компонент может перерисоваться, создавайте клиент снаружи или через <code>useState(() =&gt; new QueryClient())</code>, иначе кеш будет теряться.</p></div>
+</section>
