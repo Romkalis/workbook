@@ -20,4 +20,32 @@ m.has(2);   // false</code></pre>
 <p>Их «слабые» версии принимают ключами только объекты и не мешают сборщику мусора: если на объект больше никто не ссылается, запись исчезает сама. Перебрать их нельзя и <code>size</code> у них нет. Применение — привязать данные к объекту (например, к DOM-элементу), не создавая утечку памяти.</p>
 <h3 id="jse-symbol">Symbol</h3>
 <p>Символ — уникальный ключ для свойства (<a href="https://learn.javascript.ru/symbol">«Тип данных Symbol»</a>). Основы разобраны в уроке <a href="/lessons/js-types#jst-symbol">JS Types</a>. Главная практическая роль символов — <b>известные символы</b> (well-known symbols), через которые язык спрашивает объект о его поведении. Самый важный — <code>Symbol.iterator</code>: объект, у которого есть такой метод, можно перебирать <code>for...of</code> и раскладывать spread-ом. Именно поэтому <code>[...'abc']</code>, <code>[...new Set()]</code> и <code>for (const [k, v] of map)</code> работают, а <code>[...{}]</code> — нет.</p>
+<h3 id="jse-iterator">Как устроен перебор: итератор и генератор</h3>
+<p>Выше сказано, что объект с методом <code>Symbol.iterator</code> можно перебрать в <code>for...of</code>. Вот что за этим стоит. <code>for...of</code> вызывает у объекта <code>[Symbol.iterator]()</code> и получает <dfn>итератор</dfn> — объект с методом <code>next()</code>. Каждый вызов <code>next()</code> возвращает <code>{ value, done }</code>. Пока <code>done</code> равно <code>false</code>, цикл берёт <code>value</code>. Когда <code>done</code> становится <code>true</code>, цикл заканчивается.</p>
+<pre><code>const countries = {
+  values: ['Беларусь', 'Польша'],
+  [Symbol.iterator]() {
+    let i = 0;
+    const values = this.values;
+    return {
+      next: () =&gt; i &lt; values.length
+        ? { value: values[i++], done: false }
+        : { value: undefined, done: true },
+    };
+  },
+};
+for (const c of countries) console.log(c); // Беларусь, Польша
+[...countries];                              // spread тоже использует итератор</code></pre>
+<div class="warn"><p>Частая ошибка — условие <code>i &lt;= values.length</code>: тогда последним значением окажется лишний <code>undefined</code>. В видео похожий пример написан как раз с такой границей, по субтитрам точно не разобрать.</p></div>
+<p><dfn>Генератор</dfn> — короткий способ написать итератор. Функция со звёздочкой <code>function*</code> не выполняется сразу, а возвращает итератор. Код внутри идёт до ближайшего <code>yield</code> и останавливается до следующего <code>next()</code>:</p>
+<pre><code>function* gen(n = 3) {
+  for (let i = 0; i &lt; n; i++) yield i;
+}
+const it = gen();
+it.next(); // { value: 0, done: false }
+it.next(); // { value: 1, done: false }
+it.next(); // { value: 2, done: false }
+it.next(); // { value: undefined, done: true }
+[...gen()]; // [0, 1, 2]</code></pre>
+<p>В конце видео лектор разбирает <code>Reflect</code> и <code>Proxy</code>. Proxy — обёртка, которая перехватывает чтение и запись свойств объекта. Её разбираем в <a href="/lessons/design-patterns">уроке о паттернах</a>, в разделе «Заместитель». Промисы и async/await из видео — в <a href="/lessons/core-js-promises">core-js-promises</a>.</p>
 </section>

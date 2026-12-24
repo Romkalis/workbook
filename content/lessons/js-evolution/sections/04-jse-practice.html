@@ -78,4 +78,37 @@ countChars("hello"); // Map { "h" =&gt; 1, "e" =&gt; 1, "l" =&gt; 2, "o" =&gt; 1
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<article class="task" id="jse-t-padstart" data-task="js-evolution/jse-t-padstart">
+<h4>Задача. Часы на padStart <span class="lvl">★☆☆ разминка</span></h4>
+<p>Напишите <code>clock(h, m)</code>, которая возвращает строку <code>"09:05"</code> для <code>clock(9, 5)</code> и <code>"23:59"</code> для <code>clock(23, 59)</code>. Используйте шаблонную строку.</p>
+<p class="why"><b>Зачем:</b> шаблонные строки и padStart понадобятся в шаге контрольной.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const clock = (h, m) =&gt; `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;</code></pre><p><code>padStart</code> есть только у строк, поэтому число сначала превращаем в строку через <code>String()</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jse-t-range" data-task="js-evolution/jse-t-range">
+<h4>Задача. Свой итерируемый диапазон <span class="lvl">★★☆ практика</span></h4>
+<p>Сделайте функцию <code>range(from, to)</code>, которая возвращает объект, перебираемый в <code>for...of</code>: <code>[...range(1, 4)]</code> даёт <code>[1, 2, 3, 4]</code>. Решите двумя способами: через <code>[Symbol.iterator]</code> с методом <code>next</code> и через генератор.</p>
+<p class="why"><b>Зачем:</b> так видно, что for...of не магия, а протокол.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function range(from, to) {
+  return {
+    [Symbol.iterator]() {
+      let current = from;
+      return {
+        next: () =&gt; current &lt;= to
+          ? { value: current++, done: false }
+          : { value: undefined, done: true },
+      };
+    },
+  };
+}
+
+function* range2(from, to) {
+  for (let i = from; i &lt;= to; i++) yield i;
+}</code></pre><p>Генератор короче: <code>next</code>, <code>value</code> и <code>done</code> движок пишет за вас.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>
