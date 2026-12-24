@@ -80,7 +80,7 @@ export function emitCartChange(from: EventTarget, count: number): void {
 <div class="note"><p>Треки «Frontend» и «Backend» вместе складываются в одну работу — <a href="/lessons/fullstack-exam">контрольную «Магазин: shop-web и shop-api»</a>. Четыре шага в уроках фронтенда собирают витрину, четыре шага в уроках серверной части — API с проверкой данных и входом. Каждый шаг небольшой и опирается на код урока.</p></div>
 <article class="task" id="ev-exam-2" data-task="dom-events/ev-exam-2">
 <h4>Шаг 2. Кнопки «В корзину» через делегирование <span class="lvl">★★☆ шаг контрольной</span></h4>
-<p>Повесьте <b>один</b> обработчик на весь список товаров, а не на каждую кнопку. Функция <code>listenAddButtons(list, onAdd, signal)</code> вызывает <code>onAdd(id)</code> при клике по кнопке «В корзину» любой карточки — в том числе добавленной позже. Клик по названию товара ничего не делает. Через <code>AbortController</code> обработчик снимается одним вызовом <code>abort()</code>.</p>
+<p>Повесьте <b>один</b> обработчик на весь список товаров, а не на каждую кнопку. Функция <code>listenAddButtons(list, onAdd, signal)</code> вызывает <code>onAdd(id)</code> при клике по кнопке «В корзину» любой карточки — в том числе добавленной позже. Клик по названию товара ничего не делает. Через <code>AbortController</code> обработчик снимается одним вызовом <code>abort()</code>. Функцию положите в <code>src/cart.ts</code> и экспортируйте: в шаге 3 рядом с ней появится стор корзины.</p>
 <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
 <pre><code>// Один обработчик на весь список: кнопки внутри карточек могут появляться и исчезать.
 export function listenAddButtons(list: HTMLElement, onAdd: (id: string) =&gt; void, signal?: AbortSignal) {

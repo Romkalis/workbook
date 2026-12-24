@@ -112,7 +112,13 @@ export function createCartStore(storage: Storage, key = 'cart:v1') {
   function load(): Cart {
     try {
       const data: unknown = JSON.parse(storage.getItem(key) ?? '{}');
-      return typeof data === 'object' &amp;&amp; data !== null &amp;&amp; !Array.isArray(data) ? (data as Cart) : {};
+      if (typeof data !== 'object' || data === null || Array.isArray(data)) return {};
+      // берём только пары «id → целое число больше нуля»: в localStorage мог попасть мусор
+      const safe: Cart = {};
+      for (const [id, n] of Object.entries(data)) {
+        if (Number.isInteger(n) &amp;&amp; n &gt; 0) safe[id] = n;
+      }
+      return safe;
     } catch {
       return {};
     }

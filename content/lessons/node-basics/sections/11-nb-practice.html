@@ -23,7 +23,7 @@
 <h4>Шаг 5. Первый сервер: /api/health <span class="lvl">★★☆ шаг контрольной</span></h4>
 <p>Начните серверную часть: папка <code>shop-api</code>, <code>npm init -y</code>, <code>"type": "module"</code>. На чистом <code>node:http</code> сделайте сервер, который на <code>GET /api/health</code> отвечает <code>{"ok":true}</code> с заголовком <code>Content-Type: application/json</code>, а на всё остальное — 404 с JSON-ошибкой. Порт — из <code>process.env.PORT</code>, по умолчанию 3000. Проверьте через <code>curl -i localhost:3000/api/health</code>.</p>
 <details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
-<pre><code>// server.mjs
+<pre><code>// server.js (благодаря "type": "module" обычный .js уже ES-модуль, .mjs не нужен)
 import http from 'node:http';
 
 const PORT = Number(process.env.PORT ?? 3000);
