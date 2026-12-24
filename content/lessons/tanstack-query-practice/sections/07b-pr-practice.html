@@ -1,0 +1,23 @@
+<section id="pr-practice">
+<h2>Задачи для тренировки</h2>
+<article class="task" id="pr-t-choose" data-task="tanstack-query-practice/pr-t-choose">
+<h4>Задача 1. Опрос, SSE или WebSocket <span class="lvl">★☆☆ разминка</span></h4>
+<p>Для каждой функции выберите способ получать свежие данные и объясните выбор одной фразой: (а) счёт матча, который меняется раз в несколько минут; (б) чат; (в) статус оплаты, который станет «оплачено» через 5–30 секунд; (г) курс валют в шапке сайта.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<ul><li>(а) SSE или опрос раз в 30–60 секунд: данные идут только от сервера и редко.</li><li>(б) WebSocket: сообщения идут в обе стороны и часто.</li><li>(в) короткий опрос: <code>refetchInterval: 2000</code>, пока статус не финальный, затем <code>false</code>. Ради полуминуты не стоит держать соединение.</li><li>(г) обычный запрос со <code>staleTime</code> в несколько минут: точность до секунды тут не нужна.</li></ul><p>Правило: сначала самое простое, что подходит по частоте и направлению данных. Постоянное соединение — это код переподключения, нагрузка на сервер и сложность в тестах.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="pr-t-poll" data-task="tanstack-query-practice/pr-t-poll">
+<h4>Задача 2. Опрос до финального статуса <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите запрос статуса заказа, который опрашивает сервер раз в 2 секунды, пока статус <code>'pending'</code>, и останавливается, когда пришёл <code>'paid'</code> или <code>'failed'</code>. Что произойдёт с опросом, когда пользователь переключится на другую вкладку?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const order = useQuery({
+  queryKey: ['orders', id, 'status'],
+  queryFn: () =&gt; api.orderStatus(id),
+  refetchInterval: (query) =&gt; (query.state.data?.status === 'pending' ? 2000 : false),
+});</code></pre><p>В v5 <code>refetchInterval</code> может быть функцией: она получает объект запроса и возвращает интервал или <code>false</code>. Пока данных нет (<code>data</code> — <code>undefined</code>), функция вернёт <code>false</code> — но первый запрос уходит и без опроса, а после ответа <code>pending</code> опрос включится. На скрытой вкладке опрос по умолчанию приостанавливается (<code>refetchIntervalInBackground: false</code>), а при возвращении на вкладку данные обновятся по <code>refetchOnWindowFocus</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>
