@@ -19,6 +19,7 @@ git commit -m "init: add cv.md"
 git commit -am "feat: add skills section"     # после правок
 git commit -am "docs: add link to deploy in README"
 git push -u origin gh-pages</code></pre>
+<p>Как читать эти строки: <code>clone</code> по адресу <code>git@...</code> работает, только если настроен SSH-ключ (<a href="/lessons/git-github#gg-github-tips">урок Git</a>); без ключа берите HTTPS-адрес с кнопки Code. <code>switch -c gh-pages</code> создаёт ветку <code>gh-pages</code> и переходит в неё: работа идёт в ней, а <code>main</code> остаётся пустым, чтобы pull request показал все изменения. <code>commit -am</code> добавляет и коммитит изменённые файлы, которые Git уже отслеживает; новый файл нужно сначала добавить через <code>git add</code> (<a href="/lessons/git-github#gg-add-tricks">подробнее</a>).</p>
 <p>Бот проверяет префиксы коммитов, их количество, название PR и заполненность пунктов описания. Если автотест пишет «Temporary Github Error. Cannot get commits», ничего исправлять не надо — сдайте позже: это лимит запросов GitHub.</p>
 <h3 id="cv-html">CV#2. HTML, CSS &amp; Git Basics (автотест, ~1 час)</h3>
 <p>Требования — <a href="https://github.com/rolling-scopes-school/tasks/blob/master/tasks/cv/html-css-git.md">html-css-git.md</a>.</p>
