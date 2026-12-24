@@ -1,0 +1,10 @@
+<section id="lrn-questions">
+<h2>Вопросы для кросс-чека</h2>
+<details class="q"><summary>Чем SSR отличается от SSG?</summary><div class="a"><p>SSR собирает HTML при каждом запросе, SSG — один раз при сборке.</p></div></details>
+<details class="q"><summary>Что такое гидратация?</summary><div class="a"><p>Подключение обработчиков React к готовому HTML с сервера.</p></div></details>
+<details class="q"><summary>Отчего бывает ошибка гидратации?</summary><div class="a"><p>HTML с сервера и первый рендер в браузере различаются: случайные числа, время, localStorage, window.</p></div></details>
+<details class="q"><summary>Чем серверный компонент отличается от клиентского?</summary><div class="a"><p>Серверный выполняется только на сервере, его код не идёт в браузер, нет состояния и обработчиков. Клиентский рендерится и на сервере, и в браузере, умеет состояние.</p></div></details>
+<details class="q"><summary>Что делает <code>'use client'</code>?</summary><div class="a"><p>Ставит границу: файл и всё, что он импортирует, становятся клиентскими.</p></div></details>
+<details class="q"><summary>Как сделать страницы <code>/books/[id]</code> статическими?</summary><div class="a"><p>Экспортировать generateStaticParams со списком id.</p></div></details>
+<details class="q"><summary>Что значит UI = f(data, state)?</summary><div class="a"><p>Интерфейс зависит и от данных на сервере, и от состояния у человека; поэтому компоненты делятся на серверные и клиентские.</p></div></details>
+</section>
