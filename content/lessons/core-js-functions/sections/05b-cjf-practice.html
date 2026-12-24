@@ -1,0 +1,97 @@
+<section id="cjf-practice">
+<h2>Задачи для тренировки</h2>
+<p>Задачи короче, чем в модуле, и готовят к нему. Все решения проверены в Node.js 24.</p>
+<article class="task" id="cjf-t-counter" data-task="core-js-functions/cjf-t-counter">
+<h4>Задача 1. Счётчик вызовов <span class="lvl">★☆☆ разминка</span></h4>
+<p>Напишите <code>withCounter(fn)</code>. Она возвращает обёртку, которая вызывает <code>fn</code> с теми же аргументами и считает вызовы. Метод <code>count()</code> у обёртки возвращает число вызовов.</p><pre><code>const abs = withCounter(Math.abs);
+abs(-1);
+abs(-2);
+abs.count(); // 2</code></pre>
+<p class="why"><b>Зачем:</b> самая короткая обёртка, на ней видно устройство logger и memoize.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function withCounter(fn) {
+  let count = 0;
+  const wrapper = (...args) =&gt; {
+    count++;
+    return fn(...args);
+  };
+  wrapper.count = () =&gt; count;
+  return wrapper;
+}</code></pre><p>Переменная <code>count</code> живёт в замыкании: снаружи её не изменить, только прочитать через <code>count()</code>. Это тот же приём, что в <a href="#cjf-memoize">memoize</a>, только хранится число, а не кеш.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjf-t-compose" data-task="core-js-functions/cjf-t-compose">
+<h4>Задача 2. compose <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите <code>compose(...fns)</code>: она возвращает функцию, которая прогоняет значение через все функции <b>справа налево</b>. <code>compose(f, g)(x)</code> равно <code>f(g(x))</code>. Без функций <code>compose()</code> возвращает значение как есть.</p><pre><code>const inc = (x) =&gt; x + 1;
+const double = (x) =&gt; x * 2;
+compose(inc, double)(5); // 11: сначала double, потом inc
+compose()(7);            // 7</code></pre>
+<p class="why"><b>Зачем:</b> функции, которые принимают и возвращают функции, — основа функционального стиля (урок fp-basics во втором этапе).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>const compose = (...fns) =&gt; (x) =&gt; fns.reduceRight((acc, fn) =&gt; fn(acc), x);</code></pre><p><code>reduceRight</code> идёт по массиву с конца. Начальное значение <code>x</code> — поэтому пустой список функций просто вернёт <code>x</code>. Если нужен порядок слева направо, такую функцию обычно называют <code>pipe</code> и пишут через <code>reduce</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjf-t-curry" data-task="core-js-functions/cjf-t-curry">
+<h4>Задача 3. curry <span class="lvl">★★★ с подвохом</span></h4>
+<p>Напишите <code>curry(fn)</code>. Полученную функцию можно вызывать по одному аргументу или пачками, пока их не наберётся столько, сколько параметров у <code>fn</code> (<code>fn.length</code>, см. <a href="#cjf-length">задачу 3 модуля</a>):</p><pre><code>const sum3 = (a, b, c) =&gt; a + b + c;
+const c = curry(sum3);
+c(1)(2)(3);  // 6
+c(1, 2)(3);  // 6
+c(1, 2, 3);  // 6</code></pre>
+<p class="why"><b>Зачем:</b> каррирование и partial из задачи 9 модуля — два способа заранее подставить часть аргументов.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function curry(fn) {
+  return function curried(...args) {
+    if (args.length &gt;= fn.length) return fn(...args);
+    return (...more) =&gt; curried(...args, ...more);
+  };
+}</code></pre><p>Пока аргументов мало, возвращаем новую функцию, которая помнит уже собранные (<code>args</code>) и добавит к ним следующие. Подвох — <code>fn.length</code>: параметры с умолчанием и rest его не увеличивают, для <code>(a, b = 1) =&gt; ...</code> он равен 1.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<h3 id="cjf-exam-step">Шаг к контрольной: Не дёргать сервер дважды: memoize</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="cjf-exam-20" data-task="core-js-functions/cjf-exam-20">
+<h4>Шаг 20. Не дёргать сервер дважды: memoize <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Программа будет показывать баланс и в долларах (<code>--usd</code>), и в евро (<code>--eur</code>). Сервер ЦБ отдаёт все курсы одним ответом, но <code>fetchRate</code> из шага 18 скачает его дважды. Добавьте в <code>rates.js</code> функцию <code>memoize(fn)</code>: результат для каждого первого аргумента вычисляется один раз и дальше берётся из кеша. Тест:</p><pre><code>test('memoize вызывает функцию один раз на ключ', () =&gt; {
+  let calls = 0;
+  const slow = memoize((x) =&gt; {
+    calls++;
+    return x * 2;
+  });
+  assert.equal(slow(2), 4);
+  assert.equal(slow(2), 4);
+  assert.equal(calls, 1);
+});</code></pre><p>Что окажется в кеше для <code>memoize(fetchRate)</code>: число или промис? Почему это даже лучше?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export function memoize(fn) {
+  const cache = new Map();
+  return (key, ...rest) =&gt; {
+    if (!cache.has(key)) cache.set(key, fn(key, ...rest));
+    return cache.get(key);
+  };
+}
+
+// Все курсы одним запросом. Ответ сервера: { Valute: { USD: { Value, Nominal }, EUR: … } }.
+export async function fetchRates(url = RATES_URL) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`сервер курсов ответил ${response.status}`);
+  const data = await response.json();
+  return data.Valute;
+}
+
+// Один и тот же адрес не запрашиваем дважды: --usd и --eur обойдутся одним запросом.
+const getRates = memoize(fetchRates);
+
+// Курс валюты в рублях за одну единицу.
+export async function fetchRate(code, url = RATES_URL) {
+  const valute = (await getRates(url))[code];
+  if (!valute) throw new Error(`нет курса для ${code}`);
+  return valute.Value / valute.Nominal;
+}</code></pre><p><code>fetchRate</code> из шага 18 разделился на два: <code>fetchRates</code> скачивает все курсы, а <code>fetchRate(code)</code> берёт нужный из закешированного ответа. Кешируем по адресу сервера, поэтому <code>--usd</code> и <code>--eur</code> обойдутся одним запросом. В кеш попадает <b>промис</b>: если два вызова пришли одновременно, второй получит тот же ещё не выполненный промис. Минус: отклонённый промис тоже закешируется, и при обрыве сети ошибка будет возвращаться до перезапуска программы — в реальном коде отклонённый промис из кеша удаляют.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>

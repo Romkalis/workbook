@@ -24,4 +24,50 @@
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="ci-exam2-step">Шаг к контрольной: GitHub Actions: проверки и автодеплой</h3>
+<div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
+<article class="task" id="ci-exam-18" data-task="ci-cd/ci-exam-18">
+<h4>Шаг 18. GitHub Actions: проверки и автодеплой <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Создайте <code>.github/workflows/ci.yml</code>. При каждом push и pull request: установить зависимости (<code>npm ci</code>), запустить тесты и сборку. При push в <code>main</code> — опубликовать папку <code>dist</code> на GitHub Pages. В настройках репозитория: Settings → Pages → Source: <b>GitHub Actions</b>.</p><p>Чтобы сайт работал по адресу <code>user.github.io/shelf/</code>, укажите в <code>vite.config.ts</code> <code>base: './'</code> — относительные пути к файлам сборки. Включите защиту ветки <code>main</code>: слияние только при зелёной проверке.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4</code></pre><p>Два задания (job): <code>check</code> на каждый PR и <code>deploy</code> только для <code>main</code> (<code>if: github.ref == 'refs/heads/main'</code>), причём после успешной проверки (<code>needs: check</code>). <code>npm ci</code> ставит ровно то, что в <code>package-lock.json</code>, и падает, если lock-файл расходится с <code>package.json</code>. <code>permissions</code> дают право публиковать Pages и ничего больше; <code>id-token: write</code> нужен <code>deploy-pages</code>, чтобы GitHub выдал заданию временный токен вместо постоянного секрета. <code>environment: github-pages</code> — окружение в настройках репозитория: там видна история публикаций и адрес сайта. Артефакт собирается в <code>check</code> и на PR тоже — так сборка проверяется заранее, хотя публикуется только <code>main</code>. Сломанный тест в PR теперь виден до слияния, а не после — это и есть fail fast.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

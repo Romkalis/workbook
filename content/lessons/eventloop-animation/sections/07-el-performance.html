@@ -67,4 +67,51 @@ export function scrollToTop(
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="el-exam2-step">Шаг к контрольной: Поиск по мере ввода: debounce и скелетон</h3>
+<div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
+<article class="task" id="el-exam-5" data-task="eventloop-animation/el-exam-5">
+<h4>Шаг 5. Поиск по мере ввода: debounce и скелетон <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Добавьте на страницу поиска поле <code>input type="search"</code>. Запрос уходит, когда пользователь перестал печатать на 400 мс. Для этого напишите <code>src/debounce.js</code>: <code>debounce(fn, ms)</code> возвращает функцию, которая откладывает вызов <code>fn</code> и сбрасывает таймер при каждом новом вызове.</p><p>Пока ждём ответ, показывайте «скелетон» — шесть серых карточек, которые плавно мигают через CSS <code>@keyframes</code> (меняется только <code>opacity</code>). При <code>prefers-reduced-motion: reduce</code> анимация отключается. Откройте Performance и убедитесь, что во время мигания нет фиолетовых полос Layout.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export function debounce(fn, ms) {
+  let timer;
+  return (...args) =&gt; {
+    clearTimeout(timer);
+    timer = setTimeout(() =&gt; fn(...args), ms);
+  };
+}</code></pre><pre><code>.card--skeleton {
+  min-height: 300px;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% { opacity: 0.4; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card--skeleton { animation: none; }
+}</code></pre><p>Заглушки и связка с полем:</p><pre><code>export function renderSkeleton(count = 6) {
+  const list = document.createElement('ul');
+  list.className = 'grid';
+  list.setAttribute('aria-hidden', 'true'); // заглушки не для читалки экрана
+  for (let i = 0; i &lt; count; i++) {
+    const li = document.createElement('li');
+    li.className = 'card card--skeleton';
+    list.append(li);
+  }
+  return list;
+}
+
+input.addEventListener('input', debounce(async () =&gt; {
+  results.replaceChildren(renderSkeleton());
+  try {
+    const { books, total } = await searchBooks(input.value);
+    status.textContent = `Найдено: ${total}`;
+    results.replaceChildren(/* карточки — в шагах 12–13 */);
+  } catch (error) {
+    results.replaceChildren();
+    status.textContent = errorMessage(error);
+  }
+}, 400));</code></pre><p><code>setTimeout</code> кладёт вызов в очередь задач, <code>clearTimeout</code> убирает его оттуда, если пользователь нажал следующую клавишу раньше. Без debounce при наборе «булгаков» ушло бы восемь запросов. <code>opacity</code> и <code>transform</code> браузер анимирует на этапе композиции, без пересчёта раскладки и перерисовки, поэтому мигание почти ничего не стоит.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

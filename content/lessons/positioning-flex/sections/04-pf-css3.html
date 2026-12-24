@@ -1,0 +1,35 @@
+<section id="pf-css3">
+<h2>CSS3: прозрачность, переходы, трансформации</h2>
+<p>Вторая половина <a href="https://www.youtube.com/watch?v=iSQcOjxttNg">лекции RS School «Position. Floats. Flex. Semantic. CSS3»</a> — о возможностях, которые появились в CSS3: скругления, полупрозрачность, градиенты, плавные переходы и анимации. Префиксы <code>-webkit-</code>, <code>-moz-</code>, <code>-ms-</code>, которые пишут в лекции, для этих свойств давно не нужны.</p>
+<h3 id="pf-opacity">rgba или opacity</h3>
+<pre><code>.overlay-a { background: rgb(0 0 0 / 0.5); }  /* прозрачный только фон */
+.overlay-b { background: black; opacity: 0.5; } /* прозрачно всё: фон, текст, дети */</code></pre>
+<p><code>opacity</code> делает полупрозрачным весь элемент вместе с содержимым, и «вернуть» детям непрозрачность нельзя. Если нужен полупрозрачный фон под чётким текстом, задайте цвет фона с прозрачностью: <code>rgb(0 0 0 / 0.5)</code> (старая запись — <code>rgba(0, 0, 0, 0.5)</code>).</p>
+<h3 id="pf-transition">transition — плавный переход</h3>
+<pre><code>.button {
+  background: #8a4b2a;
+  transition: background 0.3s ease, transform 0.3s ease;
+}
+
+.button:hover {
+  background: #6b3820;
+  transform: translateY(-2px);
+}</code></pre>
+<p><code>transition</code> говорит: «когда это свойство изменится, меняй его плавно за 0.3 секунды». Функция времени <code>ease</code> — медленно в начале и в конце, <code>linear</code> — равномерно. Переход пишут у обычного состояния, а не у <code>:hover</code>, иначе обратно элемент вернётся рывком.</p>
+<h3 id="pf-transform">transform — сдвиг, поворот, масштаб</h3>
+<p><code>translate(10px, 20px)</code> сдвигает, <code>rotate(45deg)</code> поворачивает, <code>scale(1.1)</code> увеличивает. Элемент меняется только визуально: соседи не сдвигаются, место в потоке остаётся прежним. Поэтому transform удобен для эффектов при наведении. Приём из вебинаров: <code>top: 50%; transform: translateY(-50%)</code> ставит элемент ровно по центру по вертикали.</p>
+<h3 id="pf-keyframes">@keyframes — анимация</h3>
+<pre><code>@keyframes pulse {
+  from { transform: scale(1); }
+  to   { transform: scale(1.1); }
+}
+
+.badge {
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge { animation: none; }
+}</code></pre>
+<p>В <code>animation</code> по порядку: имя, длительность, функция времени, число повторов (<code>infinite</code> — бесконечно), направление (<code>alternate</code> — туда и обратно). Медиазапрос <code>prefers-reduced-motion</code> выключает анимацию тем, кто попросил в настройках системы поменьше движения. Подробнее об анимациях — в уроке <a href="/lessons/eventloop-animation#el-css-anim">Event Loop и анимации</a>.</p>
+</section>

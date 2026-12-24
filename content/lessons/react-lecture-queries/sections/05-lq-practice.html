@@ -69,4 +69,62 @@ export function BookDetails({ id }: { id: number | null }) {
 <p>Мутация говорит «я испортила Books», и запрос списка с тегом Books уходит заново, как после добавления. Хук появится сам: <code>useDeleteBookMutation</code>. Этот фрагмент повторяет проверенную мутацию <code>addBook</code> и отдельно не запускался.</p>
 </div></details>
 </article>
+<h3 id="lq-exam3-step">Шаг к контрольной: Данные с сервера: useQuery</h3>
+<div class="note"><p>За курс вы шаг за шагом собираете одно приложение — <a href="/lessons/react-shelf-project">контрольную «Книжная полка» на React</a>: список книг с сервера, поиск в адресе, избранное, страница книги, форма в модальном окне, ленивая загрузка и сценарные тесты. Это отдельно от Task 1–8: там у вас свои требования, а здесь — короткие шаги на тему каждого урока.</p></div>
+<article class="task" id="lq-exam-6" data-task="react-lecture-queries/lq-exam-6">
+<h4>Шаг 6. Данные с сервера: useQuery <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Замените константу книг на запрос к серверу. Все запросы — в одном файле <code>api.ts</code> с общей функцией <code>request</code>, которая бросает ошибку на ответ не 2xx. Список загружается через <code>useQuery</code> с ключом <code>['books']</code>, страница книги — с ключом <code>['books', id]</code>. Пока данных нет — «Загрузка…», при ошибке — сообщение. Учебный сервер: <code>npx json-server db.json</code> с файлом <code>{ "books": [...] }</code>. json-server — маленькая программа, которая из JSON-файла делает настоящий REST API: <code>GET /books</code>, <code>GET /books/1</code>, <code>POST /books</code> работают сразу, а новые записи сохраняются в тот же файл. По умолчанию он слушает <code>http://localhost:3000</code>; если там уже Vite или другое приложение, укажите порт: <code>npx json-server db.json --port 3001</code> и поменяйте <code>BASE</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// src/shelf/api.ts
+export type Book = { id: number; title: string; author: string };
+
+const BASE = 'http://localhost:3000'; // адрес json-server
+
+async function request&lt;T&gt;(path: string, init?: RequestInit): Promise&lt;T&gt; {
+  const res = await fetch(`${BASE}${path}`, init);
+  if (!res.ok) throw new Error(`Статус ${res.status}`);
+  return res.json() as Promise&lt;T&gt;;
+}
+
+export const api = {
+  list: () =&gt; request&lt;Book[]&gt;('/books'),
+  one: (id: number) =&gt; request&lt;Book&gt;(`/books/${id}`),
+  add: (book: Omit&lt;Book, 'id'&gt;) =&gt;
+    request&lt;Book&gt;('/books', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(book),
+    }),
+};</code></pre><pre><code>// src/shelf/BookPage.tsx
+import { useQuery } from '@tanstack/react-query';
+import { useParams } from 'react-router';
+import { api } from './api';
+import { useFavorites } from './favorites';
+
+export default function BookPage() {
+  const id = Number(useParams().id);
+  const { ids, toggle } = useFavorites();
+  const { data, isPending, isError } = useQuery({
+    queryKey: ['books', id],
+    queryFn: () =&gt; api.one(id),
+  });
+
+  if (isPending) return &lt;p&gt;Загрузка…&lt;/p&gt;;
+  if (isError) return &lt;p role="alert"&gt;Книга не найдена&lt;/p&gt;;
+
+  const favorite = ids.includes(id);
+  return (
+    &lt;article&gt;
+      &lt;h2&gt;{data.title}&lt;/h2&gt;
+      &lt;p&gt;{data.author}&lt;/p&gt;
+      &lt;button type="button" aria-pressed={favorite} onClick={() =&gt; toggle(id)}&gt;
+        В избранное
+      &lt;/button&gt;
+    &lt;/article&gt;
+  );
+}</code></pre><p>TanStack Query узнаёт об ошибке только по брошенному исключению, а <code>fetch</code> на ответ 404 исключение не бросает — поэтому проверка <code>response.ok</code> в <code>request</code> обязательна. Ключ <code>['books', id]</code> даёт каждой книге свою запись в кеше: открыли книгу второй раз — она показывается мгновенно, а свежие данные подтягиваются в фоне. <code>Omit&lt;Book, 'id'&gt;</code> — книга без <code>id</code>: его назначает сервер.</p>
+<div class="note"><p><b>Проверка ошибки.</b> Остановите json-server и обновите страницу: «Загрузка…» провисит несколько секунд, прежде чем появится сообщение об ошибке. Это не зависание: TanStack Query по умолчанию повторяет упавший запрос 3 раза с растущей паузой (<code>retry: 3</code>). Чтобы увидеть ошибку сразу, на время проверки передайте в <code>useQuery</code> опцию <code>retry: false</code>.</p></div>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

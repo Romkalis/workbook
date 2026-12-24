@@ -127,4 +127,28 @@ export async function processWithBudget&lt;T&gt;(
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="el-lecture-order">Из лекции: как считать порядок на бумаге</h3>
+<p>В <a href="https://www.youtube.com/watch?v=EBKPtN7sjYc">лекции RS School «Async JS»</a> лектор даёт два правила, на которых чаще всего ошибаются.</p>
+<p><b>Код в executor синхронный.</b> Функция, которую передают в <code>new Promise(...)</code>, выполняется сразу, в том же синхронном куске, хотя «стоит внутри промиса». Асинхронным будет только то, что внутри <code>then</code>.</p>
+<p><b>Цепочка — одна микрозадача за раз.</b> <code>p.then(a).then(b)</code> не кладёт в очередь обе функции сразу. Сначала в очереди только <code>a</code>. Когда <code>a</code> выполнится, она поставит <code>b</code> в конец очереди. Поэтому две цепочки чередуются:</p>
+<pre><code>Promise.resolve().then(() =&gt; console.log(1)).then(() =&gt; console.log(2));
+Promise.resolve().then(() =&gt; console.log(3)).then(() =&gt; console.log(4));
+// 1 3 2 4</code></pre>
+<p>Совет лектора — записывать каждую цепочку как одну строку в очереди микрозадач и сдвигать её, когда очередное звено выполнилось. И третье: если промис разрешается внутри <code>setTimeout</code>, его микрозадача появится только после того, как сработает таймер. Задача порождает микрозадачу, а не наоборот.</p>
+<article class="task" id="el-t-lecture-order" data-task="eventloop-animation/el-t-lecture-order">
+<h4>Задача. Порядок из лекции <span class="lvl">★★☆ практика</span></h4>
+<pre><code>console.log('start');
+setTimeout(() =&gt; console.log('timeout'), 0);
+new Promise((resolve) =&gt; {
+  console.log('executor');
+  setTimeout(resolve, 10);
+}).then(() =&gt; console.log('resolved'));
+Promise.resolve().then(() =&gt; console.log('micro'));
+queueMicrotask(() =&gt; console.log('qm'));
+console.log('end');</code></pre><p>В каком порядке будут строки?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>start executor end micro qm timeout resolved</code>. Проверено в Node 24.</p><ol><li>Синхронно: <code>start</code>, затем executor печатает <code>executor</code> и ставит таймер на 10 мс, затем <code>end</code>.</li><li>Стек пуст — выполняются микрозадачи по порядку постановки: <code>micro</code>, <code>qm</code>. Промис из executor ещё не разрешён, его <code>then</code> ждёт.</li><li>Задача таймера на 0 мс: <code>timeout</code>.</li><li>Через 10 мс задача таймера вызывает <code>resolve</code>, и это ставит микрозадачу <code>resolved</code>.</li></ol>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

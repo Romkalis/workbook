@@ -83,4 +83,32 @@ export function xhrJson(url: string, Xhr: new () =&gt; XhrLike = XMLHttpRequest 
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="as-exam2-step">Шаг к контрольной: Поиск книг: searchBooks</h3>
+<div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
+<article class="task" id="as-exam-4" data-task="async-js/as-exam-4">
+<h4>Шаг 4. Поиск книг: searchBooks <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Откройте в браузере <a href="https://openlibrary.org/search.json?q=булгаков&amp;limit=2">openlibrary.org/search.json?q=булгаков&amp;limit=2</a> и посмотрите на ответ: <code>numFound</code> и массив <code>docs</code>. Ключ API не нужен, CORS разрешён для всех сайтов.</p><p>Создайте <code>src/api.js</code>:</p><ul><li><code>toBook(doc)</code> — переводит элемент <code>docs</code> в нашу книгу: <code>id</code> из <code>key</code> без <code>/works/</code>, <code>authors</code> из <code>author_name</code> (или пустой массив), <code>year</code> из <code>first_publish_year</code>, <code>coverId</code> из <code>cover_i</code>;</li><li><code>async searchBooks(query)</code> — проверяет запрос через <code>validateQuery</code>, запрашивает <code>https://openlibrary.org/search.json?q=...&amp;limit=12</code>, при ответе не 2xx бросает <code>HttpError</code>, возвращает <code>{ books, total }</code>.</li></ul><p>Временно выведите результат в консоль из <code>main.js</code>: <code>console.log(await searchBooks('булгаков'))</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>import { HttpError, validateQuery } from './errors.js';
+
+export function toBook(doc) {
+  return {
+    id: doc.key.replace('/works/', ''),
+    title: doc.title,
+    authors: doc.author_name ?? [],
+    year: doc.first_publish_year,
+    coverId: doc.cover_i,
+  };
+}
+
+export async function searchBooks(query) {
+  const q = encodeURIComponent(validateQuery(query));
+  const response = await fetch(`https://openlibrary.org/search.json?q=${q}&amp;limit=12`);
+  if (!response.ok) throw new HttpError(response.status);
+  const data = await response.json();
+  return { books: data.docs.map(toBook), total: data.numFound };
+}</code></pre><p><code>toBook</code> — граница между чужим форматом и нашим: если Open Library переименует поле, править придётся одну функцию. <code>encodeURIComponent</code> обязателен: без него запрос <code>C&amp;A</code> превратился бы в два параметра. В шаге 9 адрес будем собирать через <code>URLSearchParams</code>, а в шаге 10 — отменять старые запросы.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

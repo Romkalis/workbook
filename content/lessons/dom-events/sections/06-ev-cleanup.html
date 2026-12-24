@@ -76,4 +76,25 @@ export function emitCartChange(from: EventTarget, count: number): void {
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="ev-exam4-step">Шаг к контрольной: Кнопки «В корзину» через делегирование</h3>
+<div class="note"><p>Треки «Frontend» и «Backend» вместе складываются в одну работу — <a href="/lessons/fullstack-exam">контрольную «Магазин: shop-web и shop-api»</a>. Четыре шага в уроках фронтенда собирают витрину, четыре шага в уроках серверной части — API с проверкой данных и входом. Каждый шаг небольшой и опирается на код урока.</p></div>
+<article class="task" id="ev-exam-2" data-task="dom-events/ev-exam-2">
+<h4>Шаг 2. Кнопки «В корзину» через делегирование <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Повесьте <b>один</b> обработчик на весь список товаров, а не на каждую кнопку. Функция <code>listenAddButtons(list, onAdd, signal)</code> вызывает <code>onAdd(id)</code> при клике по кнопке «В корзину» любой карточки — в том числе добавленной позже. Клик по названию товара ничего не делает. Через <code>AbortController</code> обработчик снимается одним вызовом <code>abort()</code>. Функцию положите в <code>src/cart.ts</code> и экспортируйте: в шаге 3 рядом с ней появится стор корзины.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// Один обработчик на весь список: кнопки внутри карточек могут появляться и исчезать.
+export function listenAddButtons(list: HTMLElement, onAdd: (id: string) =&gt; void, signal?: AbortSignal) {
+  list.addEventListener(
+    'click',
+    (event) =&gt; {
+      const button = (event.target as Element).closest&lt;HTMLButtonElement&gt;('button[data-action="add"]');
+      const id = button?.closest&lt;HTMLElement&gt;('[data-id]')?.dataset.id;
+      if (id) onAdd(id);
+    },
+    { signal },
+  );
+}</code></pre><p><code>closest</code> поднимается от места клика к ближайшему подходящему предку: кликнули по тексту внутри кнопки — всё равно найдём кнопку. Опция <code>signal</code> снимает обработчик, когда контроллер отменён, — не нужно хранить ссылку на функцию для <code>removeEventListener</code>. Подробно о всплытии — в <a href="/lessons/dom-events#ev-delegation">разделе о делегировании</a>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

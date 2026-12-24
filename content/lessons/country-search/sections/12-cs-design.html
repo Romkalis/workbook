@@ -38,4 +38,35 @@ mapCountryResponse — O(L), L — число языков...
 <details class="q"><summary>Почему fetch не попадает в catch при ответе 500?</summary><p>Промис fetch отклоняется только при сетевом сбое или отмене. Любой полученный ответ, даже 500, — успех на уровне сети. Статус проверяют через <code>response.ok</code>.</p></details>
 <details class="q"><summary>Чем отличается отмена от таймаута в catch?</summary><p>Оба приходят как <code>DOMException</code>, но с разным <code>name</code>: <code>AbortError</code> — наша отмена, её молча пропускаем; <code>TimeoutError</code> — сервер не ответил, это ошибка для пользователя.</p></details>
 <details class="q"><summary>Зачем мок fetch в тесте гонки слушает signal?</summary><p>Иначе тест не отличит настоящую отмену от игнорирования ответа флагом. Мок, который отклоняется при <code>abort()</code>, проверяет, что приложение действительно отменило запрос.</p></details>
+<h3 id="cs-exam2-step">Шаг к контрольной: Отмена устаревшего запроса</h3>
+<div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
+<article class="task" id="cs-exam-10" data-task="country-search/cs-exam-10">
+<h4>Шаг 10. Отмена устаревшего запроса <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Наберите в поиске «тол», подождите полсекунды и допишите «стой». Если первый ответ придёт позже второго, на экране окажутся результаты по «тол». Это гонка запросов — та же, что в задании Country Search.</p><p>Напишите <code>createSearcher(search = searchBooks)</code>: она возвращает функцию поиска, которая перед каждым новым запросом отменяет предыдущий через <code>AbortController</code>. <code>searchBooks</code> принимает <code>signal</code> в опциях и передаёт его в <code>fetch</code>. В интерфейсе ошибку <code>AbortError</code> игнорируйте — это не сбой, а наша отмена.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>interface SearchOptions {
+  page?: number;
+  signal?: AbortSignal;
+}
+
+export async function searchBooks(query: string, { page = 1, signal }: SearchOptions = {}): Promise&lt;SearchResult&gt; {
+  const url = buildSearchUrl(validateQuery(query), page);
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new HttpError(response.status);
+  const data = (await response.json()) as OpenLibraryResponse;
+  return { books: data.docs.map(toBook), total: data.numFound };
+}
+
+// Каждый новый поиск отменяет предыдущий: старый ответ не перезапишет новый.
+export function createSearcher(search = searchBooks) {
+  let controller: AbortController | undefined;
+  return (query: string, page = 1): Promise&lt;SearchResult&gt; =&gt; {
+    controller?.abort();
+    controller = new AbortController();
+    return search(query, { page, signal: controller.signal });
+  };
+}</code></pre><p>Контроллер живёт в замыкании <code>createSearcher</code>. <code>controller?.abort()</code> отменяет прошлый <code>fetch</code>: его промис отклоняется с <code>DOMException</code> по имени <code>AbortError</code>, и устаревший ответ не попадает на экран. Параметр <code>search</code> по умолчанию — настоящая функция, а в тесте (шаг 19) подставим подделку и проверим, что первый сигнал отменён. В обработчике: <code>if (error instanceof DOMException &amp;&amp; error.name === 'AbortError') return;</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

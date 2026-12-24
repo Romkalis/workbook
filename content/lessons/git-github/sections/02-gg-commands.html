@@ -16,7 +16,22 @@
 <tr><td><code>git restore file</code></td><td>отменить незакоммиченные изменения файла (безвозвратно)</td></tr>
 <tr><td><code>git restore --staged file</code></td><td>убрать файл из индекса, изменения остаются</td></tr>
 </tbody></table></div>
-<p>Файлы, которые никогда не должны попасть в репозиторий (<code>node_modules</code>, сборка, <code>.env</code> с паролями, <code>.DS_Store</code>), перечисляют в файле <code>.gitignore</code>.</p>
+<p>Файлы, которые никогда не должны попасть в репозиторий (<code>node_modules</code>, сборка, <code>.env</code> с паролями, <code>.DS_Store</code>), перечисляют в файле <code>.gitignore</code>. <code>node_modules</code> — папка со скачанными библиотеками (её всегда можно скачать заново), <code>.env</code> — файл с секретами вроде паролей, <code>.DS_Store</code> — служебный файл macOS.</p>
+<pre><code># .gitignore
+log.txt        # один файл
+/dist          # папка в корне проекта
+*.log          # все файлы с окончанием .log
+node_modules/
+.env</code></pre>
+<p>На Windows проводник не даёт создать файл, имя которого начинается с точки, — создайте его в VS Code. Если файл уже попал в коммит, <code>.gitignore</code> его не спрячет: сначала <code>git rm --cached .env</code> (убрать из отслеживания, файл на диске останется), затем коммит.</p>
+<h3 id="gg-add-tricks">Тонкости add и commit</h3>
+<ul>
+<li><code>git add *.html</code> — добавить в индекс только HTML-файлы.</li>
+<li>Если изменить файл после <code>git add</code>, <code>git status</code> покажет его дважды: в «Changes to be committed» (версия на момент add) и в «Changes not staged» (новые правки). Индекс хранит снимок, а не ссылку на файл — добавьте ещё раз.</li>
+<li><code>git commit -am "..."</code> — добавить <em>все изменённые</em> отслеживаемые файлы и закоммитить. Новые файлы он не берёт: мы проверили — созданный <code>new.css</code> остался неотслеживаемым.</li>
+<li><code>git clone адрес</code> сам создаёт папку с именем репозитория. Не создавайте её заранее, иначе получится папка в папке.</li>
+<li><code>-u</code> в <code>git push -u origin main</code> запоминает связь локальной ветки с удалённой (upstream), и дальше хватает <code>git push</code>. <code>git fetch</code> только скачивает изменения, не трогая ваши файлы; <code>git pull</code> = <code>fetch</code> + слияние.</li>
+</ul>
 <h3 id="gg-convention">Требования RS School к коммитам</h3>
 <p>Модуль требует прочитать <a href="https://rs.school/ru/docs/git-convention">git convention</a> школы. Она основана на <a href="https://www.conventionalcommits.org/ru/">Conventional Commits</a>: сообщение начинается с типа изменения и двоеточия.</p>
 <ul>

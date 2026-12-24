@@ -70,4 +70,27 @@
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="cjo-exam-step">Шаг к контрольной: Итог по месяцам: byMonth</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="cjo-exam-17" data-task="core-js-objects/cjo-exam-17">
+<h4>Шаг 17. Итог по месяцам: byMonth <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Создайте <code>src/dates.js</code> с двумя функциями. <code>monthKey('2026-12-05')</code> возвращает <code>'2026-12'</code>. <code>byMonth(items)</code> возвращает объект «месяц → сумма» с ключами <b>по порядку</b>:</p><pre><code>byMonth(items); // { '2026-11': -500, '2026-12': 8700 }</code></pre><p>Операции в файле могут идти не по порядку, а порядок ключей в объекте — это порядок добавления. Как отсортировать ключи объекта?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export function monthKey(isoDate) {
+  return isoDate.slice(0, 7);
+}
+
+export function byMonth(items) {
+  const result = {};
+  for (const t of items) {
+    const key = monthKey(t.date);
+    result[key] = (result[key] ?? 0) + t.amount;
+  }
+  return Object.fromEntries(
+    Object.entries(result).sort(([a], [b]) =&gt; a.localeCompare(b)),
+  );
+}</code></pre><p>Объект нельзя отсортировать напрямую, поэтому: <code>Object.entries</code> превращает его в массив пар, массив сортируем по ключу, <code>Object.fromEntries</code> собирает объект обратно. Ключи вида <code>2026-12</code> не числа, и движок хранит их в порядке добавления. С ключами-числами (<code>"1"</code>, <code>"2"</code>) было бы иначе: их объект всегда держит по возрастанию.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

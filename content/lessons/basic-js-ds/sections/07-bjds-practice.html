@@ -117,4 +117,32 @@ const height = (n) =&gt; (n ? 1 + Math.max(height(n.left), height(n.right)) : 0)
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="bjds-exam-step">Шаг к контрольной: Отмена последней операции: стек</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="bjds-exam-11" data-task="basic-js-ds/bjds-exam-11">
+<h4>Шаг 11. Отмена последней операции: стек <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Добавьте в <code>Budget</code> метод <code>undo()</code>: он отменяет последнее <b>добавление</b>. Вызвали три раза — отменились три последних добавления в обратном порядке. Если отменять нечего, возвращает <code>false</code>. Подсказка: «последним пришёл — первым ушёл» — это стек.</p><pre><code>const b = new Budget();
+b.add({ date: '2026-12-01', category: 'еда', amount: -100 });
+b.add({ date: '2026-12-01', category: 'кафе', amount: -50 });
+b.undo();  // true
+b.balance; // -100
+b.undo();  // true
+b.undo();  // false</code></pre>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>#history = [];
+
+add(transaction) {
+  const item = { id: this.#nextId++, ...transaction };
+  this.#items.push(item);
+  this.#history.push(item.id); // кладём на вершину стека
+  return item.id;
+}
+
+undo() {
+  const id = this.#history.pop(); // снимаем с вершины
+  return id === undefined ? false : this.remove(id);
+}</code></pre><p>Массив с <code>push</code> и <code>pop</code> — готовый стек, обе операции O(1). В стеке храним только <code>id</code>, а удаление делает уже написанный <code>remove</code>. Тонкость: если операцию удалили через <code>remove</code>, её <code>id</code> остаётся в стеке, и <code>undo</code> вернёт <code>false</code> на этом месте. Для учебной программы это допустимо; аккуратнее — убирать <code>id</code> из <code>#history</code> и в <code>remove</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

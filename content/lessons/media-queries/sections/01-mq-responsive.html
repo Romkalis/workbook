@@ -13,4 +13,12 @@
 @media (min-width: 768px)  { .cards { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1200px) { .cards { grid-template-columns: repeat(4, 1fr); } }</code></pre>
 <p>Mobile first обычно короче: телефонная раскладка самая простая, и сверху только добавляется. И она заставляет начинать с главного содержимого.</p>
+<h3 id="mq-pixels">CSS-пиксель и хорошая разметка</h3>
+<p><b>CSS-пиксель</b> — не точка экрана, а условная единица. На телефоне с плотным экраном один CSS-пиксель — это 2×2 или 3×3 физических точки (это соотношение называют DPR, device pixel ratio). Поэтому ширина iPhone в CSS — около 390–430 px, хотя физических точек втрое больше. Дробные значения вроде 613.031px в DevTools — нормальное дело.</p>
+<p>Мысль из вебинаров Виктории Ворожун «Friday Live Coding» (<a href="https://www.youtube.com/watch?v=ZAde-IJAHzo">1</a>, <a href="https://www.youtube.com/watch?v=BJENQIX2e2o">2</a>, <a href="https://www.youtube.com/watch?v=fooyYgIuZe8">3</a>, <a href="https://www.youtube.com/watch?v=Qk2UGlFNKPE">4</a>): адаптив простой, если разметка продумана заранее. Если блоки разложены по смыслу и не привязаны к фиксированным размерам, на узком экране их достаточно поставить в колонку.</p>
+<dl class="gloss">
+<dt><code>rem</code></dt><dd>размер относительно шрифта корня страницы (обычно 16 px): <code>1.5rem</code> = 24 px. Подробнее — в <a href="/lessons/css-basics#cssb-units">уроке CSS</a>.</dd>
+<dt><code>vw</code>, <code>dvh</code></dt><dd>1% ширины окна; 1% высоты видимой области с учётом панелей мобильного браузера.</dd>
+<dt><code>fr</code></dt><dd>доля свободного места в Grid, см. <a href="/lessons/css-grid">урок Grid</a>.</dd>
+</dl>
 </section>

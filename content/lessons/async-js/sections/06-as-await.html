@@ -106,4 +106,12 @@ export async function loadProfile(id: string, api: Api) {
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="as-lecture-await">Из лекции: top-level await, thenable и один стиль</h3>
+<ul>
+<li><b><code>await</code> вне функции</b> работает только в модулях: <code>&lt;script type="module"&gt;</code>, файлы <code>.mjs</code> или проект с <code>"type": "module"</code>. Ещё он работает в консоли DevTools. В обычном скрипте это синтаксическая ошибка.</li>
+<li><b>Thenable</b> — любой объект с методом <code>then</code>. <code>await</code> и <code>async</code>-функция обращаются с ним как с промисом: вызывают <code>then</code> и ждут. Так библиотеки до ES2015 работали со своими «промисами». Пример: <code>async function g() { return { then(res) { res(42); } }; }</code> — <code>await g()</code> вернёт <code>42</code>, а не объект.</li>
+<li><b>Один стиль в функции.</b> Совет лектора: не смешивайте внутри одной функции <code>.then()</code> и <code>await</code> — читатель запутается, где ждём, а где нет.</li>
+<li><b>Всегда ставьте <code>catch</code></b>, хотя бы с <code>console.error</code>. Иначе в большом проекте вы увидите только «Uncaught (in promise)» без понятного места. С Node 15 необработанное отклонение завершает процесс (из общих знаний).</li>
+</ul>
+<div class="note"><p><b>Поправки к лекции (из общих знаний).</b> Лектор говорит, что второй аргумент <code>then(ok, fail)</code> «ловит ошибку, но не исключение». На деле <code>fail</code> ловит любое отклонение предыдущего промиса: и <code>reject</code>, и <code>throw</code>. Не ловит он только ошибку, брошенную в самом <code>ok</code> — её поймает следующий <code>.catch</code>. В одном месте лектор оговаривается, что <code>Promise.race</code> ждёт первый <i>успешный</i> промис, — это <code>Promise.any</code>; <code>race</code> берёт первый завершившийся, даже с ошибкой. И <code>async/await</code> не «быстрее промисов по спецификации»: спецификация о скорости ничего не говорит.</p></div>
 </section>

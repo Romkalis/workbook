@@ -83,4 +83,148 @@ p  { margin-top: 20px; }
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<article class="task" id="cssb-t-ladder" data-task="css-basics/cssb-t-ladder">
+<h4>Задача 8. Угадайте цвет <span class="lvl">★☆☆ разминка</span></h4>
+<p>Абзац <code>&lt;p class="text special" id="intro"&gt;</code>. Правила по порядку: <code>.special { color: aqua }</code>, <code>.text { color: brown }</code>, <code>p { color: green }</code>. Какой цвет? Что изменится, если добавить <code>#intro { color: blue }</code> в самый верх файла? А <code>p { color: red !important }</code> в самый низ?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Сначала коричневый: у <code>.special</code> и <code>.text</code> специфичность одинаковая (0,1,0), побеждает нижний — <code>.text</code>; у <code>p</code> она меньше. С <code>#intro</code> — синий, где бы он ни стоял: (1,0,0) сильнее классов, порядок важен только при равной специфичности. С <code>!important</code> — красный.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cssb-t-size" data-task="css-basics/cssb-t-size">
+<h4>Задача 9. Сколько места займёт блок <span class="lvl">★★☆ практика</span></h4>
+<p><code>p { width: 300px; height: 100px; padding: 20px; margin: 10px; border: 2px solid black; }</code>. Какой размер у видимой рамки? Сколько места блок займёт вместе с отступами? Что изменится с <code>box-sizing: border-box</code>?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Рамка: 300 + 20·2 + 2·2 = 344 по ширине, 100 + 40 + 4 = 144 по высоте (проверено в Chrome: 344×144). С внешними отступами — 364×164. С <code>border-box</code> рамка будет ровно 300×100, а под текст останется 256×56.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cssb-exam-4" data-task="css-basics/cssb-exam-4">
+<h4>Шаг 4. Основные стили лендинга <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Подключите к <a href="/lessons/html-basics#htb-exam-3">разметке из шага 3</a> файл <code>style.css</code> и задайте основу <a href="/lessons/layout-exam">лендинга</a>:</p>
+<ul>
+<li><code>box-sizing: border-box</code> для всех, сброс отступов у <code>body</code> и маркеров у списков;</li>
+<li>шрифт, цвет текста и фона страницы, тёмные шапка и подвал;</li>
+<li>первый экран с градиентом и крупным заголовком;</li>
+<li>кнопка-ссылка с отступами, скруглением и цветом при наведении;</li>
+<li>секции шириной не больше 1200 px по центру;</li>
+<li>карточки напитков: белый фон, отступы, скругление, тень; цена выделена.</li>
+</ul>
+<p>Раскладки пока нет: карточки стоят друг под другом — это нормально, flex будет в следующих уроках. Префикс <code>feat</code>, а не <code>style</code>: в Conventional Commits <code>style</code> означает правку оформления кода (отступы, кавычки), а новые CSS-стили — это новая функциональность страницы. Закоммитьте: <code>feat: add base styles</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>/* style.css */
+/* Шаг 4. Основа: сброс, цвета, шрифт, блочная модель */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #2b2118;
+  background: #fbf7f2;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.header,
+.footer {
+  padding: 12px 16px;
+  background: #2b2118;
+  color: #fff;
+}
+
+.header a {
+  color: #fff;
+  text-decoration: none;
+}
+
+.logo {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.hero {
+  padding: 64px 16px;
+  text-align: center;
+  background: linear-gradient(135deg, #8a4b2a, #2b2118);
+  color: #fff;
+}
+
+.hero h1 {
+  margin: 0 0 12px;
+  font-size: 2.5rem;
+}
+
+.button {
+  display: inline-block;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 12px;
+  background: #8a4b2a;
+  color: #fff;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover,
+.button:focus-visible {
+  background: #6e3c22;
+}
+
+.hero .button {
+  background: #fff;
+  color: #2b2118;
+}
+
+.hero .button:hover,
+.hero .button:focus-visible {
+  background: #eee4da;
+}
+
+.section {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 16px;
+}
+
+.card {
+  padding: 20px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+}
+
+.card h3 {
+  margin-top: 0;
+}
+
+.card__price {
+  margin-bottom: 0;
+  font-weight: 700;
+  color: #8a4b2a;
+}
+
+.footer {
+  padding: 24px 16px;
+  text-align: center;
+}</code></pre>
+<p>Обратите внимание: все цвета повторяются по нескольку раз — в уроке про Sass их вынесут в переменные. Классы названы по БЭМ: <code>.card</code> — блок, <code>.card__price</code> — его элемент. <code>max-width</code> вместо <code>width</code> у секции нужен, чтобы на узком экране она сжималась, а не вылезала за край. Все стили шагов контрольной проверены в Chrome.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

@@ -146,4 +146,19 @@ neighbors([[true, false], [false, false]]); // [[0, 1], [1, 1]]</code></pre>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="bjs-exam-step">Шаг к контрольной: Нормализация категорий</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="bjs-exam-12" data-task="basic-js/bjs-exam-12">
+<h4>Шаг 12. Нормализация категорий <span class="lvl">★☆☆ шаг контрольной</span></h4>
+<p>В файле расходов одна и та же категория записана то как <code>"Еда"</code>, то как <code>" еда "</code>. В отчёте это две разные строки. Создайте <code>src/parse.js</code> с функцией <code>normalizeCategory(name)</code>: убрать пробелы по краям, перевести в нижний регистр, а пустую строку заменить на <code>"без категории"</code>.</p><pre><code>normalizeCategory('  Еда ');  // 'еда'
+normalizeCategory('КАФЕ');     // 'кафе'
+normalizeCategory('   ');      // 'без категории'</code></pre>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export function normalizeCategory(name) {
+  const trimmed = name.trim().toLowerCase();
+  return trimmed.length === 0 ? 'без категории' : trimmed;
+}</code></pre><p>Порядок важен: сначала <code>trim</code>, потом проверка длины. Иначе строка из пробелов прошла бы как категория <code>"   "</code>. <code>toLowerCase</code> корректно работает с кириллицей и буквой «Ё».</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

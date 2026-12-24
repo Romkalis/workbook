@@ -4,4 +4,11 @@
 <p>Подробно о каждом шаге внутри браузера — урок <a href="/lessons/how-browsers-work">Как работают браузеры</a> (дополнительная статья модуля <a href="https://web.dev/articles/howbrowserswork">How Browsers Work</a>). Посмотреть все запросы своими глазами можно на вкладке Network в DevTools: урок <a href="/lessons/devtools-basics">Chrome DevTools</a>.</p>
 <h3 id="inf-browsers">Браузеры и движки</h3>
 <p>Браузер = интерфейс + <b>движок отрисовки</b> + <b>JS-движок</b>. Chrome, Edge, Opera, Яндекс Браузер построены на Chromium (движок Blink, JS-движок V8). Safari — WebKit и JavaScriptCore. Firefox — Gecko и SpiderMonkey. Поэтому вёрстку проверяют хотя бы в двух-трёх браузерах разных семейств. Задания RS School проверяются в последней версии Chrome.</p>
+<h3 id="inf-standards">Кто решает, как работает веб</h3>
+<p><b>Движок</b> — часть браузера, которая превращает HTML и CSS в картинку на экране (у Chrome это Blink) и выполняет JavaScript (у Chrome это V8). <b>Chromium</b> — открытый проект, на котором построены Chrome, Edge, Opera и Яндекс Браузер. В <a href="https://www.youtube.com/watch?v=nd2VYxOsOwY">вебинаре «Browsers. IDEs. Web Technologies»</a> (2019) рассказывали, что Blink отделился от движка WebKit (Safari) в 2013 году, а Edge тогда ещё «отставал»: с 2020 года Edge тоже работает на Chromium (из общих знаний).</p>
+<p>Стандарты HTML и DOM пишет организация <b>WHATWG</b> (браузерные компании), стандарты CSS — <b>W3C</b>. В вебинаре говорят про «HTML 5.2 и готовящийся 5.3», но это устарело: с 2019 года есть один постоянно обновляемый HTML Living Standard без номеров версий (из общих знаний). Главное правило стандартов: новая версия не ломает старые сайты.</p>
+<ul>
+<li><a href="https://caniuse.com/">Can I use</a> — проверить, поддерживают ли браузеры тег, свойство или метод. Наберите, например, <code>:has</code>.</li>
+<li><a href="https://gs.statcounter.com/">StatCounter</a> — доли браузеров и устройств. Уже несколько лет с телефонов заходят чаще, чем с компьютеров, поэтому вёрстку проверяют на узком экране в первую очередь.</li>
+</ul>
 </section>

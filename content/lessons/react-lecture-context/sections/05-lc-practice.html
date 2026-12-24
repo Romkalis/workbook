@@ -46,4 +46,32 @@ export function Greeting() {
 <p>Почему приложение падает?</p>
 <details class="q spoiler"><summary>Ответ</summary><div class="a"><p><code>ThemeButton</code> стоит вне провайдера, и <code>useThemeToggle</code> бросает ошибку. Провайдер должен оборачивать <b>всех</b>, кто читает контекст. Обычно его ставят как можно выше, вокруг всего приложения.</p></div></details>
 </article>
+<h3 id="lc-exam3-step">Шаг к контрольной: Избранное через контекст</h3>
+<div class="note"><p>За курс вы шаг за шагом собираете одно приложение — <a href="/lessons/react-shelf-project">контрольную «Книжная полка» на React</a>: список книг с сервера, поиск в адресе, избранное, страница книги, форма в модальном окне, ленивая загрузка и сценарные тесты. Это отдельно от Task 1–8: там у вас свои требования, а здесь — короткие шаги на тему каждого урока.</p></div>
+<article class="task" id="lc-exam-5" data-task="react-lecture-context/lc-exam-5">
+<h4>Шаг 5. Избранное через контекст <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Звёздочка «в избранном» нужна и в списке, и на странице книги. Не передавайте её через пропсы по цепочке. Сделайте <code>favorites.tsx</code>: контекст со списком id избранных книг и функцией <code>toggle(id)</code>, компонент <code>FavoritesProvider</code> и хук <code>useFavorites()</code>, который бросает понятную ошибку, если провайдер забыли.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// src/shelf/favorites.tsx
+import { createContext, use, useState, type ReactNode } from 'react';
+
+type Favorites = { ids: number[]; toggle: (id: number) =&gt; void };
+
+const FavoritesContext = createContext&lt;Favorites | null&gt;(null);
+
+export function FavoritesProvider({ children }: { children: ReactNode }) {
+  const [ids, setIds] = useState&lt;number[]&gt;([]);
+  const toggle = (id: number) =&gt;
+    setIds((prev) =&gt; (prev.includes(id) ? prev.filter((x) =&gt; x !== id) : [...prev, id]));
+  return &lt;FavoritesContext value={{ ids, toggle }}&gt;{children}&lt;/FavoritesContext&gt;;
+}
+
+export function useFavorites() {
+  const value = use(FavoritesContext);
+  if (!value) throw new Error('useFavorites нужен FavoritesProvider');
+  return value;
+}</code></pre><p>В React 19 провайдером служит сам контекст: <code>&lt;FavoritesContext value={...}&gt;</code> вместо <code>.Provider</code>, а читать его можно через <code>use</code>. Значение по умолчанию <code>null</code> позволяет хуку понять, что провайдера нет, и сказать об этом сразу, а не упасть позже с непонятным «Cannot read properties of null» при первом обращении к <code>ids</code>. Избранное — клиентское состояние: на сервере его нет, поэтому оно живёт в контексте, а не в кеше запросов.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

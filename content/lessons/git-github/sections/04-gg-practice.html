@@ -70,4 +70,67 @@ git push -u origin main</code></pre>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<article class="task" id="gg-t-index" data-task="git-github/gg-t-index">
+<h4>Задача 8. Индекс хранит снимок <span class="lvl">★★☆ практика</span></h4>
+<p>В новой папке: <code>git init</code>, создайте <code>index.html</code> и <code>app.js</code>. Выполните <code>git add *.html</code> и <code>git status</code>. Допишите что-нибудь в <code>index.html</code> и снова <code>git status</code>. Что вы видите и почему?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>$ git add *.html
+$ git status --short
+A  index.html
+?? app.js
+$ echo "&lt;p&gt;" &gt; index.html
+$ git status --short
+AM index.html
+?? app.js</code></pre>
+<p><code>A</code> — файл в индексе, <code>M</code> во второй колонке — изменён после добавления, <code>??</code> — не отслеживается. В индексе лежит версия на момент <code>add</code>, новые правки нужно добавить ещё раз. Вывод проверен на git 2.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="gg-t-ignore" data-task="git-github/gg-t-ignore">
+<h4>Задача 9. .gitignore и случайно закоммиченный секрет <span class="lvl">★★☆ практика</span></h4>
+<p>Создайте <code>log.txt</code>, папки <code>dir1</code> и <code>dir2</code> с файлами внутри. Сделайте так, чтобы в репозиторий не попали <code>log.txt</code> и вся <code>dir2</code>. Потом закоммитьте файл <code>.env</code> «по ошибке» и уберите его из отслеживания, не удаляя с диска.</p>
+<p class="why"><b>Зачем:</b> «ой, я закоммитил node_modules» — одна из самых частых проблем первого CV.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>$ printf "log.txt\n/dir2\n" &gt; .gitignore
+$ git add .
+$ git status --short
+A  .gitignore
+A  dir1/a.js
+
+$ git add .env &amp;&amp; git commit -m "oops"
+$ echo ".env" &gt;&gt; .gitignore
+$ git rm --cached .env
+$ git commit -am "chore: stop tracking .env"
+$ git ls-files
+.gitignore
+app.js
+dir1/a.js
+index.html</code></pre>
+<p><code>.env</code> остался на диске, но Git его больше не отслеживает. Важно: в истории (в коммите «oops») файл остался. Если там был настоящий пароль — его нужно сменить. Команды прогнаны в тестовом репозитории.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="gg-t-vim" data-task="git-github/gg-t-vim">
+<h4>Задача 10. Выйти из Vim <span class="lvl">★☆☆ разминка</span></h4>
+<p>Сделайте <code>git commit</code> без <code>-m</code>. Напишите сообщение в открывшемся редакторе и сохраните коммит. Потом настройте VS Code редактором по умолчанию.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>В Vim: <code>i</code> (режим ввода), текст сообщения, Esc, <code>:wq</code>, Enter. Если передумали коммитить — Esc, <code>:q!</code>, Enter: коммит отменится, потому что сообщение пустое. Настройка: <code>git config --global core.editor "code --wait"</code> — теперь сообщение откроется во вкладке VS Code, а коммит создастся, когда вы её закроете.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="gg-exam-2" data-task="git-github/gg-exam-2">
+<h4>Шаг 2. Лендинг под Git и на GitHub Pages <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Папку <code>coffee-landing</code> из <a href="/lessons/internet-fundamentals#inf-exam-1">шага 1</a> сделайте репозиторием, создайте <code>.gitignore</code> с <code>.DS_Store</code> и <code>.vscode/</code>, сделайте первый коммит по соглашению RS School, отправьте на GitHub и включите GitHub Pages. Ссылка на сайт понадобится при сдаче <a href="/lessons/layout-exam">контрольной</a>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>cd coffee-landing
+git init -b main
+printf ".DS_Store\n.vscode/\n" &gt; .gitignore
+git add .
+git commit -m "init: start coffee landing"
+git remote add origin git@github.com:ВАШ_ЛОГИН/coffee-landing.git
+git push -u origin main</code></pre>
+<p>GitHub: Settings → Pages → Branch: <code>main</code>, папка <code>/ (root)</code> → Save. Через минуту сайт откроется по адресу <code>https://ВАШ_ЛОГИН.github.io/coffee-landing/</code>. Дальше после каждого шага контрольной делайте отдельный коммит: <code>feat: add menu section</code>, <code>style: add flex header</code> и так далее.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

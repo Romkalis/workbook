@@ -119,4 +119,14 @@ test('сообщение называет неверное значение', ()
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="ti-lecture-matchers">Ещё матчеры из лекций</h3>
+<div class="tbl"><table><thead><tr><th>Что проверяем</th><th>Матчер</th><th>Пример</th></tr></thead><tbody>
+<tr><td>дробные числа</td><td><code>toBeCloseTo</code></td><td><code>expect(0.1 + 0.2).toBeCloseTo(0.3)</code> — с <code>toBe</code> тест упадёт, потому что сумма равна <code>0.30000000000000004</code></td></tr>
+<tr><td>текст по шаблону</td><td><code>toMatch</code></td><td><code>expect(msg).toMatch(/^Ошибка/)</code>, строка — поиск подстроки</td></tr>
+<tr><td>элемент в массиве</td><td><code>toContain</code>, <code>not.toContain</code></td><td><code>expect(codes).not.toContain('XX')</code></td></tr>
+<tr><td>ошибка</td><td><code>toThrow</code></td><td>без аргумента — любая; строка — подстрока сообщения; регулярное выражение; класс: <code>toThrow(TypeError)</code></td></tr>
+<tr><td>порядок вызовов заглушки</td><td><code>toHaveBeenNthCalledWith</code></td><td><code>expect(log).toHaveBeenNthCalledWith(1, 'first')</code> — упадёт, если вызовы шли в другом порядке, хотя число совпадает</td></tr>
+</tbody></table></div>
+<div class="warn"><p><b><code>expect.any(Number)</code> ослабляет тест.</b> В <a href="https://www.youtube.com/watch?v=LZ7kQ7fTwfA">лекция RS School «Unit tests»</a> спикер показывает ловушку: <code>expect(obj).toEqual({ createdAt: expect.any(Number), updatedAt: expect.any(Number) })</code> пройдёт, даже если вы перепутали поля местами. Лучше зафиксировать время (фальшивые таймеры) и проверить точные значения. Та же беда с <code>toBeDefined</code>: он почти ничего не сообщает о результате.</p></div>
+<p>Примеры проверены в Vitest 5: его API совпадает с Jest, только вместо <code>jest.fn()</code> пишется <code>vi.fn()</code>, вместо <code>jest.useFakeTimers()</code> — <code>vi.useFakeTimers()</code>.</p>
 </section>

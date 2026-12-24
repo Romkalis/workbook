@@ -1,0 +1,96 @@
+<section id="cjd-practice">
+<h2>Задачи для тренировки</h2>
+<p>Короткие задачи перед модулем. Все решения проверены в Node.js 24.</p>
+<article class="task" id="cjd-t-age" data-task="core-js-dates/cjd-t-age">
+<h4>Задача 1. Сколько лет <span class="lvl">★☆☆ разминка</span></h4>
+<p>Напишите <code>age(birth, today)</code> — полных лет на дату <code>today</code>. Обе даты — объекты <code>Date</code>, созданные из строк <code>ГГГГ-ММ-ДД</code>.</p><pre><code>age(new Date('2000-12-25'), new Date('2026-12-24')); // 25 — день рождения завтра
+age(new Date('2000-12-24'), new Date('2026-12-24')); // 26</code></pre>
+<p class="why"><b>Зачем:</b> сравнение по частям даты встречается в половине задач модуля.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function age(birth, today) {
+  let years = today.getUTCFullYear() - birth.getUTCFullYear();
+  const months = today.getUTCMonth() - birth.getUTCMonth();
+  if (months &lt; 0 || (months === 0 &amp;&amp; today.getUTCDate() &lt; birth.getUTCDate())) {
+    years--;
+  }
+  return years;
+}</code></pre><p>Разница годов даёт ответ, только если день рождения в этом году уже был. Если нет — вычитаем единицу. Методы с <code>UTC</code> нужны потому, что <code>new Date('2000-12-25')</code> создаёт полночь по UTC. В Москве (UTC+3) это 3 часа ночи — день совпадёт. А на западе от Гринвича, например в Нью-Йорке, обычный <code>getDate()</code> вернёт 24: там это ещё вечер предыдущего дня. Подробно — в разделе <a href="#cjd-tz">про часовые пояса</a>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjd-t-newyear" data-task="core-js-dates/cjd-t-newyear">
+<h4>Задача 2. Дней до Нового года <span class="lvl">★☆☆ разминка</span></h4>
+<p><code>daysUntilNewYear(today)</code> возвращает, сколько дней осталось до 1 января следующего года. Для <code>new Date('2026-12-24')</code> ответ 8, для <code>new Date('2026-01-01')</code> — 365.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function daysUntilNewYear(today) {
+  const newYear = Date.UTC(today.getUTCFullYear() + 1, 0, 1);
+  return Math.round((newYear - today.getTime()) / 86_400_000);
+}</code></pre><p>Разница двух дат — миллисекунды, в сутках их 24 × 60 × 60 × 1000 = 86 400 000. <code>Math.round</code> страхует от лишнего часа, если дата создана в местном времени и между ними был переход на летнее время. Месяцы в <code>Date.UTC</code> считаются с нуля, январь — это <code>0</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjd-t-addmonths" data-task="core-js-dates/cjd-t-addmonths">
+<h4>Задача 3. Плюс месяц без сюрпризов <span class="lvl">★★★ с подвохом</span></h4>
+<p>Что выведет этот код?</p><pre><code>const d = new Date(Date.UTC(2026, 0, 31)); // 31 января
+d.setUTCMonth(d.getUTCMonth() + 1);
+console.log(d.toISOString().slice(0, 10));</code></pre><p>Затем напишите <code>addMonths(date, n)</code>, которая в таком случае даёт последний день месяца: 31 января + 1 месяц = 28 февраля (29-е в високосный год).</p>
+<p class="why"><b>Зачем:</b> такой перенос даты — частый баг в реальных календарях и подписках.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Выведет <code>2026-03-03</code>. Дата «31 февраля» не существует, и <code>Date</code> молча переносит лишние три дня на март.</p><pre><code>function addMonths(date, n) {
+  const result = new Date(date);
+  const day = result.getUTCDate();
+  result.setUTCDate(1);                         // сначала уходим на 1-е число
+  result.setUTCMonth(result.getUTCMonth() + n); // теперь переполнения нет
+  const lastDay = new Date(Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0)).getUTCDate();
+  result.setUTCDate(Math.min(day, lastDay));
+  return result;
+}
+addMonths(new Date('2026-01-31'), 1); // 2026-02-28
+addMonths(new Date('2024-01-31'), 1); // 2024-02-29</code></pre><p>Нулевой день месяца — последний день предыдущего, тот же приём, что в <a href="#cjd-days-month">getCountDaysInMonth</a>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="cjd-t-locale" data-task="core-js-dates/cjd-t-locale">
+<h4>Задача 4. Дата по-русски <span class="lvl">★★☆ практика</span></h4>
+<p>Получите строку <code>"24 декабря 2026 г."</code> из <code>new Date('2026-12-24')</code> одним вызовом, без массива названий месяцев.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>new Date('2026-12-24').toLocaleDateString('ru-RU', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+}); // '24 декабря 2026 г.' </code></pre><p>Месяц стоит сразу в родительном падеже — браузер и Node знают правила языка. <code>timeZone: 'UTC'</code> не даёт дате съехать на день в поясах западнее Гринвича. Тот же метод решает <a href="#cjd-format">задачу 8 модуля</a>, только с локалью <code>en-US</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<h3 id="cjd-exam-step">Шаг к контрольной: Настоящая дата и последние n дней</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="cjd-exam-21" data-task="core-js-dates/cjd-exam-21">
+<h4>Шаг 21. Настоящая дата и последние n дней <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Регулярное выражение из шага 16 пропустит <code>2026-02-31</code>. Проверьте: <code>Date.parse('2026-02-31')</code> вернёт не <code>NaN</code>, а число — движок молча перенесёт дату на 3 марта. Напишите <code>isRealDate(text)</code>, которая ловит такие даты, и используйте её в <code>validateTransaction</code>.</p><p>Вторая функция в <code>dates.js</code> — <code>lastDays(items, n, today)</code>: операции за последние <code>n</code> дней, включая <code>today</code> (строка <code>ГГГГ-ММ-ДД</code>).</p><pre><code>isRealDate('2026-02-28'); // true
+isRealDate('2026-02-31'); // false
+isRealDate('2026-1-5');   // false
+lastDays(items, 3, '2026-12-02').length; // операции с 30.11 по 02.12</code></pre>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// Date.parse('2026-02-31') не даёт NaN, а молча переносит дату на 3 марта.
+// Поэтому сверяем: дата после разбора и обратного вывода должна совпасть с исходной.
+export function isRealDate(text) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const time = Date.parse(text);
+  return (
+    !Number.isNaN(time) &amp;&amp; new Date(time).toISOString().slice(0, 10) === text
+  );
+}
+
+// Последние n дней, включая сегодняшний. Считаем в UTC, чтобы часовой пояс не сдвигал даты.
+export function lastDays(items, n, today) {
+  const end = new Date(`${today}T00:00:00Z`);
+  const start = new Date(end);
+  start.setUTCDate(end.getUTCDate() - (n - 1));
+  const from = start.toISOString().slice(0, 10);
+  return items.filter((t) =&gt; t.date &gt;= from &amp;&amp; t.date &lt;= today);
+}</code></pre><p>Идея <code>isRealDate</code>: разобрать строку в дату и вывести обратно. Несуществующая дата «переедет» и не совпадёт с исходной. <code>toISOString</code> всегда выводит UTC, а строка <code>ГГГГ-ММ-ДД</code> разбирается тоже как UTC — поэтому часовой пояс компьютера не влияет.</p><p>В <code>lastDays</code> вычитаем <code>n - 1</code> дней через <code>setUTCDate</code>: он сам перейдёт через границу месяца и года (1 января минус день — 31 декабря). Обычный <code>setDate</code> работал бы в местном времени, и в день перевода часов результат мог бы съехать.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>

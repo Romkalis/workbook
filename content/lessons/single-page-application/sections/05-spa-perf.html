@@ -43,4 +43,202 @@
 </article>
 <h3 id="spa-markup">Создание разметки на JS</h3>
 <p>Без фреймворка разметку собирают через <code>document.createElement</code> или <code>&lt;template&gt;</code>. Удобна маленькая функция-помощник <code>el(tag, props, ...children)</code>, которая создаёт элемент, ставит свойства и добавляет детей; её вариант есть в дополнительных материалах модуля. Данные вставляются как текст, а не через <code>innerHTML</code> — см. урок <a href="/lessons/dom-basics">DOM</a> и <a href="/lessons/web-security#sec-xss-defense">Web Security</a>.</p>
+<h3 id="spa-exam2-step">Шаг к контрольной: Роутер на hash</h3>
+<div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
+<article class="task" id="spa-exam-14" data-task="single-page-application/spa-exam-14">
+<h4>Шаг 14. Роутер на hash <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Три экрана — поиск, полка и страница книги — переключаются без перезагрузки. Напишите <code>src/router.ts</code>:</p><ul><li><code>parseRoute(hash)</code> превращает <code>#/search?q=вий</code>, <code>#/shelf</code>, <code>#/book/OL123W</code> в объект <code>Route</code> из шага 8; всё остальное — <code>not-found</code>;</li><li><code>startRouter(onRoute)</code> слушает <code>hashchange</code> и сразу вызывает <code>onRoute</code> для текущего адреса.</li></ul><p>Активная ссылка в навигации получает <code>aria-current="page"</code>. Запрос поиска пишется в адрес через <code>history.replaceState</code>, чтобы ссылкой на результаты можно было поделиться, а кнопка «Назад» не проходила по каждой букве.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export type Route =
+  | { name: 'search'; query: string }
+  | { name: 'shelf' }
+  | { name: 'book'; id: string }
+  | { name: 'not-found' };
+
+export function parseRoute(hash: string): Route {
+  const [path = '', queryString = ''] = hash.replace(/^#/, '').split('?');
+  const parts = path.split('/').filter(Boolean);
+  if (parts.length === 0 || (parts[0] === 'search' &amp;&amp; parts.length === 1)) {
+    return { name: 'search', query: new URLSearchParams(queryString).get('q') ?? '' };
+  }
+  if (parts[0] === 'shelf' &amp;&amp; parts.length === 1) return { name: 'shelf' };
+  if (parts[0] === 'book' &amp;&amp; parts.length === 2 &amp;&amp; /^OL\d+W$/.test(parts[1])) {
+    return { name: 'book', id: parts[1] };
+  }
+  return { name: 'not-found' };
+}
+
+export function startRouter(onRoute: (route: Route) =&gt; void): () =&gt; void {
+  const handler = () =&gt; onRoute(parseRoute(location.hash));
+  window.addEventListener('hashchange', handler);
+  handler();
+  return () =&gt; window.removeEventListener('hashchange', handler);
+}</code></pre><p>Hash-роутер не требует настройки сервера: всё после <code>#</code> браузер не отправляет на сервер, и GitHub Pages всегда отдаёт один <code>index.html</code>. С History API (<code>/book/OL1W</code> без решётки) прямой заход по ссылке дал бы 404 на Pages. Регулярное выражение <code>/^OL\d+W$/</code> отсекает мусор в адресе — строка из URL тоже недоверенные данные. <code>replaceState</code> меняет адрес без новой записи в истории, <code>pushState</code> — с новой.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="spa-exam-14b" data-task="single-page-application/spa-exam-14b">
+<h4>Шаг 14б. Собрать экраны в main.ts <span class="lvl">★★★ шаг контрольной</span></h4>
+<p>Все части готовы — соберите из них приложение. В <code>main.ts</code>:</p><ul><li>создайте полку из хранилища и подпишите сохранение;</li><li>для каждого маршрута напишите функцию-экран: <code>renderSearch(query)</code> (поле, заглушки, результаты, «Ничего не нашлось», ошибки), <code>renderShelf()</code> (фильтры из шага 16 можно добавить позже), <code>renderBook(id)</code> (книга с полки или из последнего поиска, иначе «Книга не найдена»), «Страница не найдена»;</li><li>запустите <code>startRouter(render)</code>;</li><li>при изменении полки перерисуйте текущий экран, а на экране поиска — только кнопки карточек, чтобы не сбросить поле ввода.</li></ul>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>import './style.css';
+import { createSearcher } from './api.ts';
+import { debounce } from './debounce.ts';
+import { errorMessage } from './errors.ts';
+import { startRouter, type Route } from './router.ts';
+import { Shelf } from './shelf.ts';
+import { filterByStatus, filterByText, shelfStats, sortBooks, type SortKey, type Status } from './shelf-utils.ts';
+import { loadShelf, saveShelf } from './storage.ts';
+import type { Book, SearchResult } from './types.ts';
+import { el, renderList, renderSkeleton } from './view.ts';
+
+const app = document.querySelector&lt;HTMLElement&gt;('#app')!;
+const status = document.querySelector&lt;HTMLElement&gt;('#status')!;
+
+const shelf = new Shelf(loadShelf());
+shelf.onChange((items) =&gt; {
+  if (!saveShelf(items)) status.textContent = 'Не удалось сохранить полку: хранилище недоступно';
+});
+
+const search = createSearcher();
+const actions = {
+  onToggleShelf: (book: Book) =&gt; (shelf.has(book.id) ? shelf.remove(book.id) : shelf.add(book)),
+  onToggleRead: (id: string) =&gt; shelf.toggleRead(id),
+};
+
+let lastResult: SearchResult | undefined;
+let current: Route = { name: 'not-found' };
+
+function setActiveLink(name: string) {
+  document.querySelectorAll&lt;HTMLAnchorElement&gt;('.nav a').forEach((a) =&gt; {
+    if (a.dataset.route === name) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+}
+
+function renderSearch(query: string) {
+  const form = el('form', 'search');
+  form.role = 'search';
+  const label = el('label', 'visually-hidden', 'Название или автор');
+  label.htmlFor = 'q';
+  const input = el('input', 'search__input');
+  input.id = 'q';
+  input.type = 'search';
+  input.value = query;
+  input.placeholder = 'Название или автор';
+  input.autocomplete = 'off';
+  form.append(label, input);
+  const results = el('div', 'results');
+  app.replaceChildren(el('h1', '', 'Поиск книг'), form, results);
+
+  const run = async (q: string) =&gt; {
+    history.replaceState(null, '', q ? `#/search?q=${encodeURIComponent(q)}` : '#/search');
+    if (q.trim().length &lt; 2) {
+      results.replaceChildren();
+      status.textContent = '';
+      return;
+    }
+    results.replaceChildren(renderSkeleton());
+    status.textContent = 'Ищем…';
+    try {
+      lastResult = await search(q);
+      status.textContent = `Найдено: ${lastResult.total}`;
+      results.replaceChildren(
+        lastResult.books.length ? renderList(lastResult.books, (id) =&gt; shelf.has(id), actions) : el('p', 'empty', 'Ничего не нашлось'),
+      );
+    } catch (error) {
+      if (error instanceof DOMException &amp;&amp; error.name === 'AbortError') return;
+      results.replaceChildren(el('p', 'error', errorMessage(error)));
+      status.textContent = '';
+    }
+  };
+  form.addEventListener('submit', (e) =&gt; e.preventDefault());
+  input.addEventListener('input', debounce(() =&gt; run(input.value), 400));
+  input.focus();
+  if (query) run(query);
+}
+
+let shelfStatus: Status = 'all';
+let shelfSort: SortKey = 'added';
+let shelfText = '';
+
+function renderShelf() {
+  const items = sortBooks(filterByText(filterByStatus(shelf.list(), shelfStatus), shelfText), shelfSort);
+  const stats = shelfStats(shelf.list());
+  const controls = el('div', 'controls');
+  const select = &lt;T extends string&gt;(labelText: string, value: T, options: [T, string][], onChange: (v: T) =&gt; void) =&gt; {
+    const label = el('label', 'control', labelText + ' ');
+    const s = el('select');
+    options.forEach(([v, t]) =&gt; {
+      const o = el('option', '', t);
+      o.value = v;
+      o.selected = v === value;
+      s.append(o);
+    });
+    s.addEventListener('change', () =&gt; onChange(s.value as T));
+    label.append(s);
+    return label;
+  };
+  const filter = el('input', 'search__input');
+  filter.type = 'search';
+  filter.placeholder = 'Фильтр по полке';
+  filter.setAttribute('aria-label', 'Фильтр по полке');
+  filter.value = shelfText;
+  filter.addEventListener('input', debounce(() =&gt; { shelfText = filter.value; renderShelf(); document.querySelector&lt;HTMLInputElement&gt;('.controls input')?.focus(); }, 300));
+  controls.append(
+    filter,
+    select('Показать', shelfStatus, [['all', 'все'], ['unread', 'хочу прочитать'], ['read', 'прочитанные']], (v) =&gt; { shelfStatus = v; renderShelf(); }),
+    select('Сортировка', shelfSort, [['added', 'недавние'], ['title', 'по названию'], ['year', 'по году']], (v) =&gt; { shelfSort = v; renderShelf(); }),
+  );
+  const summary = el('p', 'summary', `На полке ${stats.total}, прочитано ${stats.read}.`);
+  app.replaceChildren(
+    el('h1', '', 'Моя полка'),
+    summary,
+    controls,
+    items.length ? renderList(items, () =&gt; true, actions) : el('p', 'empty', shelf.list().length ? 'Под фильтр ничего не подходит' : 'Полка пуста. Найдите книгу в поиске.'),
+  );
+}
+
+function renderBook(id: string) {
+  const book = shelf.get(id) ?? lastResult?.books.find((b) =&gt; b.id === id);
+  if (!book) {
+    app.replaceChildren(el('h1', '', 'Книга не найдена'), el('p', '', 'Откройте её из поиска или с полки.'));
+    return;
+  }
+  const back = el('a', '', '← назад');
+  back.href = 'javascript:history.back()';
+  back.addEventListener('click', (e) =&gt; { e.preventDefault(); history.back(); });
+  const link = el('a', '', 'Страница на Open Library');
+  link.href = `https://openlibrary.org/works/${book.id}`;
+  link.rel = 'noopener';
+  link.target = '_blank';
+  app.replaceChildren(back, el('h1', '', book.title), renderList([book], (i) =&gt; shelf.has(i), actions), link);
+}
+
+function render(route: Route) {
+  current = route;
+  setActiveLink(route.name);
+  if (route.name === 'search') renderSearch(route.query);
+  else if (route.name === 'shelf') renderShelf();
+  else if (route.name === 'book') renderBook(route.id);
+  else app.replaceChildren(el('h1', '', 'Страница не найдена'));
+}
+
+// Перерисовать полку при изменениях; в поиске — только кнопки на карточках
+shelf.onChange(() =&gt; {
+  if (current.name === 'shelf') renderShelf();
+  else if (current.name === 'book') renderBook(current.id);
+  else document.querySelectorAll&lt;HTMLLIElement&gt;('.results .card').forEach((card) =&gt; {
+    const id = card.querySelector('a')!.getAttribute('href')!.split('/').pop()!;
+    const button = card.querySelector('button')!;
+    const on = shelf.has(id);
+    button.textContent = on ? 'Убрать с полки' : 'На полку';
+    button.setAttribute('aria-pressed', String(on));
+  });
+});
+
+startRouter(render);</code></pre><p>Экран — функция, которая полностью заменяет содержимое <code>#app</code> через <code>replaceChildren</code>. Это проще, чем точечно править старый экран, и почти так же работает React. Исключение — поиск: если перерисовать его целиком при нажатии «На полку», поле потеряет фокус и набранный текст, поэтому там обновляются только кнопки. <code>lastResult</code> хранит последний ответ поиска, чтобы страница книги открылась без нового запроса. Файл длинный — в разделе «Если хочется ещё» контрольной предлагается разнести экраны по модулям.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

@@ -74,4 +74,18 @@ export function buildQuery(form: { q: string; page: number | null }): Query {
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="advanced-exam2-step">Шаг к контрольной: Типобезопасные события и маршруты</h3>
+<div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
+<article class="task" id="advanced-exam-8" data-task="typescript-advanced/advanced-exam-8">
+<h4>Шаг 8. Типобезопасные события и маршруты <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Два места, где пригодятся продвинутые типы.</p><ol><li><b>Карта событий.</b> <code>createEmitter&lt;{ change: ShelfItem[] }&gt;()</code> должен запрещать <code>emit('chnage', ...)</code> с опечаткой и <code>emit('change', 42)</code> с неверными данными. Используйте дженерик <code>Events extends Record&lt;string, unknown&gt;</code>, <code>keyof Events</code> и тип <code>Events[K]</code>.</li><li><b>Маршруты.</b> Опишите тип <code>Route</code> как размеченное объединение (discriminated union): <code>search</code> с полем <code>query</code>, <code>shelf</code>, <code>book</code> с <code>id</code>, <code>not-found</code>. Убедитесь, что внутри <code>if (route.name === 'book')</code> TypeScript знает про <code>route.id</code>, а снаружи — нет.</li></ol>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export type Route =
+  | { name: 'search'; query: string }
+  | { name: 'shelf' }
+  | { name: 'book'; id: string }
+  | { name: 'not-found' };</code></pre><p>В <code>createEmitter</code> (код в шаге 7) <code>K extends keyof Events</code> ограничивает имя события ключами карты, а <code>Events[K]</code> — индексный доступ к типу: для <code>'change'</code> это <code>ShelfItem[]</code>. Тип хранилища слушателей — mapped type <code>{ [K in keyof Events]?: Set&lt;Listener&lt;Events[K]&gt;&gt; }</code>. В объединении <code>Route</code> общее поле <code>name</code> с разными литералами — «дискриминант»: проверка <code>route.name</code> сужает тип. Если позже добавить маршрут и забыть обработать его в <code>switch</code>, проверка с <code>never</code> в ветке <code>default</code> подскажет это на этапе компиляции.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

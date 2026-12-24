@@ -92,4 +92,93 @@ repeat.addEventListener("input", checkMatch);</code></pre>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<article class="task" id="hf-t-outside" data-task="html-form/hf-t-outside">
+<h4>Задача 8. Кнопка за пределами формы <span class="lvl">★☆☆ разминка</span></h4>
+<pre><code>&lt;form id="search" action="/search"&gt;
+  &lt;input name="q" type="search"&gt;
+&lt;/form&gt;
+&lt;button&gt;Найти&lt;/button&gt;</code></pre><p>Почему кнопка ничего не делает? Исправьте, не перенося кнопку.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Кнопка не внутри формы, поэтому не знает, что отправлять. Свяжите её с формой: <code>&lt;button form="search"&gt;Найти&lt;/button&gt;</code>. Проверено в Chrome: без атрибута событие <code>submit</code> не наступает, с атрибутом — наступает.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="hf-t-network" data-task="html-form/hf-t-network">
+<h4>Задача 9. GET и POST в DevTools <span class="lvl">★★☆ практика</span></h4>
+<p>Сделайте форму с полями <code>name</code> и <code>email</code> и <code>method="get"</code>. Отправьте её через Live Server и посмотрите на адресную строку. Поменяйте на <code>method="post"</code> и найдите данные во вкладке Network (щёлкните по запросу → Payload).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>При GET адрес станет вида <code>index.html?name=Anna&amp;email=a%40b.by</code>. При POST адрес не изменится, а данные будут во вкладке Payload запроса. Live Server на POST может ответить ошибкой 405 — это нормально: он умеет только отдавать файлы, а принимать данные должен настоящий сервер. Нам важно увидеть, <em>где</em> лежат данные.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="hf-t-style" data-task="html-form/hf-t-style">
+<h4>Задача 10. Оформите поле <span class="lvl">★☆☆ разминка</span></h4>
+<p>Сделайте поле ввода, у которого шрифт как у страницы, курсор коричневый, подсказка бледная, а у чекбокса рядом — коричневая галочка.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Решение — код из подраздела <a href="#hf-style-fields">«Оформление полей»</a>: <code>font: inherit</code>, <code>caret-color</code>, <code>::placeholder</code> и <code>accent-color</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="hf-exam-5" data-task="html-form/hf-exam-5">
+<h4>Шаг 5. Форма брони столика <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Добавьте в <a href="/lessons/layout-exam">лендинг</a> секцию «Бронь столика» перед <code>&lt;/main&gt;</code>, пункт «Бронь» в меню, а кнопку «Забронировать столик» с шага 3 направьте на эту секцию (<code>href="#booking"</code>). Поля:</p>
+<ul>
+<li>имя — обязательно, минимум 2 символа;</li>
+<li>телефон — обязательно, цифры, пробелы, скобки, дефисы, от 10 символов;</li>
+<li>дата — обязательно;</li>
+<li>число гостей — от 1 до 8, по умолчанию 2;</li>
+<li>пожелания — многострочное поле, необязательно.</li>
+</ul>
+<p>У каждого поля подпись через <code>label</code> и подходящий <code>autocomplete</code>. Ошибка подсвечивается только после ввода. Закоммитьте: <code>feat: add booking form</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>    &lt;section class="section" id="booking"&gt;
+      &lt;h2&gt;Бронь столика&lt;/h2&gt;
+      &lt;form class="form" action="#" method="post"&gt;
+        &lt;label&gt;
+          Имя
+          &lt;input name="name" type="text" autocomplete="name" required minlength="2"&gt;
+        &lt;/label&gt;
+        &lt;label&gt;
+          Телефон
+          &lt;input name="phone" type="tel" autocomplete="tel" required pattern="\+?[0-9\s\-\(\)]{10,}" placeholder="+7 900 000-00-00"&gt;
+        &lt;/label&gt;
+        &lt;label&gt;
+          Дата
+          &lt;input name="date" type="date" required&gt;
+        &lt;/label&gt;
+        &lt;label&gt;
+          Гостей
+          &lt;input name="guests" type="number" min="1" max="8" value="2" required&gt;
+        &lt;/label&gt;
+        &lt;label class="form__wide"&gt;
+          Пожелания
+          &lt;textarea name="comment" rows="3"&gt;&lt;/textarea&gt;
+        &lt;/label&gt;
+        &lt;button class="button form__wide" type="submit"&gt;Отправить&lt;/button&gt;
+      &lt;/form&gt;
+    &lt;/section&gt;</code></pre>
+<p>Скобки в шаблоне телефона экранированы (<code>\(\)</code>) не случайно: браузеры компилируют атрибут <code>pattern</code> с флагом <code>v</code>, а в этом режиме <code>(</code> и <code>)</code> внутри <code>[...]</code> без обратной косой черты — ошибка. С ошибкой в шаблоне браузер молча перестаёт проверять поле, и «абв» проходит. Проверено в Node 24: <code>new RegExp('[()]', 'v')</code> бросает SyntaxError.</p>
+<pre><code>/* добавить в style.css */
+/* Шаг 5. Форма: поля, подписи, подсветка ошибок после ввода */
+.form label {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.form input,
+.form textarea {
+  padding: 10px;
+  border: 1px solid #c9b8a8;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.form input:user-invalid {
+  border-color: #c0392b;
+}</code></pre>
+<p>Подписи сделаны вложением (<code>label</code> обнимает поле) — тогда не нужны <code>id</code> и <code>for</code>. Классы <code>form__wide</code> пока ничего не делают — они понадобятся в шаге про Grid, где форма станет двухколоночной. <code>action="#"</code> — заглушка: настоящего сервера у лендинга нет, форма просто перезагрузит страницу. <code>:user-invalid</code> подсветит поле красным только после того, как человек с ним поработал.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

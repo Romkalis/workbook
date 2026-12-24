@@ -91,4 +91,31 @@
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="jsb-exam-step">Шаг к контрольной: Деньги красиво: formatMoney</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="jsb-exam-1" data-task="js-basics/jsb-exam-1">
+<h4>Шаг 1. Деньги красиво: formatMoney <span class="lvl">★☆☆ шаг контрольной</span></h4>
+<p>Создайте папку <code>budget</code>, в ней файл <code>money.js</code>. Деньги в программе будем хранить <b>в копейках</b>, целым числом: 1234 рубля 50 копеек — это <code>123450</code>. Так сумма никогда не станет <code>0.30000000000000004</code> (почему так бывает, разобрано в <a href="#jsb-math">разделе об арифметике</a>).</p><p>Напишите функцию <code>formatMoney(kopecks)</code>, которая возвращает строку для человека: тысячи отделены пробелом, копейки всегда двумя цифрами, минус для расходов.</p><pre><code>console.log(formatMoney(0));         // '0,00 ₽'
+console.log(formatMoney(5));         // '0,05 ₽'
+console.log(formatMoney(123450));    // '1 234,50 ₽'
+console.log(formatMoney(100000000)); // '1 000 000,00 ₽'
+console.log(formatMoney(-235050));   // '−2 350,50 ₽'</code></pre><p>Запустите файл командой <code>node money.js</code> и сравните вывод. Подсказки: рубли — <code>Math.floor(abs / 100)</code>, копейки — остаток <code>abs % 100</code>. Тысячи удобно отрезать с конца строки по три символа в цикле <code>while</code>.</p><p>Методы, которых ещё не было в уроке: <code>str.slice(-3)</code> — последние три символа строки, <code>str.slice(0, -3)</code> — всё, кроме них; <code>arr.unshift(x)</code> кладёт элемент в начало массива, <code>arr.join(' ')</code> склеивает элементы через пробел; <code>'5'.padStart(2, '0')</code> дописывает слева ноль до длины 2. Строку с подстановкой удобно собирать в обратных кавычках: <code>`${rubles},${kop} ₽`</code> — подробно о них в уроке js-evolution.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function formatMoney(kopecks) {
+  const sign = kopecks &lt; 0 ? '−' : '';
+  const abs = Math.abs(kopecks);
+  const rubles = Math.floor(abs / 100);
+  const rest = abs % 100;
+  const groups = [];
+  let left = String(rubles);
+  while (left.length &gt; 3) {
+    groups.unshift(left.slice(-3));
+    left = left.slice(0, -3);
+  }
+  groups.unshift(left);
+  return `${sign}${groups.join(' ')},${String(rest).padStart(2, '0')} ₽`;
+}</code></pre><p>Для минуса взят типографский знак «−» (U+2212): он той же ширины, что плюс, и цифры в столбце не прыгают. <code>String(rest).padStart(2, '0')</code> дописывает ноль слева: 5 копеек превращаются в <code>05</code>. Слово <code>export</code> пока не нужно — добавим его в шаге 3.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

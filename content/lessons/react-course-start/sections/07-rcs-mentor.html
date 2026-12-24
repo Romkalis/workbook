@@ -5,4 +5,24 @@
 <h3 id="rcs-penalties">Штрафы, общие для всех заданий</h3>
 <div class="tbl"><table><thead><tr><th>За что</th><th>Баллы</th></tr></thead><tbody><tr><td>каждый <code>any</code> или <code>@ts-ignore</code></td><td>−20</td></tr><tr><td>библиотека компонентов (MUI, Ant Design)</td><td>−100</td></tr><tr><td>прямая работа с DOM в компоненте (<code>innerHTML</code>, <code>appendChild</code>)</td><td>−50 за каждую</td></tr><tr><td>нет Playwright-тестов</td><td>−30</td></tr><tr><td>нет <code>CHANGELOG.md</code></td><td>−90</td></tr><tr><td>коммиты после дедлайна</td><td>−40</td></tr></tbody></table></div>
 <div class="note"><b>any приходит незаметно</b><p><code>response.json()</code> возвращает <code>any</code>. Присвойте результат переменной с типом, <code>const data: Recipe = await response.json()</code>, и дальше код типизирован. Но это обещание компилятору, а не проверка: настоящую проверку данных делает схема, см. <a href="/lessons/zod">урок о Zod</a>.</p></div>
+<h3 id="rcs-exam3-step">Шаг к контрольной: Проект и тестовое окружение</h3>
+<div class="note"><p>За курс вы шаг за шагом собираете одно приложение — <a href="/lessons/react-shelf-project">контрольную «Книжная полка» на React</a>: список книг с сервера, поиск в адресе, избранное, страница книги, форма в модальном окне, ленивая загрузка и сценарные тесты. Это отдельно от Task 1–8: там у вас свои требования, а здесь — короткие шаги на тему каждого урока.</p></div>
+<article class="task" id="rcs-exam-1" data-task="react-course-start/rcs-exam-1">
+<h4>Шаг 1. Проект и тестовое окружение <span class="lvl">★☆☆ шаг контрольной</span></h4>
+<p>Создайте проект: <code>npm create vite@latest react-shelf -- --template react-ts</code>. Поставьте зависимости, которые понадобятся за курс: <code>npm i react-router @tanstack/react-query</code> и для тестов <code>npm i -D vitest jsdom @testing-library/react @testing-library/user-event @testing-library/jest-dom</code>.</p><p>Настройте Vitest: окружение jsdom (браузерный DOM внутри Node), файл подготовки с матчерами jest-dom (<code>toBeInTheDocument</code> и другие) и скрипт <code>"test": "vitest run"</code>. Проверка: пустой тест <code>it('работает', () =&gt; expect(1).toBe(1))</code> проходит.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>vitest.config.ts</code>:</p><pre><code>import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  plugins: [react()],
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./src/setup.ts'],
+  },
+});</code></pre><p><code>src/setup.ts</code>:</p><pre><code>import '@testing-library/jest-dom/vitest';</code></pre><p><code>globals: true</code> нужен не только ради <code>it</code> без импорта. Testing Library сама очищает DOM после каждого теста, только если видит глобальный <code>afterEach</code>. Без этой настройки второй тест найдёт на странице разметку первого и упадёт с «Found multiple elements». Импортировать <code>it</code> и <code>expect</code> из <code>vitest</code> явно всё равно полезно: так <code>tsc</code> знает их типы без дополнительных настроек.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

@@ -63,4 +63,38 @@ export function withTimeout&lt;T&gt;(promise: Promise&lt;T&gt;, ms: number): Pro
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="as-lecture-parallel">Из лекции: время — максимум, а не сумма</h3>
+<p>В <a href="https://www.youtube.com/watch?v=EBKPtN7sjYc">лекции RS School «Async JS»</a> лектор показывает это на таймерах. Три операции на 1, 3 и 3 секунды через <code>Promise.all</code> дают результат через 3 секунды, а по очереди через <code>await</code> — через 7. Проверим в Node, сократив время в десять раз:</p>
+<pre><code>const wait = (ms) =&gt; new Promise((resolve) =&gt; setTimeout(resolve, ms));
+
+console.time('all');
+await Promise.all([wait(100), wait(300), wait(300)]);
+console.timeEnd('all'); // ≈ 300 мс
+
+console.time('по очереди');
+for (const ms of [100, 300, 300]) await wait(ms);
+console.timeEnd('по очереди'); // ≈ 700 мс</code></pre>
+<p>Уточнение (из общих знаний): параллельность создаёт не сам <code>Promise.all</code>. Все три таймера запускаются в момент вызова <code>wait(...)</code>, ещё до того, как массив попадёт в <code>all</code>. Комбинатор только ждёт. Поэтому <code>const a = fetch(x); const b = fetch(y); await a; await b;</code> тоже параллельно, а <code>await fetch(x); await fetch(y);</code> — нет.</p>
+<p>Граничные случаи, которые лектор упоминает: <code>Promise.all([])</code> сразу выполняется пустым массивом, а <code>Promise.any([])</code> сразу отклоняется с <code>AggregateError</code> — среди нуля промисов не нашлось ни одного успешного. Проверено в Node 24.</p>
+<article class="task" id="as-t-own-all" data-task="async-js/as-t-own-all">
+<h4>Задача. Свой Promise.all <span class="lvl">★★★ с подвохом</span></h4>
+<p>Напишите <code>promiseAll(items)</code> без <code>Promise.all</code>. Элементы массива могут быть и промисами, и обычными значениями. Результаты идут в порядке массива, а не в порядке выполнения. На первой ошибке промис отклоняется. Пустой массив — сразу <code>[]</code>.</p><pre><code>await promiseAll([wait(30, 'a'), 'b', wait(10, 'c')]); // ['a', 'b', 'c']</code></pre>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function promiseAll(items) {
+  return new Promise((resolve, reject) =&gt; {
+    const results = [];
+    let done = 0;
+    if (items.length === 0) resolve(results);
+    items.forEach((item, i) =&gt; {
+      Promise.resolve(item).then((value) =&gt; {
+        results[i] = value; // по индексу, а не push
+        done++;
+        if (done === items.length) resolve(results);
+      }, reject);
+    });
+  });
+}</code></pre><p>Три подвоха. <code>results.push</code> перепутал бы порядок: <code>c</code> выполнится раньше <code>a</code>. Проверять нужно счётчик <code>done</code>, а не <code>results.length</code>: после <code>results[2] = …</code> длина массива сразу станет 3. <code>Promise.resolve(item)</code> превращает обычное значение в промис. Повторный <code>reject</code> после первого ничего не делает — промис меняет состояние один раз.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

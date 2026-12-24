@@ -132,4 +132,34 @@ const publish = (article, now = Date.now()) =&gt; ({ ...article, status: 'publis
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="cc-exam-step">Шаг к контрольной: Рефакторинг: total и byCategory</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="cc-exam-6" data-task="clean-code/cc-exam-6">
+<h4>Шаг 6. Рефакторинг: total и byCategory <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Однокурсник прислал функцию для отчёта. Она работает, но читать её тяжело:</p><pre><code>function f(a) {
+  let r = 0, o = {};
+  for (let i = 0; i &lt; a.length; i++) {
+    r = r + a[i].amount;
+    if (o[a[i].category] == undefined) o[a[i].category] = 0;
+    o[a[i].category] = o[a[i].category] + a[i].amount;
+  }
+  return [r, o];
+}</code></pre><p>Разбейте её на две функции с понятными именами в новом файле <code>src/stats.js</code>: <code>total(items)</code> — общая сумма, <code>byCategory(items)</code> — объект «категория → сумма». Каждая делает одно дело. Затем используйте <code>total</code> в геттере <code>balance</code> класса <code>Budget</code>, чтобы не считать сумму в двух местах. Тесты — в файл <code>test/stats.test.js</code> (его же используем в шагах 9 и 10):</p><pre><code>assert.equal(total(items), 8200);
+assert.equal(total([]), 0);
+assert.deepEqual(byCategory(items), { еда: -800, зарплата: 10000, кафе: -1000 });</code></pre><p>Массив <code>items</code> для теста возьмите из шага 4 и добавьте в него <code>{ date: '2026-12-01', category: 'зарплата', amount: 10000 }</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export function total(items) {
+  return items.reduce((sum, t) =&gt; sum + t.amount, 0);
+}
+
+export function byCategory(items) {
+  const result = {};
+  for (const t of items) {
+    result[t.category] = (result[t.category] ?? 0) + t.amount;
+  }
+  return result;
+}</code></pre><p>В <code>budget.js</code>: <code>import { total } from './stats.js';</code> и <code>get balance() { return total(this.#items); }</code>.</p><p>Что улучшилось: имена говорят, что функция делает (<code>f</code>, <code>a</code>, <code>r</code>, <code>o</code> ничего не говорили); функция не возвращает массив из двух разных вещей; <code>??</code> заменил проверку через нестрогое <code>== undefined</code>; <code>for...of</code> убрал индексы. Поведение не изменилось — это и есть рефакторинг.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

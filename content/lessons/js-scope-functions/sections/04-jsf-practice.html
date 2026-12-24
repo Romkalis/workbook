@@ -127,4 +127,64 @@ var c = 1;</code></pre>
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<article class="task" id="jsf-t-ref" data-task="js-scope-functions/jsf-t-ref">
+<h4>Задача. Что стало с объектом <span class="lvl">★☆☆ разминка</span></h4>
+<pre><code>function reset(user) {
+  user.score = 0;
+  user = { name: 'гость', score: 100 };
+  return user;
+}
+const anna = { name: 'Аня', score: 50 };
+const result = reset(anna);
+console.log(anna.score, result.score, anna === result);</code></pre><p>Что напечатается?</p>
+<p class="why"><b>Зачем:</b> передача по ссылке — основа для понимания мутаций в React и сторах.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>0 100 false</code>. Первая строка меняет объект по ссылке — это видит и <code>anna</code>. Вторая перенаправляет только параметр на новый объект; его и возвращает функция.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="jsf-t-spy" data-task="js-scope-functions/jsf-t-spy">
+<h4>Задача. Шпион со счётчиком <span class="lvl">★★☆ практика</span></h4>
+<p>Допишите <code>spy</code> из урока: добавьте свойство <code>callCount</code> и метод <code>reset()</code>, который обнуляет и счётчик, и список вызовов.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>function spy(fn) {
+  function wrapper(...args) {
+    wrapper.calls.push(args);
+    wrapper.callCount++;
+    return fn.apply(this, args);
+  }
+  wrapper.calls = [];
+  wrapper.callCount = 0;
+  wrapper.reset = () =&gt; {
+    wrapper.calls = [];
+    wrapper.callCount = 0;
+  };
+  return wrapper;
+}</code></pre><p>Функция — объект, поэтому ей можно добавлять свойства. Внутри <code>reset</code> мы обращаемся к <code>wrapper</code> через замыкание.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<h3 id="jsf-exam-step">Шаг к контрольной: Фильтр через замыкание: makeFilter</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="jsf-exam-4" data-task="js-scope-functions/jsf-exam-4">
+<h4>Шаг 4. Фильтр через замыкание: makeFilter <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Каждая операция в программе — объект <code>{ date: '2026-12-01', category: 'еда', amount: -35000, note: '' }</code>. Создайте <code>src/filters.js</code> с функцией <code>makeFilter({ category, from, to })</code>. Она <b>возвращает функцию</b>, которую можно отдать в <code>items.filter(...)</code>. Любое условие можно не передавать — тогда оно не проверяется.</p><pre><code>const items = [
+  { date: '2026-11-30', category: 'еда', amount: -500 },
+  { date: '2026-12-02', category: 'еда', amount: -300 },
+  { date: '2026-12-03', category: 'кафе', amount: -1000 },
+];
+items.filter(makeFilter({ category: 'еда' })).length;                    // 2
+items.filter(makeFilter({ from: '2026-12-01', to: '2026-12-02' })).length; // 1
+items.filter(makeFilter()).length;                                         // 3</code></pre><p>Напишите тест на эти три случая в <code>test/stats.test.js</code> — там будут тесты всех функций подсчёта (в решении контрольной они в одном файле).</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// makeFilter возвращает функцию-предикат: условия запоминаются в замыкании.
+export function makeFilter({ category, from, to } = {}) {
+  return (t) =&gt;
+    (category === undefined || t.category === category) &amp;&amp;
+    (from === undefined || t.date &gt;= from) &amp;&amp;
+    (to === undefined || t.date &lt;= to);
+}</code></pre><p><code>category</code>, <code>from</code> и <code>to</code> запомнены в замыкании: <code>makeFilter</code> уже закончила работу, а возвращённая стрелка всё ещё их видит. Даты в формате <code>ГГГГ-ММ-ДД</code> можно сравнивать как строки: порядок символов совпадает с порядком дат. <code>= {}</code> в параметрах позволяет вызвать <code>makeFilter()</code> совсем без аргументов — иначе деструктуризация <code>undefined</code> упадёт с TypeError.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

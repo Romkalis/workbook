@@ -1,0 +1,344 @@
+<section id="le-solution">
+<h2>Полное решение</h2>
+<p>Откройте только после того, как сделали работу сами. Решение проверено в Chrome на ширине 360, 375, 800, 1280 и 1300 px: горизонтальной прокрутки нет, раскладка переключается на 768 px. Обычный CSS из шагов 4–8 и CSS, скомпилированный из этих SCSS-файлов (Dart Sass 2.3), дают одинаковое положение, размеры и цвета элементов.</p>
+<pre><code>coffee-landing/
+  index.html
+  style.css          ← скомпилирован из scss/
+  img/photo-1.svg … photo-6.svg
+  scss/
+    _variables.scss  _mixins.scss  _base.scss
+    _layout.scss     _components.scss  style.scss
+  .gitignore</code></pre>
+<details class="q spoiler"><summary>index.html</summary><div class="a">
+<pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;title&gt;Кофейня «Зерно»&lt;/title&gt;
+  &lt;link rel="stylesheet" href="style.css"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;header class="header"&gt;
+    &lt;a class="logo" href="#top"&gt;Зерно&lt;/a&gt;
+    &lt;nav class="nav" aria-label="Основное меню"&gt;
+      &lt;ul class="nav__list"&gt;
+        &lt;li&gt;&lt;a href="#menu"&gt;Меню&lt;/a&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;a href="#gallery"&gt;Галерея&lt;/a&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;a href="#booking"&gt;Бронь&lt;/a&gt;&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/nav&gt;
+  &lt;/header&gt;
+
+  &lt;main id="top"&gt;
+    &lt;section class="hero"&gt;
+      &lt;h1&gt;Кофейня «Зерно»&lt;/h1&gt;
+      &lt;p&gt;Обжариваем сами, варим при вас. Открыты каждый день с 8:00 до 22:00.&lt;/p&gt;
+      &lt;a class="button" href="#booking"&gt;Забронировать столик&lt;/a&gt;
+    &lt;/section&gt;
+
+    &lt;section class="section" id="menu"&gt;
+      &lt;h2&gt;Меню&lt;/h2&gt;
+      &lt;ul class="cards"&gt;
+        &lt;li class="card"&gt;
+          &lt;h3&gt;Эспрессо&lt;/h3&gt;
+          &lt;p&gt;Короткий и крепкий, 30 мл.&lt;/p&gt;
+          &lt;p class="card__price"&gt;150 ₽&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li class="card"&gt;
+          &lt;span class="badge"&gt;Новинка&lt;/span&gt;
+          &lt;h3&gt;Раф с халвой&lt;/h3&gt;
+          &lt;p&gt;Сливки, эспрессо и немного восточной сладости.&lt;/p&gt;
+          &lt;p class="card__price"&gt;290 ₽&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li class="card"&gt;
+          &lt;h3&gt;Фильтр-кофе&lt;/h3&gt;
+          &lt;p&gt;Светлая обжарка, сорт меняется каждую неделю.&lt;/p&gt;
+          &lt;p class="card__price"&gt;200 ₽&lt;/p&gt;
+        &lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/section&gt;
+
+    &lt;section class="section" id="gallery"&gt;
+      &lt;h2&gt;Галерея&lt;/h2&gt;
+      &lt;ul class="gallery"&gt;
+        &lt;li&gt;&lt;img src="img/photo-1.svg" alt="Бариста наливает молоко в чашку" width="600" height="400"&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;img src="img/photo-2.svg" alt="Зал кофейни утром" width="600" height="400"&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;img src="img/photo-3.svg" alt="Мешки с зелёным зерном" width="600" height="400"&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;img src="img/photo-4.svg" alt="Ростер во время обжарки" width="600" height="400"&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;img src="img/photo-5.svg" alt="Десерты на витрине" width="600" height="400"&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;img src="img/photo-6.svg" alt="Терраса летом" width="600" height="400"&gt;&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/section&gt;
+
+    &lt;section class="section" id="booking"&gt;
+      &lt;h2&gt;Бронь столика&lt;/h2&gt;
+      &lt;form class="form" action="#" method="post"&gt;
+        &lt;label&gt;
+          Имя
+          &lt;input name="name" type="text" autocomplete="name" required minlength="2"&gt;
+        &lt;/label&gt;
+        &lt;label&gt;
+          Телефон
+          &lt;input name="phone" type="tel" autocomplete="tel" required pattern="\+?[0-9\s\-\(\)]{10,}" placeholder="+7 900 000-00-00"&gt;
+        &lt;/label&gt;
+        &lt;label&gt;
+          Дата
+          &lt;input name="date" type="date" required&gt;
+        &lt;/label&gt;
+        &lt;label&gt;
+          Гостей
+          &lt;input name="guests" type="number" min="1" max="8" value="2" required&gt;
+        &lt;/label&gt;
+        &lt;label class="form__wide"&gt;
+          Пожелания
+          &lt;textarea name="comment" rows="3"&gt;&lt;/textarea&gt;
+        &lt;/label&gt;
+        &lt;button class="button form__wide" type="submit"&gt;Отправить&lt;/button&gt;
+      &lt;/form&gt;
+    &lt;/section&gt;
+  &lt;/main&gt;
+
+  &lt;footer class="footer"&gt;
+    &lt;p&gt;© 2026 Кофейня «Зерно». Учебный проект.&lt;/p&gt;
+  &lt;/footer&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</div></details>
+<details class="q spoiler"><summary>SCSS-файлы</summary><div class="a">
+<pre><code>// scss/_variables.scss
+$color-bg: #fbf7f2;
+$color-text: #2b2118;
+$color-accent: #8a4b2a;
+$color-card: #ffffff;
+$color-light-hover: #eee4da;
+$radius: 12px;
+$gap: 24px;
+$tablet: 768px;
+$desktop: 1200px;</code></pre>
+<pre><code>// scss/_mixins.scss
+@use 'variables' as *;
+
+// Цвет темнее на 20%: смешиваем с чёрным средствами самого CSS
+@function shade($color) {
+  @return color-mix(in srgb, $color 80%, black);
+}
+
+@mixin from($width) {
+  @media (min-width: $width) {
+    @content;
+  }
+}
+
+@mixin button($bg) {
+  display: inline-block;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: $radius;
+  background: $bg;
+  color: #fff;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+
+  &amp;:hover,
+  &amp;:focus-visible {
+    background: shade($bg);
+  }
+}</code></pre>
+<pre><code>// scss/_base.scss
+@use 'variables' as *;
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: $color-text;
+  background: $color-bg;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}</code></pre>
+<pre><code>// scss/_layout.scss
+@use 'variables' as *;
+@use 'mixins' as *;
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: $color-text;
+  color: #fff;
+
+  a {
+    color: #fff;
+    text-decoration: none;
+  }
+}
+
+.logo {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.nav__list {
+  display: flex;
+  gap: 16px;
+}
+
+.hero {
+  padding: 64px 16px;
+  text-align: center;
+  background: linear-gradient(135deg, $color-accent, $color-text);
+  color: #fff;
+
+  h1 {
+    margin: 0 0 12px;
+    font-size: clamp(2rem, 6vw, 3.5rem);
+  }
+}
+
+.button {
+  @include button($color-accent);
+}
+
+.hero .button {
+  background: #fff;
+  color: $color-text;
+
+  &amp;:hover,
+  &amp;:focus-visible {
+    background: $color-light-hover;
+  }
+}
+
+.section {
+  max-width: $desktop;
+  margin: 0 auto;
+  padding: 48px 16px;
+}
+
+.footer {
+  padding: 24px 16px;
+  text-align: center;
+  background: $color-text;
+  color: #fff;
+}</code></pre>
+<pre><code>// scss/_components.scss
+@use 'variables' as *;
+@use 'mixins' as *;
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: $gap;
+
+  @include from($tablet) {
+    flex-direction: row;
+  }
+}
+
+.card {
+  position: relative;
+  flex: 1;
+  padding: 20px;
+  border-radius: $radius;
+  background: $color-card;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+
+  h3 {
+    margin-top: 0;
+  }
+
+  &amp;__price {
+    margin-bottom: 0;
+    font-weight: 700;
+    color: $color-accent;
+  }
+}
+
+.badge {
+  position: absolute;
+  top: -10px;
+  right: 16px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: $color-accent;
+  color: #fff;
+  font-size: 0.8rem;
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+
+  img {
+    width: 100%;
+    border-radius: $radius;
+  }
+
+  @include from($tablet) {
+    li:first-child {
+      grid-column: span 2;
+      grid-row: span 2;
+    }
+  }
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+
+  @include from($tablet) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  label {
+    display: grid;
+    gap: 4px;
+  }
+
+  input,
+  textarea {
+    padding: 10px;
+    border: 1px solid #c9b8a8;
+    border-radius: 8px;
+    font: inherit;
+  }
+
+  input:user-invalid {
+    border-color: #c0392b;
+  }
+
+  &amp;__wide {
+    grid-column: 1 / -1;
+  }
+}</code></pre>
+<pre><code>// scss/style.scss
+@use 'base';
+@use 'layout';
+@use 'components';</code></pre>
+</div></details>
+</section>

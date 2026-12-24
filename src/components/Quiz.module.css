@@ -51,6 +51,12 @@
   line-height: 1.4;
 }
 
+/* Код в тексте вопроса прокручивается внутри своего блока, а не раздвигает страницу */
+.prompt pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .num {
   margin-right: var(--sp-2);
   font-family: var(--font-mono);

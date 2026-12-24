@@ -5,4 +5,128 @@
 <details class="q"><summary>Куда всплывает клик из портала?</summary><div class="a"><p>К React-родителям в JSX, хотя в DOM модалка лежит в другом месте.</p></div></details>
 <details class="q"><summary>Видит ли компонент в портале контекст?</summary><div class="a"><p>Да, контекст работает по дереву React.</p></div></details>
 <details class="q"><summary>Что даёт <code>dialog.showModal()</code> по сравнению с div?</summary><div class="a"><p>Фокус внутри окна, Escape, недоступность фона, верхний слой без z-index.</p></div></details>
+<h3 id="lp-practice">Задачи для тренировки</h3>
+<article class="task" id="lp-t-toast" data-task="react-lecture-portals/lp-t-toast">
+<h4>Задача. Уведомление через портал <span class="lvl">★★☆ практика</span></h4>
+<p>Напишите компонент <code>Toast</code>: показывает текст в углу экрана и через <code>ms</code> миллисекунд (по умолчанию 3000) вызывает <code>onClose</code>. Он рендерится в <code>body</code> через портал, чтобы его не обрезал <code>overflow: hidden</code> карточки, в которой он объявлен. Если компонент убрали раньше времени, таймер не должен сработать. Напишите тест: уведомление лежит прямо в <code>body</code> и закрывается по таймеру.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+
+interface ToastProps {
+  children: ReactNode;
+  onClose: () =&gt; void;
+  ms?: number;
+}
+
+export function Toast({ children, onClose, ms = 3000 }: ToastProps) {
+  useEffect(() =&gt; {
+    const timer = setTimeout(onClose, ms);
+    return () =&gt; clearTimeout(timer); // окно закрыли раньше — таймер не нужен
+  }, [onClose, ms]);
+
+  return createPortal(
+    &lt;div role="status" className="toast"&gt;
+      {children}
+    &lt;/div&gt;,
+    document.body,
+  );
+}</code></pre><pre><code>import { act, render, screen } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import { Toast } from './Toast';
+
+it('рендерится в body и закрывается по таймеру', () =&gt; {
+  vi.useFakeTimers();
+  const onClose = vi.fn();
+  render(
+    &lt;div style={{ overflow: 'hidden' }} data-testid="card"&gt;
+      &lt;Toast onClose={onClose}&gt;Книга добавлена&lt;/Toast&gt;
+    &lt;/div&gt;,
+  );
+  const toast = screen.getByRole('status');
+  expect(toast.parentElement).toBe(document.body);
+  expect(screen.getByTestId('card')).not.toContainElement(toast);
+  act(() =&gt; vi.advanceTimersByTime(3000));
+  expect(onClose).toHaveBeenCalledTimes(1);
+  vi.useRealTimers();
+});</code></pre><p>Функция очистки эффекта (<code>return () =&gt; clearTimeout(timer)</code>) отменяет таймер, если уведомление закрыли кнопкой или ушли со страницы, — иначе <code>onClose</code> вызвался бы для уже убранного компонента. <code>role="status"</code> заставит читалку экрана объявить текст. <code>act</code> вокруг промотки таймеров нужен, чтобы React успел применить обновления до проверки. Проверено в Vitest 5 и React 19.
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<h3 id="lp-exam3-step">Шаг к контрольной: Форма в модальном окне через портал</h3>
+<div class="note"><p>За курс вы шаг за шагом собираете одно приложение — <a href="/lessons/react-shelf-project">контрольную «Книжная полка» на React</a>: список книг с сервера, поиск в адресе, избранное, страница книги, форма в модальном окне, ленивая загрузка и сценарные тесты. Это отдельно от Task 1–8: там у вас свои требования, а здесь — короткие шаги на тему каждого урока.</p></div>
+<article class="task" id="lp-exam-8" data-task="react-lecture-portals/lp-exam-8">
+<h4>Шаг 8. Форма в модальном окне через портал <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Добавьте кнопку «Добавить книгу», которая открывает модальное окно с формой (название и автор). Требования:</p><ul><li>окно — <code>&lt;dialog&gt;</code>, открытое через <code>showModal()</code>, вынесенное в <code>body</code> порталом;</li><li>заголовок связан с окном через <code>aria-labelledby</code> и <code>useId</code>;</li><li>пустое название — сообщение с <code>role="alert"</code>, запрос не уходит;</li><li>после успешной отправки (мутация) список обновляется сам: <code>invalidateQueries</code>, окно закрывается.</li></ul>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// src/shelf/AddBookDialog.tsx
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { api } from './api';
+
+export function AddBookDialog({ onClose }: { onClose: () =&gt; void }) {
+  const dialogRef = useRef&lt;HTMLDialogElement&gt;(null);
+  const titleId = useId();
+  const [error, setError] = useState('');
+  const client = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: api.add,
+    onSuccess: async () =&gt; {
+      await client.invalidateQueries({ queryKey: ['books'] });
+      onClose();
+    },
+  });
+
+  useEffect(() =&gt; {
+    dialogRef.current?.showModal();
+  }, []);
+
+  function handleSubmit(event: FormEvent&lt;HTMLFormElement&gt;) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const title = String(form.get('title')).trim();
+    const author = String(form.get('author')).trim();
+    if (!title) {
+      setError('Введите название');
+      return;
+    }
+    mutation.mutate({ title, author });
+  }
+
+  return createPortal(
+    &lt;dialog ref={dialogRef} aria-labelledby={titleId} onClose={onClose}&gt;
+      &lt;h2 id={titleId}&gt;Новая книга&lt;/h2&gt;
+      &lt;form onSubmit={handleSubmit} noValidate&gt;
+        &lt;BookFields error={error} /&gt;
+        &lt;button type="submit" disabled={mutation.isPending}&gt;
+          Сохранить
+        &lt;/button&gt;
+        &lt;button type="button" onClick={onClose}&gt;
+          Отмена
+        &lt;/button&gt;
+      &lt;/form&gt;
+    &lt;/dialog&gt;,
+    document.body,
+  );
+}
+
+function BookFields({ error }: { error: string }) {
+  return (
+    &lt;&gt;
+      &lt;label&gt;
+        Название
+        &lt;input name="title" aria-invalid={Boolean(error)} /&gt;
+      &lt;/label&gt;
+      {error &amp;&amp; &lt;p role="alert"&gt;{error}&lt;/p&gt;}
+      &lt;label&gt;
+        Автор
+        &lt;input name="author" /&gt;
+      &lt;/label&gt;
+    &lt;/&gt;
+  );
+}</code></pre><p>Подключите диалог в <code>BookList</code>: состояние <code>const [adding, setAdding] = useState(false)</code>, кнопка <code>&lt;button type="button" onClick={() =&gt; setAdding(true)}&gt;Добавить книгу&lt;/button&gt;</code> над списком и в конце секции <code>{adding &amp;&amp; &lt;AddBookDialog onClose={() =&gt; setAdding(false)} /&gt;}</code>. Целиком файл — в <a href="/lessons/react-shelf-project#sp-list">готовом решении</a>.</p><p>Портал выносит разметку в конец <code>body</code>, поэтому окно не обрежет <code>overflow: hidden</code> родителя. События из портала всплывают по дереву React, а не DOM: клик внутри окна дойдёт до обработчиков родительских компонентов. <code>showModal()</code> вызываем в эффекте через <code>ref</code>: во время рендера элемента ещё нет в DOM. Нативный <code>&lt;dialog&gt;</code> сам держит фокус внутри, закрывается по Escape и делает фон недоступным — вручную это сделать трудно.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

@@ -1,0 +1,78 @@
+<section id="rq-practice">
+<h2>Задачи для тренировки</h2>
+<p>Решения проверены в Vitest 5 с TanStack Query 5 и React 19: обёртка с <code>QueryClientProvider</code> и <code>retry: false</code>, хуки — через <code>renderHook</code>.</p>
+<article class="task" id="rq-t-keys" data-task="tanstack-query/rq-t-keys">
+<h4>Задача 1. Фабрика ключей <span class="lvl">★☆☆ разминка</span></h4>
+<p>В проекте ключи пишут вручную: <code>['books']</code>, <code>['book', id]</code>, <code>['books', 'search', q]</code>. После мутации <code>invalidateQueries({ queryKey: ['books'] })</code> не обновляет страницу книги. Почему? Соберите все ключи книг в один объект <code>bookKeys</code> так, чтобы <code>invalidateQueries({ queryKey: bookKeys.all })</code> задевал и списки, и отдельные книги.</p>
+<p class="why"><b>Зачем:</b> без общего префикса invalidateQueries тихо промахивается — частый баг.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Сброс работает по префиксу: <code>['books']</code> задевает все ключи, которые начинаются с <code>'books'</code>. Ключ <code>['book', id]</code> начинается с другой строки, и он не задет.</p><pre><code>// Все ключи запросов книг в одном месте: опечатка в ключе — ошибка компиляции, а не тихий промах кеша.
+export const bookKeys = {
+  all: ['books'] as const,
+  lists: () =&gt; [...bookKeys.all, 'list'] as const,
+  list: (q: string) =&gt; [...bookKeys.lists(), { q }] as const,
+  detail: (id: number) =&gt; [...bookKeys.all, 'detail', id] as const,
+};</code></pre><p><code>as const</code> делает ключи кортежами с точными типами. Теперь <code>bookKeys.lists()</code> сбрасывает все списки с любым поиском, а <code>bookKeys.all</code> — вообще всё про книги. Подробнее о приёме — в <a href="/lessons/tanstack-query-practice#pr-keys-factory">разборе настоящего проекта</a>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="rq-t-enabled" data-task="tanstack-query/rq-t-enabled">
+<h4>Задача 2. Зависимый запрос <span class="lvl">★★☆ практика</span></h4>
+<p>Книга приходит с сервера с полем <code>authorId</code>, а имя автора нужно запросить отдельно. Напишите хук <code>useBookWithAuthor(id)</code>: второй запрос не должен уходить, пока нет первого ответа. Как в тесте проверить, что автор не запрашивался раньше времени?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// Зависимый запрос: автора можно запросить, только когда известна книга.
+export function useBookWithAuthor(id: number) {
+  const book = useQuery({ queryKey: bookKeys.detail(id), queryFn: () =&gt; api.book(id) });
+  const authorId = book.data?.authorId;
+  const author = useQuery({
+    queryKey: ['authors', authorId],
+    queryFn: () =&gt; api.author(authorId!),
+    enabled: authorId !== undefined,
+  });
+  return { book, author };
+}</code></pre><pre><code>describe('useBookWithAuthor', () =&gt; {
+  it('не запрашивает автора, пока нет книги', async () =&gt; {
+    let resolveBook!: (b: { id: number; title: string; authorId: number }) =&gt; void;
+    vi.spyOn(api, 'book').mockReturnValue(new Promise((r) =&gt; { resolveBook = r; }));
+    const author = vi.spyOn(api, 'author').mockResolvedValue({ id: 3, name: 'Лем' });
+    const { wrapper } = setup();
+    const { result } = renderHook(() =&gt; useBookWithAuthor(1), { wrapper });
+    expect(result.current.author.fetchStatus).toBe('idle');
+    expect(author).not.toHaveBeenCalled();
+    resolveBook({ id: 1, title: 'Солярис', authorId: 3 });
+    await waitFor(() =&gt; expect(result.current.author.data?.name).toBe('Лем'));
+    expect(author).toHaveBeenCalledWith(3);
+  });
+});</code></pre><p><code>enabled: false</code> держит запрос в состоянии <code>fetchStatus: 'idle'</code>: данных нет, но и загрузки нет. Когда <code>authorId</code> появится, запрос запустится сам. В тесте промис книги разрешается вручную — так видно оба момента: до ответа и после. <code>authorId!</code> безопасен, потому что без <code>authorId</code> функция не вызовется. Проверено в Vitest 5 и TanStack Query 5.
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<article class="task" id="rq-t-setdata" data-task="tanstack-query/rq-t-setdata">
+<h4>Задача 3. Ответ мутации — сразу в кеш <span class="lvl">★★★ с подвохом</span></h4>
+<p>После переименования книги сервер возвращает обновлённую книгу. Сделайте <code>useRenameBook()</code>: положите ответ в кеш страницы книги без повторного запроса, а списки пометьте устаревшими. Напишите тест, который проверяет оба действия.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// После переименования кладём ответ сервера прямо в кеш — без повторного запроса книги.
+export function useRenameBook() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, title }: { id: number; title: string }) =&gt; api.rename(id, title),
+    onSuccess: (book) =&gt; {
+      client.setQueryData(bookKeys.detail(book.id), book);
+      client.invalidateQueries({ queryKey: bookKeys.lists() });
+    },
+  });
+}</code></pre><pre><code>describe('useRenameBook', () =&gt; {
+  it('кладёт ответ в кеш и помечает списки устаревшими', async () =&gt; {
+    vi.spyOn(api, 'rename').mockResolvedValue({ id: 1, title: 'Новое', authorId: 3 });
+    const { client, wrapper } = setup();
+    client.setQueryData(bookKeys.list(''), []);
+    const { result } = renderHook(() =&gt; useRenameBook(), { wrapper });
+    await act(() =&gt; result.current.mutateAsync({ id: 1, title: 'Новое' }));
+    expect(client.getQueryData(bookKeys.detail(1))).toEqual({ id: 1, title: 'Новое', authorId: 3 });
+    expect(client.getQueryState(bookKeys.list(''))?.isInvalidated).toBe(true);
+  });
+});</code></pre><p><code>setQueryData</code> подменяет данные по ключу: страница книги перерисуется с новым названием сразу. Списки так не обновить — книга могла сменить место в сортировке или пропасть из поиска, поэтому их перезапрашиваем. Подвох: ключ в <code>setQueryData</code> должен совпадать с ключом в <code>useQuery</code> до последнего элемента, иначе данные лягут в новую, никем не читаемую запись. Фабрика ключей из задачи 1 спасает и от этого.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+</section>

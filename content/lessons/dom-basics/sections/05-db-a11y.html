@@ -50,4 +50,36 @@ export function announce(status: HTMLElement, count: number): void {
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="db-exam4-step">Шаг к контрольной: Карточка товара</h3>
+<div class="note"><p>Треки «Frontend» и «Backend» вместе складываются в одну работу — <a href="/lessons/fullstack-exam">контрольную «Магазин: shop-web и shop-api»</a>. Четыре шага в уроках фронтенда собирают витрину, четыре шага в уроках серверной части — API с проверкой данных и входом. Каждый шаг небольшой и опирается на код урока.</p></div>
+<article class="task" id="db-exam-1" data-task="dom-basics/db-exam-1">
+<h4>Шаг 1. Карточка товара <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Создайте проект витрины <code>shop-web</code> (Vite, шаблон <code>vanilla-ts</code>) и напишите функцию <code>productCard(product)</code> → элемент <code>li</code>: название в <code>h3</code>, цена в рублях (цена приходит в копейках), кнопка «В корзину» с <code>data-action="add"</code>, а у самой карточки — <code>data-id</code>. Только <code>createElement</code> и <code>textContent</code>. Выведите три карточки из массива в <code>ul</code> одним <code>append(...)</code>.</p><p>Подготовка проекта: <code>npm create vite@latest shop-web -- --template vanilla-ts</code>, затем в папке <code>npm install</code> и сразу <code>npm install -D vitest jsdom</code> — тесты понадобятся с шага 3. В <code>package.json</code> добавьте скрипт <code>"test": "vitest"</code>, а в <code>vite.config.ts</code> — <code>test: { environment: 'jsdom' }</code>, чтобы в тестах были <code>document</code> и <code>localStorage</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export interface Product {
+  id: string;
+  title: string;
+  price: number; // в копейках
+}
+
+const rub = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' });
+
+export function productCard(product: Product): HTMLLIElement {
+  const li = document.createElement('li');
+  li.className = 'product';
+  li.dataset.id = product.id;
+  const title = document.createElement('h3');
+  title.textContent = product.title;
+  const price = document.createElement('p');
+  price.textContent = rub.format(product.price / 100);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.action = 'add';
+  button.textContent = 'В корзину';
+  li.append(title, price, button);
+  return li;
+}</code></pre><p><code>Intl.NumberFormat</code> с <code>style: 'currency'</code> сам ставит пробел между тысячами, запятую и знак рубля. Учтите: разделитель тысяч у него неразрывный пробел (U+00A0), поэтому в тестах сравнивайте строку после <code>replace(/\s/g, ' ')</code>. <code>data-id</code> пригодится в следующем шаге: по нему обработчик поймёт, какой товар добавить. Функция «данные → элемент» ничего не знает о том, куда её вставят, и легко тестируется — так в <a href="#db-create">разделе о создании элементов</a>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

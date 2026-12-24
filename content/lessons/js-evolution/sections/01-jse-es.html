@@ -34,4 +34,38 @@ connect({ port: 8080 });</code></pre>
 <p>Деструктурировать <code>null</code> или <code>undefined</code> нельзя: <code>const { q } = null</code> бросает <code>TypeError</code>. Именно поэтому в параметре выше стоит <code>= {}</code>.</p>
 <h3 id="jse-includes">includes</h3>
 <p><a href="https://developer.mozilla.org/ru/docs/Web/JavaScript/Reference/Global_Objects/Array/includes"><code>Array.prototype.includes</code></a> (ES2016) отвечает на вопрос «есть ли элемент», возвращая <code>true</code>/<code>false</code>. Раньше писали <code>indexOf(x) !== -1</code>. Разница не только в читаемости: <code>includes</code> находит <code>NaN</code>, а <code>indexOf</code> — нет. Сравнение строгое: <code>[1, 2].includes('1')</code> — <code>false</code>.</p>
+<h3 id="jse-video-es6">Что ещё показывают в видеокурсе по ES6</h3>
+<p>В дополнительных материалах модуля есть двухчасовой <a href="https://www.youtube.com/watch?v=Ti2Q4sQkNdU">видеокурс «JavaScript ES6»</a>. Spread, rest, деструктуризацию и <code>includes</code> мы уже разобрали выше. Ниже — остальное, что лектор показывает на живом коде. Каждый пример можно скопировать в файл <code>test.mjs</code> и запустить командой <code>node test.mjs</code>.</p>
+<p><b>Параметры по умолчанию.</b> Умолчание вычисляется при каждом вызове, если аргумент не передан или равен <code>undefined</code>. Оно может быть вызовом функции и может ссылаться на параметры левее:</p>
+<pre><code>const getDefault = (c) =&gt; c * 2;
+function compute(a = 10, b = getDefault(a)) {
+  return a + b;
+}
+compute();   // 30: a = 10, b = 20
+compute(20); // 60: a = 20, b = 40</code></pre>
+<p><b>Шаблонные строки</b> — строки в обратных кавычках <code>`...`</code>. Внутри <code>${...}</code> можно написать любое выражение: переменную, вызов функции, тернарный оператор. Перенос строки сохраняется как есть, а одинарные и двойные кавычки внутри не нужно экранировать.</p>
+<p><b>Новые методы строк:</b> <code>startsWith</code>, <code>endsWith</code>, <code>repeat</code>, <code>trimStart</code>/<code>trimEnd</code>, <code>padStart</code>/<code>padEnd</code>. Последние дополняют строку до нужной длины. Строка-заполнитель повторяется по кругу и обрезается:</p>
+<pre><code>'7'.padStart(2, '0');          // '07' — так дописывают ноль к часам и минутам
+'hello'.padStart(10, '1234'); // '12341hello'
+'hello'.padEnd(8, 'abc');     // 'helloabc'</code></pre>
+<p><b>Зачем rest, если есть <code>arguments</code>.</b> До ES2015 все аргументы функции лежали в <code>arguments</code>. Это <dfn>псевдомассив</dfn>: у него есть индексы и <code>length</code>, но нет методов массива (<code>Array.isArray(arguments)</code> вернёт <code>false</code>). Его приходилось превращать в массив, а у стрелочных функций <code>arguments</code> нет вовсе. Rest сразу даёт настоящий массив:</p>
+<pre><code>function averageOld() {
+  const nums = Array.from(arguments);
+  return nums.reduce((s, x) =&gt; s + x, 0) / nums.length;
+}
+const average = (...nums) =&gt; nums.reduce((s, x) =&gt; s + x, 0) / nums.length;
+average(1, 2, 3); // 2</code></pre>
+<p><b>Сокращения в литерале объекта.</b> Если имя свойства совпадает с именем переменной, пишут <code>{ job }</code> вместо <code>{ job: job }</code>. Методы пишут без слова <code>function</code>: <code>{ log() {...} }</code>. Ключ можно вычислить на лету в квадратных скобках: <code>{ [field + '1']: 'x' }</code>.</p>
+<p><b><code>Object.assign</code> меняет первый аргумент.</b> <code>Object.assign(first, second)</code> копирует свойства <code>second</code> в <code>first</code> и возвращает тот же <code>first</code>. Чтобы получить новый объект, первым передают пустой: <code>Object.assign({}, first, second)</code>. Сегодня то же самое чаще пишут через spread: <code>{ ...first, ...second }</code>.</p>
+<div class="warn"><p><b>Деструктурированный метод теряет <code>this</code>.</b> Такой пример есть в видео:</p>
+<pre><code>const address = {
+  city: 'Минск',
+  street: 'Ленина',
+  concat() { return `${this.city}, ${this.street}`; },
+};
+const { concat } = address;
+concat();              // TypeError в модуле и строгом режиме
+concat.call(address);  // 'Минск, Ленина'</code></pre>
+<p>В видео вызов <code>concat()</code> печатает <code>undefined, undefined</code>: лектор работает в нестрогом режиме, где <code>this</code> становится глобальным объектом. В модулях (<code>.mjs</code>, <code>type="module"</code>) и в строгом режиме <code>this</code> равен <code>undefined</code>, и обращение к <code>this.city</code> падает с ошибкой. Проверено в Node 24. Подробно о <code>this</code> — в <a href="/lessons/js-scope-functions#jsf-this">уроке про функции</a>.</p></div>
+<div class="note"><p><b>Неточности в видео.</b> Лектор говорит, что <code>let</code> и <code>const</code> «не всплывают». На самом деле они всплывают, но до строки объявления находятся во <a href="/lessons/js-scope-functions#jsf-hoisting">временной мёртвой зоне</a>, поэтому обращение к ним даёт ReferenceError, а не <code>undefined</code>. Symbol в видео назван седьмым типом, но с ES2020 есть ещё BigInt, и типов восемь. Ещё лектор говорит, что модули без webpack не работают. Это давно не так: Node понимает модули при <code>"type": "module"</code> в <code>package.json</code>, браузер — при <code>&lt;script type="module"&gt;</code>. Все три поправки — из общих знаний.</p></div>
 </section>

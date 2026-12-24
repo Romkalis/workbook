@@ -68,4 +68,50 @@ export function WidthLabel() {
 <p>Когда <code>editing</code> стал <code>true</code>, поля ещё нет в DOM: оно появится только после рендера. Поэтому фокус ставим в эффекте, который зависит от <code>editing</code>. Ref здесь читается в эффекте, а не во время рендера, как советует React. Тест проверяет <code>toHaveFocus()</code>.</p>
 </div></details>
 </article>
+<h3 id="lh-exam3-step">Шаг к контрольной: Отложенный поиск: useDeferredValue</h3>
+<div class="note"><p>За курс вы шаг за шагом собираете одно приложение — <a href="/lessons/react-shelf-project">контрольную «Книжная полка» на React</a>: список книг с сервера, поиск в адресе, избранное, страница книги, форма в модальном окне, ленивая загрузка и сценарные тесты. Это отдельно от Task 1–8: там у вас свои требования, а здесь — короткие шаги на тему каждого урока.</p></div>
+<article class="task" id="lh-exam-7" data-task="react-lecture-hooks/lh-exam-7">
+<h4>Шаг 7. Отложенный поиск: useDeferredValue <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Соберите итоговый <code>BookList</code>: поиск из адреса (шаг 4), книги из <code>useQuery</code> (шаг 6), звёздочка из контекста (шаг 5). Фильтрацию сделайте по отложенному значению <code>useDeferredValue(q)</code>: поле обновляется сразу, а тяжёлый список может отстать.</p><p>Проверьте себя: что сломается, если поставить <code>useDeferredValue</code> после строки <code>if (isPending) return …</code>?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// src/shelf/BookList.tsx
+import { useQuery } from '@tanstack/react-query';
+import { useDeferredValue } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { api } from './api';
+import { useFavorites } from './favorites';
+
+export function BookList() {
+  const [params, setParams] = useSearchParams();
+  const q = params.get('q') ?? '';
+  const deferredQ = useDeferredValue(q);
+  const { ids } = useFavorites();
+  const { data, isPending, isError } = useQuery({ queryKey: ['books'], queryFn: api.list });
+
+  if (isPending) return &lt;p&gt;Загрузка…&lt;/p&gt;;
+  if (isError) return &lt;p role="alert"&gt;Не удалось загрузить&lt;/p&gt;;
+
+  const visible = data.filter((b) =&gt; b.title.toLowerCase().includes(deferredQ.toLowerCase()));
+
+  return (
+    &lt;section&gt;
+      &lt;label&gt;
+        Поиск
+        &lt;input type="search" value={q} onChange={(e) =&gt; setParams(e.target.value ? { q: e.target.value } : {})} /&gt;
+      &lt;/label&gt;
+      {visible.length === 0 &amp;&amp; &lt;p&gt;Ничего не нашлось&lt;/p&gt;}
+      &lt;ul&gt;
+        {visible.map((b) =&gt; (
+          &lt;li key={b.id}&gt;
+            &lt;Link to={`/books/${b.id}`}&gt;{b.title}&lt;/Link&gt;
+            {ids.includes(b.id) &amp;&amp; ' ★'}
+          &lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+    &lt;/section&gt;
+  );
+}</code></pre><p>Кнопки «Добавить книгу» здесь пока нет: диалог появится в шаге 8, и туда же переедет состояние <code>adding</code>.</p><p>React сначала перерисовывает поле с новым <code>q</code>, а список — со старым <code>deferred</code>, и только потом, в фоне, — список с новым. На двух книгах разницы не видно, на тысячах поле перестаёт «залипать». Все хуки должны вызываться до первого <code>return</code> и в одном порядке при каждом рендере. Если <code>useDeferredValue</code> окажется после раннего возврата, в первом рендере (загрузка) его не будет, во втором будет — и React выдаст ошибку о порядке хуков.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

@@ -51,4 +51,31 @@ fastSquare(4); fastSquare(4); // считается один раз</code></pre>
 <li>Частая ошибка: <code>setTimeout(fn(), 1000)</code> — функция вызывается сразу, а в таймер передаётся её результат. Нужно <code>setTimeout(fn, 1000)</code>.</li>
 <li>Вложенный <code>setTimeout</code>, который в конце планирует сам себя, гарантирует паузу <i>между</i> вызовами; <code>setInterval</code> отсчитывает от начала вызовов, и долгий колбэк «съедает» паузу.</li>
 </ul>
+<h3 id="jsf-iife">IIFE: приватная переменная без класса</h3>
+<p><dfn>IIFE</dfn> (Immediately Invoked Function Expression) — функция, которую вызывают сразу после объявления: <code>(function () { ... })()</code>. Скобки вокруг нужны, чтобы движок прочитал её как выражение. До модулей и приватных полей классов это был главный способ спрятать переменную. Пример из <a href="https://www.youtube.com/watch?v=h5o_tgEMKxY">второй части лекции</a>:</p>
+<pre><code>const counter = (function () {
+  let n = 0; // снаружи не добраться
+  return {
+    inc() { n++; return this; },
+    dec() { n--; return this; },
+    get() { return n; },
+  };
+})();
+counter.inc().inc().dec().get(); // 1
+counter.n;                        // undefined</code></pre>
+<p>Методы возвращают <code>this</code>, поэтому вызовы можно писать цепочкой — так же, как в разделе о цепочках выше.</p>
+<p>Ещё в лекции разбирают <dfn>шпиона</dfn> (spy) — обёртку, которая запоминает все вызовы функции. Так устроены моки в библиотеках тестирования (<code>vi.fn()</code>, <code>jest.fn()</code>):</p>
+<pre><code>function spy(fn) {
+  function wrapper(...args) {
+    wrapper.calls.push(args);
+    return fn.apply(this, args);
+  }
+  wrapper.calls = [];
+  return wrapper;
+}
+const max = spy(Math.max);
+max(1, 2);
+max(5);
+max.calls; // [[1, 2], [5]]</code></pre>
+<div class="warn"><p>Лектор делает ключ кеша для мемоизации через <code>JSON.stringify(args)</code>. Это работает только для простых аргументов: <code>JSON.stringify([undefined])</code> и <code>JSON.stringify([null])</code> дают одну строку <code>"[null]"</code>, а функции пропадают вовсе (из общих знаний).</p></div>
 </section>

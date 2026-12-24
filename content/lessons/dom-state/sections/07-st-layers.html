@@ -95,4 +95,106 @@ export function mountShop(catalog: HTMLElement, badge: HTMLElement, products: Pr
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="st-exam4-step">Шаг к контрольной: Корзина: стор с сохранением</h3>
+<div class="note"><p>Треки «Frontend» и «Backend» вместе складываются в одну работу — <a href="/lessons/fullstack-exam">контрольную «Магазин: shop-web и shop-api»</a>. Четыре шага в уроках фронтенда собирают витрину, четыре шага в уроках серверной части — API с проверкой данных и входом. Каждый шаг небольшой и опирается на код урока.</p></div>
+<article class="task" id="st-exam-3" data-task="dom-state/st-exam-3">
+<h4>Шаг 3. Корзина: стор с сохранением <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Корзина — объект «id товара → количество». Напишите <code>createCartStore(storage)</code>: <code>get</code>, <code>add(id)</code>, <code>remove(id)</code> и <code>subscribe(listener)</code>. Каждое изменение сохраняется в <code>localStorage</code> и сообщается подписчикам; испорченные данные в хранилище — пустая корзина. Счётчик товаров в шапке — производное значение <code>cartCount(cart)</code>, его не храним отдельно. Подпишите на стор функцию, которая обновляет счётчик.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export type Cart = Record&lt;string, number&gt;; // id товара → количество
+
+type Listener = (cart: Cart) =&gt; void;
+
+export function createCartStore(storage: Storage, key = 'cart:v1') {
+  let cart: Cart = load();
+  const listeners = new Set&lt;Listener&gt;();
+
+  function load(): Cart {
+    try {
+      const data: unknown = JSON.parse(storage.getItem(key) ?? '{}');
+      if (typeof data !== 'object' || data === null || Array.isArray(data)) return {};
+      // берём только пары «id → целое число больше нуля»: в localStorage мог попасть мусор
+      const safe: Cart = {};
+      for (const [id, n] of Object.entries(data)) {
+        if (Number.isInteger(n) &amp;&amp; n &gt; 0) safe[id] = n;
+      }
+      return safe;
+    } catch {
+      return {};
+    }
+  }
+
+  function set(next: Cart) {
+    cart = next;
+    storage.setItem(key, JSON.stringify(cart));
+    listeners.forEach((l) =&gt; l(cart));
+  }
+
+  return {
+    get: () =&gt; cart,
+    add: (id: string) =&gt; set({ ...cart, [id]: (cart[id] ?? 0) + 1 }),
+    remove: (id: string) =&gt; {
+      const { [id]: _removed, ...rest } = cart;
+      set(rest);
+    },
+    subscribe(listener: Listener) {
+      listeners.add(listener);
+      return () =&gt; listeners.delete(listener);
+    },
+  };
+}
+
+export const cartCount = (cart: Cart) =&gt; Object.values(cart).reduce((sum, n) =&gt; sum + n, 0);</code></pre><pre><code>// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest';
+import { productCard } from './card';
+import { cartCount, createCartStore, listenAddButtons } from './cart';
+
+describe('productCard', () =&gt; {
+  it('строит карточку без innerHTML', () =&gt; {
+    const card = productCard({ id: 'p1', title: '&lt;b&gt;Чай&lt;/b&gt;', price: 34950 });
+    expect(card.dataset.id).toBe('p1');
+    expect(card.querySelector('h3')!.textContent).toBe('&lt;b&gt;Чай&lt;/b&gt;');
+    expect(card.querySelector('b')).toBeNull();
+    expect(card.querySelector('p')!.textContent!.replace(/\s/g, ' ')).toBe('349,50 ₽');
+  });
+});
+
+describe('корзина', () =&gt; {
+  it('добавляет, удаляет, сохраняет и сообщает', () =&gt; {
+    const store = createCartStore(localStorage);
+    const listener = vi.fn();
+    store.subscribe(listener);
+    store.add('p1');
+    store.add('p1');
+    store.add('p2');
+    expect(store.get()).toEqual({ p1: 2, p2: 1 });
+    expect(cartCount(store.get())).toBe(3);
+    store.remove('p2');
+    expect(JSON.parse(localStorage.getItem('cart:v1')!)).toEqual({ p1: 2 });
+    expect(listener).toHaveBeenCalledTimes(4);
+    expect(createCartStore(localStorage).get()).toEqual({ p1: 2 });
+  });
+
+  it('переживает испорченные данные', () =&gt; {
+    localStorage.setItem('cart:v1', '[1,2');
+    expect(createCartStore(localStorage).get()).toEqual({});
+  });
+
+  it('делегирование ловит клики по карточкам, добавленным позже', () =&gt; {
+    const list = document.createElement('ul');
+    const onAdd = vi.fn();
+    const controller = new AbortController();
+    listenAddButtons(list, onAdd, controller.signal);
+    list.append(productCard({ id: 'p7', title: 'Кофе', price: 100 }));
+    list.querySelector('button')!.click();
+    list.querySelector('h3')!.click();
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith('p7');
+    controller.abort();
+    list.querySelector('button')!.click();
+    expect(onAdd).toHaveBeenCalledTimes(1);
+  });
+});</code></pre><p>Состояние меняется только через функции стора и всегда заменяется новым объектом (<code>{ ...cart, [id]: … }</code>), поэтому подписчики получают актуальные данные, а старые ссылки не меняются тайком. Хранилище передаётся параметром: в тесте можно отдать jsdom-овский <code>localStorage</code> или подделку. Проверено в Vitest 5 с jsdom.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

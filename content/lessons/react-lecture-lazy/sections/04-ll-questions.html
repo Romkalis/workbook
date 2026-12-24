@@ -5,4 +5,56 @@
 <details class="q"><summary>Что делает <code>Suspense</code>?</summary><div class="a"><p>Показывает <code>fallback</code>, пока компонент внутри ещё не готов, например пока грузится его код.</p></div></details>
 <details class="q"><summary>Как лениво загрузить именованный экспорт?</summary><div class="a"><p>Через <code>.then</code>: <code>lazy(() =&gt; import('./X').then((m) =&gt; ({ default: m.X })))</code>.</p></div></details>
 <details class="q"><summary>Зачем в next/dynamic опция <code>ssr: false</code>?</summary><div class="a"><p>Чтобы компонент не рендерился на сервере — например, если он сразу обращается к <code>window</code>.</p></div></details>
+<h3 id="ll-practice">Задачи для тренировки</h3>
+<article class="task" id="ll-t-named" data-task="react-lecture-lazy/ll-t-named">
+<h4>Задача. lazy для именованного экспорта <span class="lvl">★★☆ практика</span></h4>
+<p>Компонент <code>Heavy</code> экспортирован по имени: <code>export function Heavy()</code>. Запись <code>lazy(() =&gt; import('./Heavy'))</code> падает с ошибкой. Почините, не меняя файл <code>Heavy.tsx</code>, и покажите компонент только по клику на кнопку «Показать график». Проверьте, что после сборки появился отдельный файл <code>Heavy-*.js</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>import { lazy, Suspense, useState } from 'react';
+
+// Heavy экспортирован по имени, а lazy ждёт модуль с default — переупаковываем.
+const Heavy = lazy(() =&gt; import('./Heavy').then((m) =&gt; ({ default: m.Heavy })));
+
+export function LazyDemo() {
+  const [shown, setShown] = useState(false);
+  return (
+    &lt;&gt;
+      &lt;button type="button" onClick={() =&gt; setShown(true)}&gt;Показать график&lt;/button&gt;
+      {shown &amp;&amp; (
+        &lt;Suspense fallback={&lt;p&gt;Загрузка…&lt;/p&gt;}&gt;
+          &lt;Heavy /&gt;
+        &lt;/Suspense&gt;
+      )}
+    &lt;/&gt;
+  );
+}</code></pre><p><code>lazy</code> ждёт промис модуля с полем <code>default</code>. <code>.then((m) =&gt; ({ default: m.Heavy }))</code> превращает модуль с именованным экспортом в нужную форму. Проверено: <code>vite build</code> вынес компонент в <code>dist/assets/Heavy-….js</code>, тест с кликом и <code>findByText</code> проходит. Импорт срабатывает при первом рендере ленивого компонента, то есть после клика, — до этого файл не скачивается.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
+<h3 id="ll-exam3-step">Шаг к контрольной: Страница книги грузится лениво</h3>
+<div class="note"><p>За курс вы шаг за шагом собираете одно приложение — <a href="/lessons/react-shelf-project">контрольную «Книжная полка» на React</a>: список книг с сервера, поиск в адресе, избранное, страница книги, форма в модальном окне, ленивая загрузка и сценарные тесты. Это отдельно от Task 1–8: там у вас свои требования, а здесь — короткие шаги на тему каждого урока.</p></div>
+<article class="task" id="ll-exam-10" data-task="react-lecture-lazy/ll-exam-10">
+<h4>Шаг 10. Страница книги грузится лениво <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Сделайте так, чтобы код страницы книги скачивался, только когда человек её открывает. Используйте <code>lazy</code> и <code>Suspense</code>. Шапка сайта не должна пропадать, пока страница грузится. Проверьте: <code>npm run build</code> должен показать отдельный файл <code>BookPage-*.js</code>, а во вкладке Network он загружается только при переходе на книгу.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// App.tsx — изменения относительно шага 4
+import { lazy, Suspense } from 'react';
+
+const BookPage = lazy(() =&gt; import('./BookPage')); // нужен export default
+
+function Layout() {
+  return (
+    &lt;&gt;
+      &lt;header&gt;…&lt;/header&gt;
+      &lt;main&gt;
+        &lt;Suspense fallback={&lt;p&gt;Открываю…&lt;/p&gt;}&gt;
+          &lt;Outlet /&gt;
+        &lt;/Suspense&gt;
+      &lt;/main&gt;
+    &lt;/&gt;
+  );
+}</code></pre><p><code>lazy</code> ждёт модуль с экспортом <code>default</code> — поэтому в <code>BookPage.tsx</code> стоит <code>export default</code>. Для именованного экспорта нужна переупаковка, она в задаче выше. <code>Suspense</code> стоит внутри макета, а не вокруг всего приложения: пока грузится страница, на месте <code>Outlet</code> показывается заглушка, а шапка остаётся. Делить код имеет смысл по маршрутам и по тяжёлым редким частям (редактор, графики), а не каждую кнопку: у каждого файла есть цена — отдельный запрос.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

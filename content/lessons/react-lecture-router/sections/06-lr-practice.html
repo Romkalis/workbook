@@ -40,4 +40,70 @@ function handleLogin() {
   navigate(from, { replace: true });
 }</code></pre><p><code>replace: true</code> заменяет запись страницы входа в истории. В тесте после входа <code>navigate(-1)</code> ведёт на главную, а не обратно на вход.</p></div></details>
 </article>
+<h3 id="lr-exam3-step">Шаг к контрольной: Маршруты, макет и поиск в адресе</h3>
+<div class="note"><p>За курс вы шаг за шагом собираете одно приложение — <a href="/lessons/react-shelf-project">контрольную «Книжная полка» на React</a>: список книг с сервера, поиск в адресе, избранное, страница книги, форма в модальном окне, ленивая загрузка и сценарные тесты. Это отдельно от Task 1–8: там у вас свои требования, а здесь — короткие шаги на тему каждого урока.</p></div>
+<article class="task" id="lr-exam-4" data-task="react-lecture-router/lr-exam-4">
+<h4>Шаг 4. Маршруты, макет и поиск в адресе <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Добавьте роутер: макет с шапкой и <code>&lt;Outlet /&gt;</code>, главная страница со списком, страница книги <code>/books/:id</code> и страница 404 для всего остального. В шапке — <code>NavLink</code> на главную. Текст поиска перенесите из <code>useState</code> в адрес: <code>?q=дюна</code> через <code>useSearchParams</code>, чтобы ссылкой с поиском можно было поделиться.</p><p>Ниже итоговый <code>App.tsx</code> контрольной. Провайдеры (<code>Providers</code>), <code>lazy</code> и <code>Suspense</code> появятся в шагах 5, 6 и 10 — пока импортируйте <code>BookPage</code> обычным <code>import</code> и оберните приложение только в роутер.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>// src/shelf/App.tsx
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { lazy, Suspense } from 'react';
+import { createBrowserRouter, NavLink, Outlet, type RouteObject } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { BookList } from './BookList';
+import { FavoritesProvider } from './favorites';
+
+const BookPage = lazy(() =&gt; import('./BookPage'));
+
+function Layout() {
+  return (
+    &lt;&gt;
+      &lt;header&gt;
+        &lt;nav&gt;
+          &lt;NavLink to="/" end&gt;
+            Полка
+          &lt;/NavLink&gt;
+        &lt;/nav&gt;
+      &lt;/header&gt;
+      &lt;main&gt;
+        &lt;Suspense fallback={&lt;p&gt;Открываю…&lt;/p&gt;}&gt;
+          &lt;Outlet /&gt;
+        &lt;/Suspense&gt;
+      &lt;/main&gt;
+    &lt;/&gt;
+  );
+}
+
+export const routes: RouteObject[] = [
+  {
+    path: '/',
+    element: &lt;Layout /&gt;,
+    children: [
+      { index: true, element: &lt;BookList /&gt; },
+      { path: 'books/:id', element: &lt;BookPage /&gt; },
+      { path: '*', element: &lt;p&gt;Страница не найдена&lt;/p&gt; },
+    ],
+  },
+];
+
+export function Providers({ client, children }: { client: QueryClient; children: React.ReactNode }) {
+  return (
+    &lt;QueryClientProvider client={client}&gt;
+      &lt;FavoritesProvider&gt;{children}&lt;/FavoritesProvider&gt;
+    &lt;/QueryClientProvider&gt;
+  );
+}
+
+export function App() {
+  const client = new QueryClient();
+  return (
+    &lt;Providers client={client}&gt;
+      &lt;RouterProvider router={createBrowserRouter(routes)} /&gt;
+    &lt;/Providers&gt;
+  );
+}</code></pre><p>Маршруты вынесены в массив <code>routes</code>, а не написаны внутри <code>createBrowserRouter</code>: в тестах (шаг 11) их можно отдать в <code>createMemoryRouter</code> с нужным начальным адресом. <code>path: '*'</code> ловит все остальные адреса. В списке поиск читается так: <code>const [params, setParams] = useSearchParams(); const q = params.get('q') ?? '';</code>, а при вводе — <code>setParams(value ? { q: value } : {})</code>. Так каждая буква создаёт запись в истории, и «Назад» идёт по буквам. Улучшение для самостоятельной работы: второй аргумент <code>{ replace: true }</code> заменяет текущую запись вместо новой.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

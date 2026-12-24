@@ -32,4 +32,29 @@ const promise4 = new Promise((resolve) =&gt; setTimeout(() =&gt; resolve(40), 10
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="prm-exam-step">Шаг к контрольной: Читать несколько файлов сразу: loadFiles</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="prm-exam-19" data-task="core-js-promises/prm-exam-19">
+<h4>Шаг 19. Читать несколько файлов сразу: loadFiles <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Расходы за разные месяцы лежат в разных файлах. Добавьте в <code>rates.js</code> функцию <code>loadFiles(paths)</code>: она читает все файлы <b>параллельно</b> через <code>readFile</code> из <code>node:fs/promises</code> и возвращает массив <code>{ path, text }</code>. Если хоть один файл не найден, промис отклоняется с сообщением «файл не найден: имя».</p><pre><code>const files = await loadFiles(['nov.csv', 'dec.csv']);
+// [{ path: 'nov.csv', text: '…' }, { path: 'dec.csv', text: '…' }]</code></pre><p>Чем ваше решение отличается от цикла <code>for</code> с <code>await</code> внутри? Что вернёт <code>Promise.allSettled</code> вместо <code>Promise.all</code>?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>import { readFile } from 'node:fs/promises';
+
+export async function loadFiles(paths) {
+  return Promise.all(
+    paths.map(async (path) =&gt; {
+      try {
+        return { path, text: await readFile(path, 'utf8') };
+      } catch (error) {
+        if (error.code === 'ENOENT')
+          throw new Error(`файл не найден: ${path}`, { cause: error });
+        throw error;
+      }
+    }),
+  );
+}</code></pre><p><code>paths.map</code> сразу запускает все чтения и получает массив промисов. <code>Promise.all</code> ждёт все и сохраняет порядок — результаты придут в порядке путей, даже если второй файл прочитался раньше. <code>await</code> в цикле читал бы файлы по одному. Возвращаем не склеенный текст, а пары <code>{ path, text }</code>: тогда <code>cli.js</code> разберёт каждый файл отдельно, и номер строки в сообщении об ошибке будет номером в своём файле. Код ошибки <code>ENOENT</code> («нет такого файла») превращаем в понятное сообщение, исходную ошибку сохраняем в <code>cause</code>. <code>Promise.all</code> отклоняется на первой ошибке — для нас это правильно: отчёт по неполным данным хуже, чем «файл не найден». <code>allSettled</code> дождался бы всех и вернул массив <code>{ status, value | reason }</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

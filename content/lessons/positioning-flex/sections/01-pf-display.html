@@ -11,4 +11,20 @@
 <tr><td><code>flex</code>, <code>grid</code></td><td>сам блочный, а детей раскладывает по своим правилам</td><td>—</td></tr>
 </tbody></table></div>
 <p><code>display: none</code> убирает элемент полностью, <code>visibility: hidden</code> прячет, но место остаётся, <code>opacity: 0</code> прячет визуально, но элемент остаётся кликабельным и доступным. Между inline-block элементами появляется зазор ~4px: это пробел из HTML-кода. Одна из причин, по которой ряды элементов сейчас делают флексбоксом.</p>
+<h3 id="pf-float">float: обтекание и старые раскладки</h3>
+<p>В <a href="https://www.youtube.com/watch?v=iSQcOjxttNg">лекции RS School «Position. Floats. Flex. Semantic. CSS3»</a> много времени уделено <code>float</code>. Его придумали, чтобы текст обтекал картинку, как в газете: <code>img { float: left; margin-right: 16px; }</code>. Годами им же строили колонки сайтов, потому что flex и grid ещё не было. Сегодня для раскладки float не используют, но в старом коде вы его встретите.</p>
+<p>Главная проблема: элемент с float <b>выпадает из потока</b> — обычного порядка, в котором блоки встают друг под другом. Родитель «не видит» такого ребёнка, и его высота схлопывается в ноль. Свойство <code>clear: both</code> у следующего элемента запрещает ему вставать рядом с float.</p>
+<pre><code>/* старый способ — clearfix */
+.parent::after {
+  content: "";
+  display: block;
+  clear: both;
+}
+
+/* современный способ — одно свойство */
+.parent {
+  display: flow-root;
+}</code></pre>
+<p>Мы проверили в Chrome: родитель с плавающим ребёнком высотой 80 px имеет высоту 0, а с clearfix или <code>display: flow-root</code> — 80. Вариант clearfix с <code>zoom: 1</code> из лекции нужен был только для Internet Explorer.</p>
+<div class="note"><p>Ещё советы из лекции и вебинаров по адаптиву: ставьте <code>box-sizing: border-box</code> всем элементам; не злоупотребляйте <code>position: absolute</code> — элемент выпадает из потока, и вёрстка ломается при другом тексте; <code>vertical-align</code> работает только у строчных и строчно-блочных элементов (inline, inline-block) и ячеек таблицы, поэтому у <code>div</code> он «не работает». Кнопку саму не позиционируют, её кладут в обёртку, а выравнивает обёртка.</p></div>
 </section>

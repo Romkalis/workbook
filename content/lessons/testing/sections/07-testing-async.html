@@ -172,4 +172,26 @@ describe('debounce', () =&gt; {
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="testing-lecture-async">Из лайвкодинга: ещё три способа проверить асинхронный код</h3>
+<p>Урок построен на <code>node:test</code>, а в <a href="https://www.youtube.com/watch?v=qFSrImO04X8">лайвкодинге RS School</a> — Jest. Там есть формы, которые встретятся в чужих проектах:</p>
+<pre><code>// 1. resolves / rejects — await обязателен, иначе тест закончится раньше проверки
+await expect(zipLookup('90210')).resolves.toBe('California');
+await expect(zipLookup()).rejects.toThrow('required');
+
+// 2. expect.assertions — тест упадёт, если catch так и не выполнился
+expect.assertions(1);
+try {
+  await zipLookup();
+} catch (error) {
+  expect(error.message).toMatch('required');
+}
+
+// 3. фальшивые таймеры — «промотать» время без ожидания
+jest.useFakeTimers();
+const cb = jest.fn();
+runAfter(cb, 1000);
+expect(cb).not.toHaveBeenCalled();
+jest.advanceTimersByTime(1000);
+expect(cb).toHaveBeenCalledTimes(1);</code></pre>
+<p>Без <code>expect.assertions(1)</code> тест второго вида прошёл бы, даже если <code>zipLookup()</code> вдруг перестанет отклоняться: <code>catch</code> не выполнится, и проверок не будет вовсе. Ещё одна форма — вернуть промис из теста (<code>return fetchData().then(...)</code>) — работает, но <code>async/await</code> читается проще. Проверено в Vitest 5 (<code>vi</code> вместо <code>jest</code>). В <code>node:test</code> фальшивые таймеры — <code>mock.timers.enable()</code> и <code>mock.timers.tick(1000)</code>.</p>
 </section>

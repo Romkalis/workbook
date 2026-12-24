@@ -147,4 +147,82 @@ leaked = 1;</code></pre>
 <dt>Сборщик</dt><dd>Программа, которая заранее собирает модули в файлы для браузера (webpack, Vite).</dd>
 <dt>Tree shaking</dt><dd>Удаление неиспользуемых экспортов при сборке.</dd>
 </dl>
+<h3 id="mod-exam-step">Шаг к контрольной: Сборка: отчёт и программа для терминала</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="mod-exam-22" data-task="modules-in-js/mod-exam-22">
+<h4>Шаг 22. Сборка: отчёт и программа для терминала <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Последний шаг перед контрольной. Создайте <code>src/report.js</code> с функцией <code>buildReport(items)</code>, которая собирает текст отчёта из уже написанных функций: число операций, баланс, суммы по месяцам и три самые затратные категории с долями. Затем в корне проекта — <code>cli.js</code>, точку входа:</p><pre><code>node cli.js data.csv
+node cli.js nov.csv dec.csv --month=2026-12 --usd --eur
+node cli.js data.csv --last=7</code></pre><p>Программа читает файлы, печатает пропущенные строки в <code>console.warn</code>, фильтрует по месяцу (<code>--month</code>) или по последним дням (<code>--last</code>, функция <code>lastDays</code> из шага 21), печатает отчёт и, если есть флаги <code>--usd</code> или <code>--eur</code>, баланс в валюте. Без файлов печатает подсказку и завершается с кодом 1. Посмотрите, какие модули импортируют какие, — нет ли циклических импортов?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p><code>src/report.js</code>:</p><pre><code>import { formatMoney, share } from './money.js';
+import { total, topCategories } from './stats.js';
+import { byMonth } from './dates.js';
+
+export function buildReport(items) {
+  const spent = -total(items.filter((t) =&gt; t.amount &lt; 0));
+  const lines = [
+    `Операций: ${items.length}`,
+    `Баланс: ${formatMoney(total(items))}`,
+    '',
+    'По месяцам:',
+  ];
+  for (const [month, sum] of Object.entries(byMonth(items))) {
+    lines.push(`  ${month}  ${formatMoney(sum)}`);
+  }
+  lines.push('', 'Куда ушли деньги:');
+  for (const [category, sum] of topCategories(items, 3)) {
+    lines.push(`  ${category}: ${formatMoney(-sum)} (${share(-sum, spent)}%)`);
+  }
+  return lines.join('\n');
+}</code></pre><p><code>cli.js</code>:</p><pre><code>import { loadFiles, fetchRate } from './src/rates.js';
+import { parseCsv } from './src/parse.js';
+import { makeFilter } from './src/filters.js';
+import { buildReport } from './src/report.js';
+import { total } from './src/stats.js';
+import { lastDays } from './src/dates.js';
+
+const args = process.argv.slice(2);
+const option = (name) =&gt;
+  args.find((a) =&gt; a.startsWith(`--${name}=`))?.split('=')[1];
+const files = args.filter((a) =&gt; !a.startsWith('--'));
+const month = option('month');
+const last = Number(option('last'));
+const currencies = ['usd', 'eur'].filter((c) =&gt; args.includes(`--${c}`));
+
+if (files.length === 0) {
+  console.log(
+    'Использование: node cli.js файл.csv [ещё.csv] [--month=2026-12 | --last=7] [--usd] [--eur]',
+  );
+  process.exit(1);
+}
+
+try {
+  const items = [];
+  for (const { path, text } of await loadFiles(files)) {
+    const parsed = parseCsv(text);
+    parsed.errors.forEach((e) =&gt; console.warn(`Пропущено, ${path}, ${e}`));
+    items.push(...parsed.items);
+  }
+  let selected = items;
+  if (month)
+    selected = items.filter(
+      makeFilter({ from: `${month}-01`, to: `${month}-31` }),
+    );
+  if (last &gt; 0)
+    selected = lastDays(items, last, new Date().toISOString().slice(0, 10));
+  console.log(buildReport(selected));
+  for (const code of currencies) {
+    const rate = await fetchRate(code.toUpperCase());
+    console.log(
+      `Баланс в ${code.toUpperCase()}: ${(total(selected) / 100 / rate).toFixed(2)}`,
+    );
+  }
+} catch (error) {
+  console.error(`Ошибка: ${error.message}`);
+  process.exit(1);
+}</code></pre><p>Каждый модуль импортирует только то, что использует, и зависимости идут в одну сторону: <code>cli.js</code> → <code>report.js</code> → <code>stats.js</code>/<code>dates.js</code>/<code>money.js</code>. Циклов нет. <code>process.argv</code> — массив, где первые два элемента — путь к node и к скрипту, поэтому <code>slice(2)</code>. Код выхода 1 сообщает оболочке и CI, что программа завершилась с ошибкой. Полную постановку контрольной и критерии оценки смотрите в <a href="/lessons/js-exam">уроке-контрольной</a>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

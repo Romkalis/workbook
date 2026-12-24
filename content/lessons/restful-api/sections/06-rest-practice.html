@@ -98,4 +98,26 @@ export function createApp() {
 <dt>json-server</dt><dd>Пакет, который превращает JSON-файл в учебный REST-API.</dd>
 <dt>SOAP, GraphQL</dt><dd>Альтернативы REST: строгий XML-протокол и язык запросов с выбором полей.</dd>
 </dl>
+<h3 id="rest-exam2-step">Шаг к контрольной: Адрес запроса через URLSearchParams</h3>
+<div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
+<article class="task" id="rest-exam-9" data-task="restful-api/rest-exam-9">
+<h4>Шаг 9. Адрес запроса через URLSearchParams <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Перепишите сборку адреса в <code>api.ts</code>: функция <code>buildSearchUrl(query, page = 1)</code> собирает адрес через <code>URLSearchParams</code> с параметрами <code>q</code>, <code>fields</code> (только нужные поля: <code>key,title,author_name,first_publish_year,cover_i</code>), <code>limit=12</code> и <code>page</code>. <code>searchBooks</code> принимает вторым аргументом объект опций <code>{ page }</code>.</p><p>Сравните во вкладке Network размер ответа с <code>fields</code> и без. Это GET-запрос — почему его можно кешировать и повторять без опаски?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export const API_URL = 'https://openlibrary.org/search.json';
+export const PAGE_SIZE = 12;
+const FIELDS = 'key,title,author_name,first_publish_year,cover_i';
+
+export function buildSearchUrl(query: string, page = 1): string {
+  const params = new URLSearchParams({
+    q: query,
+    fields: FIELDS,
+    limit: String(PAGE_SIZE),
+    page: String(page),
+  });
+  return `${API_URL}?${params}`;
+}</code></pre><p><code>URLSearchParams</code> сам кодирует пробелы, кириллицу и <code>&amp;</code> — <code>encodeURIComponent</code> больше не нужен. <code>fields</code> уменьшает ответ в разы: без него Open Library присылает десятки полей на каждую книгу. GET в REST — безопасный и идемпотентный метод: он только читает ресурс, поэтому повтор ничего не сломает, а браузер и прокси могут кешировать ответ. Параметры фильтрации и страницы по соглашениям REST передают в строке запроса, а не в теле.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

@@ -164,4 +164,36 @@ it('сообщает, если ничего не нашлось', async () =&gt;
 <p>Поле <code>type="search"</code> имеет роль <code>searchbox</code>, а не <code>textbox</code>. Отфильтрованный список не хранится в состоянии, а вычисляется при каждом рендере из <code>query</code> — в состоянии лежит только то, что ввёл человек (это правило из урока <a href="/lessons/react-foundations#rf-state">об useState</a>).</p>
 </div></details>
 </article>
+<h3 id="lt-exam3-step">Шаг к контрольной: Первые тесты компонента</h3>
+<div class="note"><p>За курс вы шаг за шагом собираете одно приложение — <a href="/lessons/react-shelf-project">контрольную «Книжная полка» на React</a>: список книг с сервера, поиск в адресе, избранное, страница книги, форма в модальном окне, ленивая загрузка и сценарные тесты. Это отдельно от Task 1–8: там у вас свои требования, а здесь — короткие шаги на тему каждого урока.</p></div>
+<article class="task" id="lt-exam-3" data-task="react-lecture-testing/lt-exam-3">
+<h4>Шаг 3. Первые тесты компонента <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Напишите два теста для <code>StaticList</code> из шага 2 — так, как пользуется человек: найти поле по роли и подписи, напечатать текст, проверить, что осталось на экране.</p><ol><li>Ввод «сол» оставляет одну книгу «Солярис — Станислав Лем».</li><li>Ввод «хоббит» убирает список и показывает «Ничего не нашлось».</li></ol>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>import { expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { StaticList } from './StaticList';
+
+const books = [
+  { id: 1, title: 'Дюна', author: 'Фрэнк Герберт' },
+  { id: 2, title: 'Солярис', author: 'Станислав Лем' },
+];
+
+it('фильтрует книги по мере ввода', async () =&gt; {
+  render(&lt;StaticList books={books} /&gt;);
+  expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  await userEvent.type(screen.getByRole('searchbox', { name: 'Поиск' }), 'сол');
+  expect(screen.getByRole('listitem')).toHaveTextContent('Солярис — Станислав Лем');
+});
+
+it('пишет, что ничего не нашлось', async () =&gt; {
+  render(&lt;StaticList books={books} /&gt;);
+  await userEvent.type(screen.getByRole('searchbox'), 'хоббит');
+  expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  expect(screen.getByText('Ничего не нашлось')).toBeInTheDocument();
+});</code></pre><p><code>getByRole('searchbox', { name: 'Поиск' })</code> находит поле так же, как его находит читалка экрана: по роли (<code>input type="search"</code>) и подписи (<code>label</code>). Если тест не может найти элемент по роли, обычно и человеку с читалкой будет трудно. <code>getBy…</code> падает, если элемента нет, <code>queryBy…</code> возвращает <code>null</code> — им проверяют отсутствие. <code>userEvent.type</code> асинхронный и печатает по символу, как человек, поэтому нужен <code>await</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

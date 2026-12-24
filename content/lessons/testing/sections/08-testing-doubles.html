@@ -217,4 +217,5 @@ for (const [kopecks, expected] of [
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<div class="note"><p><b>Из лекций RS School.</b> Синхронную функцию подменяют синхронной заглушкой, асинхронную — асинхронной: <code>jest.fn().mockResolvedValue({ name: 'Аня' })</code>. Если вернуть обычный объект вместо промиса, код с <code>await</code> всё равно сработает, и тест не заметит, что вы забыли дождаться результата. В Jest можно подменить целый модуль: <code>jest.mock('./data', () =&gt; ({ getStates: () =&gt; [...] }))</code>, а общую подмену для всех тестов положить в папку <code>__mocks__</code>. Это удобно, но прячет зависимости. Явная передача зависимости параметром, как в этом уроке, нагляднее.</p></div>
 </section>

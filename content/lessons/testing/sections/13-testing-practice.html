@@ -60,4 +60,107 @@ describe('fetchProducts с настоящим сервером', () =&gt; {
 </article>
 <h3 id="testing-school">Подготовка к школьному тесту</h3>
 <p>Сумейте своими словами объяснить уровни тестирования, пирамиду, FIRST, AAA, TDD и BDD. Выберите подходящий уровень для ошибки расчёта, несовместимого JSON и потерянного фокуса. Пройдите тест ниже, затем [St2] Testing в RS App согласно расписанию своего набора. Ссылка из README школы на rss-testing не является здесь проверенной инструкцией по запуску отдельного задания.</p>
+<h3 id="testing-exam2-step">Шаг к контрольной: Тесты с подменой сети и DOM</h3>
+<div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
+<article class="task" id="testing-exam-19" data-task="testing/testing-exam-19">
+<h4>Шаг 19. Тесты с подменой сети и DOM <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Протестируйте то, что зависит от внешнего мира:</p><ul><li><code>searchBooks</code> — подмените глобальный <code>fetch</code> через <code>vi.stubGlobal</code>: успешный ответ, ответ 503 (ожидаем <code>HttpError</code>), короткий запрос (ожидаем <code>ValidationError</code> и что <code>fetch</code> не вызывался);</li><li><code>createSearcher</code> — подставьте поддельный поиск и проверьте, что первый сигнал отменён;</li><li><code>debounce</code> — с фальшивыми таймерами <code>vi.useFakeTimers()</code>;</li><li><code>renderCard</code> и <code>storage</code> — в окружении jsdom (<code>npm i -D jsdom</code> и комментарий <code>// @vitest-environment jsdom</code> в начале файла): XSS-название выводится текстом, испорченный JSON не роняет <code>loadShelf</code>.</li></ul>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buildSearchUrl, createSearcher, searchBooks, toBook } from '../src/api.ts';
+import { HttpError, ValidationError } from '../src/errors.ts';
+
+afterEach(() =&gt; vi.unstubAllGlobals());
+
+describe('buildSearchUrl', () =&gt; {
+  it('кодирует запрос и добавляет поля', () =&gt; {
+    const url = new URL(buildSearchUrl('мастер и маргарита', 2));
+    expect(url.searchParams.get('q')).toBe('мастер и маргарита');
+    expect(url.searchParams.get('page')).toBe('2');
+    expect(url.searchParams.get('limit')).toBe('12');
+  });
+});
+
+describe('toBook', () =&gt; {
+  it('переводит ответ API в нашу модель', () =&gt; {
+    expect(toBook({ key: '/works/OL1W', title: 'X', first_publish_year: 1966, cover_i: 5 })).toEqual({
+      id: 'OL1W', title: 'X', authors: [], year: 1966, coverId: 5,
+    });
+  });
+});
+
+describe('searchBooks', () =&gt; {
+  it('возвращает книги и общее число', async () =&gt; {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ numFound: 1, docs: [{ key: '/works/OL1W', title: 'X', author_name: ['A'] }] })),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await searchBooks('  xx ');
+    expect(result).toEqual({ total: 1, books: [{ id: 'OL1W', title: 'X', authors: ['A'], year: undefined, coverId: undefined }] });
+    expect(fetchMock.mock.calls[0][0]).toContain('q=xx');
+  });
+
+  it('бросает HttpError на ответ 503', async () =&gt; {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 503 })));
+    await expect(searchBooks('xx')).rejects.toBeInstanceOf(HttpError);
+  });
+
+  it('не ходит в сеть с коротким запросом', async () =&gt; {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(searchBooks('x')).rejects.toBeInstanceOf(ValidationError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('createSearcher', () =&gt; {
+  it('отменяет предыдущий запрос', async () =&gt; {
+    const signals: AbortSignal[] = [];
+    const fake = vi.fn((_q: string, { signal }: { signal?: AbortSignal } = {}) =&gt; {
+      signals.push(signal!);
+      return Promise.resolve({ books: [], total: 0 });
+    });
+    const search = createSearcher(fake);
+    search('первый');
+    search('второй');
+    expect(signals[0].aborted).toBe(true);
+    expect(signals[1].aborted).toBe(false);
+  });
+});</code></pre><pre><code>// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest';
+import { renderCard } from '../src/view.ts';
+import { loadShelf, saveShelf, STORAGE_KEY } from '../src/storage.ts';
+
+describe('renderCard', () =&gt; {
+  it('выводит название как текст, а не HTML', () =&gt; {
+    const evil = { id: 'OL1W', title: '&lt;img src=x onerror="alert(1)"&gt;', authors: [] };
+    const card = renderCard(evil, false, { onToggleShelf: vi.fn() });
+    expect(card.querySelector('img[src="x"]')).toBeNull();
+    expect(card.querySelector('.card__title')!.textContent).toBe(evil.title);
+  });
+
+  it('кнопка вызывает действие с книгой', () =&gt; {
+    const onToggleShelf = vi.fn();
+    const book = { id: 'OL1W', title: 'X', authors: ['A'] };
+    renderCard(book, false, { onToggleShelf }).querySelector('button')!.click();
+    expect(onToggleShelf).toHaveBeenCalledWith(book);
+  });
+});
+
+describe('storage', () =&gt; {
+  it('сохраняет и читает', () =&gt; {
+    const item = { id: 'OL1W', title: 'X', authors: [], read: false, addedAt: '2026-12-24' };
+    expect(saveShelf([item])).toBe(true);
+    expect(loadShelf()).toEqual([item]);
+  });
+  it('переживает испорченные данные', () =&gt; {
+    localStorage.setItem(STORAGE_KEY, '{not json');
+    expect(loadShelf()).toEqual([]);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([{ id: 1 }, 'x']));
+    expect(loadShelf()).toEqual([]);
+  });
+});</code></pre><p>Тест с настоящей сетью был бы медленным и нестабильным: он падал бы при каждом сбое Open Library, хотя наш код исправен. <code>vi.stubGlobal</code> подменяет <code>fetch</code> только на время теста, <code>vi.unstubAllGlobals</code> в <code>afterEach</code> возвращает настоящий. <code>new Response(...)</code> — тот же класс, что возвращает настоящий <code>fetch</code>, поэтому код не замечает подмены. Фальшивые таймеры позволяют «промотать» 400 мс мгновенно. Тесты остальных модулей — в <a href="/lessons/spa-exam#jx2-solution">решении контрольной</a>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

@@ -53,4 +53,14 @@ it('ошибка → Повторить → товары', async () =&gt; {
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="fu-exam4-step">Шаг к контрольной: Каталог с сервера в четырёх состояниях</h3>
+<div class="note"><p>Треки «Frontend» и «Backend» вместе складываются в одну работу — <a href="/lessons/fullstack-exam">контрольную «Магазин: shop-web и shop-api»</a>. Четыре шага в уроках фронтенда собирают витрину, четыре шага в уроках серверной части — API с проверкой данных и входом. Каждый шаг небольшой и опирается на код урока.</p></div>
+<article class="task" id="fu-exam-4" data-task="fetch-ui/fu-exam-4">
+<h4>Шаг 4. Каталог с сервера в четырёх состояниях <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Замените массив товаров запросом к API. Слой API-клиента проверяет ответ и бросает ошибку на статус не 2xx; экран каталога показывает четыре состояния: загрузка, ошибка с кнопкой «Повторить», пусто, данные. Адрес API — из переменной окружения <code>VITE_API_URL</code>. Пока своего сервера нет, используйте <code>json-server</code> с файлом <code>{ "products": [...] }</code>; в шаге 6 подключите настоящий <code>shop-api</code>.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<p>Код слоя каталога и его тест — в <a href="#fu-project">разделе «Проект shop-web»</a> этого урока, четыре состояния — в <a href="/lessons/fetch-ui#fu-states">разделе о состояниях</a>. Что проверить в своей версии: кнопка «Повторить» запускает тот же запрос; при ошибке старые данные не исчезают молча; пустой список — это отдельный текст, а не пустая страница; <code>import.meta.env.VITE_API_URL</code> в коде есть, а в репозитории — только <code>.env.example</code>.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

@@ -80,4 +80,25 @@
 </div></details>
 <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
 </article>
+<h3 id="cjs-exam-step">Шаг к контрольной: Разбор строки файла: parseLine</h3>
+<div class="note"><p>Весь первый этап по JavaScript вы шаг за шагом собираете одну программу — <a href="/lessons/js-exam">контрольную «Учёт расходов в терминале»</a>. Каждый урок добавляет в неё небольшую часть. Делайте шаги по порядку: следующий опирается на предыдущий.</p></div>
+<article class="task" id="cjs-exam-13" data-task="core-js-strings/cjs-exam-13">
+<h4>Шаг 13. Разбор строки файла: parseLine <span class="lvl">★★☆ шаг контрольной</span></h4>
+<p>Каждая строка файла расходов выглядит так: <code>дата;категория;сумма;заметка</code>. Добавьте в <code>parse.js</code> функцию <code>parseLine(line)</code>, которая превращает строку в объект операции. Используйте <code>normalizeCategory</code> и <code>parseAmount</code> из прошлых шагов.</p><pre><code>parseLine('2026-11-20;Кафе;-1 450;кофе; и пирог');
+// { date: '2026-11-20', category: 'кафе', amount: -145000, note: 'кофе; и пирог' }
+parseLine('2026-12-01;зарплата;90 000');
+// { date: '2026-12-01', category: 'зарплата', amount: 9000000, note: '' }</code></pre><p>Подвох — в заметке тоже может быть точка с запятой. Заметки может не быть вовсе.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>export function parseLine(line) {
+  const [date = '', category = '', amount = '', ...noteParts] = line.split(';');
+  return {
+    date: date.trim(),
+    category: normalizeCategory(category),
+    amount: parseAmount(amount.trim()),
+    note: noteParts.join(';').trim(),
+  };
+}</code></pre><p><code>split(';')</code> режет по всем разделителям. Первые три части забираем деструктуризацией, остаток — rest-параметром <code>...noteParts</code>, и склеиваем обратно. Умолчания <code>= ''</code> спасают от <code>undefined.trim()</code>, если частей меньше трёх.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>

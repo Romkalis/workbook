@@ -96,4 +96,33 @@ items.forEach((el, i) =&gt; {                          // все записи
   </div></details>
   <button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
   </article>
+<h3 id="hbw-exam2-step">Шаг к контрольной: Проект на Vite и разметка</h3>
+<div class="note"><p>Во втором этапе вы шаг за шагом собираете одно приложение — <a href="/lessons/spa-exam">контрольную «Книжная полка»</a>: поиск книг через открытый API Open Library, своя полка в localStorage, роутер, тесты и автодеплой. Каждый урок добавляет небольшую часть. Шаги идут по порядку уроков.</p></div>
+<article class="task" id="hbw-exam-1" data-task="how-browsers-work/hbw-exam-1">
+<h4>Шаг 1. Проект на Vite и разметка <span class="lvl">★☆☆ шаг контрольной</span></h4>
+<p>Создайте проект: <code>npm create vite@latest shelf -- --template vanilla</code>, затем <code>cd shelf</code>, <code>npm install</code>, <code>npm run dev</code>. Vite — сервер разработки и сборщик: он отдаёт файлы, пересобирает их при сохранении и обновляет страницу. Удалите демо-код из <code>src/</code> и <code>index.html</code>.</p><p>Сделайте в <code>index.html</code> каркас: <code>header</code> с названием и навигацией (ссылки «Поиск» <code>#/search</code> и «Моя полка» <code>#/shelf</code>), пустой <code>main id="app"</code> и строку статуса <code>&lt;p id="status" role="status" aria-live="polite"&gt;</code>. Скрипт подключается как <code>&lt;script type="module" src="/src/main.js"&gt;</code>.</p><p>Откройте DevTools → <b>Performance</b>, запишите перезагрузку страницы и найдите на шкале события <b>DCL</b> (DOMContentLoaded) и <b>FCP</b> (первая отрисовка). Почему модульный скрипт не блокирует разбор HTML?</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>&lt;!doctype html&gt;
+&lt;html lang="ru"&gt;
+  &lt;head&gt;
+    &lt;meta charset="UTF-8" /&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0" /&gt;
+    &lt;title&gt;Книжная полка&lt;/title&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;header class="header"&gt;
+      &lt;a class="logo" href="#/search"&gt;Книжная полка&lt;/a&gt;
+      &lt;nav class="nav" aria-label="Разделы"&gt;
+        &lt;a href="#/search" data-route="search"&gt;Поиск&lt;/a&gt;
+        &lt;a href="#/shelf" data-route="shelf"&gt;Моя полка&lt;/a&gt;
+      &lt;/nav&gt;
+    &lt;/header&gt;
+    &lt;main id="app" class="main"&gt;&lt;/main&gt;
+    &lt;p id="status" class="status" role="status" aria-live="polite"&gt;&lt;/p&gt;
+    &lt;script type="module" src="/src/main.js"&gt;&lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre><p>Скрипт с <code>type="module"</code> по умолчанию ведёт себя как <code>defer</code>: загружается параллельно с разбором HTML и выполняется после него, перед DOMContentLoaded. Поэтому его можно держать в конце <code>body</code> или в <code>head</code> — разбор страницы он не остановит. <code>aria-live="polite"</code> просит скринридер зачитывать изменения текста статуса, когда пользователь не занят. Строку <code>Content-Security-Policy</code> добавим в шаге 12.</p>
+</div></details>
+<button type="button" class="task-done" data-task-done aria-pressed="false">Отметить решённой</button>
+</article>
 </section>
