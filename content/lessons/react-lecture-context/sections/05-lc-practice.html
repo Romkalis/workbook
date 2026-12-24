@@ -1,0 +1,47 @@
+<section id="lc-practice">
+<h2>Практика</h2>
+<article class="task" id="lc-t-lang" data-task="react-lecture-context/lc-t-lang">
+<h4>Задача 1. Контекст языка <span class="lvl">★★☆ основа</span></h4>
+<p>Сделайте <code>LanguageProvider</code> с языками <code>'ru'</code> и <code>'en'</code>, хук <code>useLanguage()</code>, который возвращает <code>{ lang, setLang }</code>, и компонент <code>Greeting</code>: «Привет» или «Hello». Хук должен бросать ошибку вне провайдера.</p>
+<p class="why"><b>Зачем:</b> повторить шаблон из видео и не забыть про <code>useMemo</code> для объекта.</p>
+<details class="q spoiler"><summary>Решение и разбор</summary><div class="a">
+<pre><code>type Lang = 'ru' | 'en';
+type Value = { lang: Lang; setLang: (lang: Lang) =&gt; void };
+
+const LanguageContext = createContext&lt;Value | null&gt;(null);
+
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const [lang, setLang] = useState&lt;Lang&gt;('ru');
+  const value = useMemo(() =&gt; ({ lang, setLang }), [lang]);
+  return &lt;LanguageContext value={value}&gt;{children}&lt;/LanguageContext&gt;;
+}
+
+export function useLanguage(): Value {
+  const value = use(LanguageContext);
+  if (!value) throw new Error('useLanguage нужно вызывать внутри &lt;LanguageProvider&gt;');
+  return value;
+}
+
+export function Greeting() {
+  const { lang } = useLanguage();
+  return &lt;p&gt;{lang === 'ru' ? 'Привет' : 'Hello'}&lt;/p&gt;;
+}</code></pre>
+<p>Здесь один контекст на объект, поэтому <code>useMemo</code>: объект пересоздаётся только при смене языка. <code>setLang</code> от <code>useState</code> и так всегда один и тот же, его в зависимости можно не включать.</p>
+</div></details>
+</article>
+<article class="task" id="lc-t-find" data-task="react-lecture-context/lc-t-find">
+<h4>Задача 2. Найдите ошибку <span class="lvl">★☆☆ разминка</span></h4>
+<pre><code>function App() {
+  return (
+    &lt;&gt;
+      &lt;ThemeButton /&gt;
+      &lt;ThemeProvider&gt;
+        &lt;ThemeLabel /&gt;
+      &lt;/ThemeProvider&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>Почему приложение падает?</p>
+<details class="q spoiler"><summary>Ответ</summary><div class="a"><p><code>ThemeButton</code> стоит вне провайдера, и <code>useThemeToggle</code> бросает ошибку. Провайдер должен оборачивать <b>всех</b>, кто читает контекст. Обычно его ставят как можно выше, вокруг всего приложения.</p></div></details>
+</article>
+</section>
