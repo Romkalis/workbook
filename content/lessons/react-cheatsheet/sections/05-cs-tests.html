@@ -1,0 +1,12 @@
+<section id="cs-tests">
+<h2>Тесты</h2>
+<div class="tbl"><table><thead><tr><th>Ситуация</th><th>Что брать</th><th>Где подробно</th></tr></thead><tbody>
+<tr><td>Найти элемент</td><td><code>getByRole</code> → <code>getByLabelText</code> → <code>getByText</code></td><td><a href="/lessons/react-lecture-testing#lt-rtl">Лекция о тестах</a></td></tr>
+<tr><td>Элемент появится не сразу</td><td><code>findBy…</code></td><td><a href="/lessons/react-lecture-testing#lt-rtl">Лекция о тестах</a></td></tr>
+<tr><td>Проверить, что элемента нет</td><td><code>queryBy…</code> + <code>not.toBeInTheDocument()</code></td><td><a href="/lessons/react-lecture-testing#lt-rtl">Лекция о тестах</a></td></tr>
+<tr><td>Клик, ввод текста</td><td><code>userEvent.setup()</code></td><td><a href="/lessons/react-lecture-testing#lt-events">Лекция о тестах</a></td></tr>
+<tr><td>Компонент использует роутер</td><td><code>createMemoryRouter</code> или <code>MemoryRouter</code></td><td><a href="/lessons/react-lecture-testing#lt-mock">Лекция о тестах</a></td></tr>
+<tr><td>Запросы к сети</td><td><code>vi.stubGlobal('fetch', …)</code>, <code>retry: false</code></td><td><a href="/lessons/react-lecture-queries#lq-example">Лекция недели 4</a></td></tr>
+<tr><td>Всё вместе на одном приложении</td><td>сквозные тесты</td><td><a href="/lessons/react-shelf-project#sp-tests">Сквозной проект</a></td></tr>
+</tbody></table></div>
+</section>

@@ -1,0 +1,15 @@
+<section id="cs-hooks">
+<h2>Хуки</h2>
+<div class="tbl"><table><thead><tr><th>Ситуация</th><th>Что брать</th><th>Где подробно</th></tr></thead><tbody>
+<tr><td>Синхронизироваться с чем-то вне React: подписка, таймер, запрос без библиотеки</td><td><code>useEffect</code> с уборкой</td><td><a href="/lessons/react-foundations#rf-effect">Неделя 1</a></td></tr>
+<tr><td>Хранить значение без перерисовки (id таймера, прошлое значение)</td><td><code>useRef</code></td><td><a href="/lessons/react-lecture-hooks#lh-refs">Лекция недели 5</a></td></tr>
+<tr><td>Достучаться до DOM: фокус, прокрутка, размеры</td><td><code>useRef</code> + ref на элементе</td><td><a href="/lessons/react-lecture-hooks#lh-refs">Лекция недели 5</a></td></tr>
+<tr><td>Дать родителю только пару методов компонента</td><td><code>useImperativeHandle</code></td><td><a href="/lessons/react-lecture-hooks#lh-ref-prop">Лекция недели 5</a></td></tr>
+<tr><td>Измерить элемент до отрисовки, чтобы не мигало</td><td><code>useLayoutEffect</code></td><td><a href="/lessons/react-lecture-hooks#lh-layout">Лекция недели 5</a></td></tr>
+<tr><td>Связать label и поле, aria-атрибуты</td><td><code>useId</code></td><td><a href="/lessons/react-lecture-hooks#lh-refs">Лекция недели 5</a></td></tr>
+<tr><td>Тяжёлый список тормозит ввод</td><td><code>useDeferredValue</code> + <code>memo</code></td><td><a href="/lessons/react-lecture-hooks#lh-concurrent">Лекция недели 5</a></td></tr>
+<tr><td>Тяжёлое переключение (вкладки) не должно блокировать кнопки</td><td><code>useTransition</code></td><td><a href="/lessons/react-lecture-hooks#lh-concurrent">Лекция недели 5</a></td></tr>
+<tr><td>Подписаться на внешний источник (сеть, размер окна, свой стор)</td><td><code>useSyncExternalStore</code></td><td><a href="/lessons/react-lecture-hooks#lh-external">Лекция недели 5</a></td></tr>
+<tr><td>Повторяющаяся логика из хуков в нескольких компонентах</td><td>свой хук <code>useЧтоТо</code></td><td><a href="/lessons/react-foundations#rf-hooks">Неделя 1</a></td></tr>
+</tbody></table></div>
+</section>
